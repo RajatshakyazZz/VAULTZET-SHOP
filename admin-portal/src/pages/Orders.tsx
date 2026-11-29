@@ -18,13 +18,15 @@ import {
 } from 'lucide-react';
 import { portalApi } from '../api/client';
 import { Order } from '../api/types';
-import { formatCurrency, formatDate } from '../lib/utils';
+import { formatDate } from '../lib/utils';
+import { useCurrency } from '../context/CurrencyContext';
 import { useToast } from '../context/ToastContext';
 import DataTable, { Column } from '../components/common/DataTable';
 
 export default function Orders() {
   const queryClient = useQueryClient();
   const { success, error, info } = useToast();
+  const { formatMoney } = useCurrency();
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -236,7 +238,7 @@ export default function Orders() {
     },
     {
       header: 'Total',
-      cell: (o) => <span className="font-black text-white text-xs">{formatCurrency(o.total)}</span>,
+      cell: (o) => <span className="font-black text-white text-xs">{formatMoney(o.total)}</span>,
     },
     {
       header: 'Status',
@@ -478,7 +480,7 @@ export default function Orders() {
                         </span>
                       </div>
                       <div className="font-black text-emerald-400 shrink-0">
-                        {formatCurrency(item.total)}
+                        {formatMoney(item.total)}
                       </div>
                     </div>
                   ))}
@@ -499,7 +501,7 @@ export default function Orders() {
                 )}
                 <div className="pt-2 border-t border-slate-800 flex justify-between text-sm font-black text-white">
                   <span>Total Amount Paid:</span>
-                  <span className="text-emerald-400">{formatCurrency(selectedOrder.total)}</span>
+                  <span className="text-emerald-400">{formatMoney(selectedOrder.total)}</span>
                 </div>
               </div>
 

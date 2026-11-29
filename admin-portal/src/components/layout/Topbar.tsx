@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useBackendHealth } from '../../context/BackendHealthContext';
+import { useCurrency } from '../../context/CurrencyContext';
 import { portalApi } from '../../api/client';
 
 interface TopbarProps {
@@ -22,6 +23,7 @@ export default function Topbar({ onOpenMobileMenu }: TopbarProps) {
   const { logout, apiKey } = useAuth();
   const { success } = useToast();
   const { status, openModal } = useBackendHealth();
+  const { currency, setCurrency, usdInrRate } = useCurrency();
   const navigate = useNavigate();
 
   const handleCopyKey = () => {
@@ -101,9 +103,38 @@ export default function Topbar({ onOpenMobileMenu }: TopbarProps) {
         </button>
       </div>
 
-      {/* Right: Key Status, Quick Actions, Profile & Logout */}
+      {/* Right: Currency Toggle, Key Status, Quick Actions, Profile & Logout */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        
+
+        {/* Live INR / USD Switcher */}
+        <div
+          className="inline-flex items-center p-0.5 rounded-xl bg-slate-900 border border-slate-800"
+          title={`Live FX Rate: 1 USD = ₹${usdInrRate.toFixed(2)}`}
+        >
+          <button
+            type="button"
+            onClick={() => setCurrency('INR')}
+            className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-black transition-all ${
+              currency === 'INR'
+                ? 'bg-emerald-500 text-slate-950 shadow-xs'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            ₹ INR
+          </button>
+          <button
+            type="button"
+            onClick={() => setCurrency('USD')}
+            className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-black transition-all ${
+              currency === 'USD'
+                ? 'bg-emerald-500 text-slate-950 shadow-xs'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            $ USD
+          </button>
+        </div>
+
         {/* API Key Status Pill */}
         <button
           onClick={handleCopyKey}

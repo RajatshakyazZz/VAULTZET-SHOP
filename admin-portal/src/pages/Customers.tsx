@@ -3,11 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { Users, ShoppingBag, Mail, Phone, Calendar, ArrowRight, X } from 'lucide-react';
 import { portalApi } from '../api/client';
 import { Customer, Order } from '../api/types';
-import { formatCurrency, formatDate } from '../lib/utils';
+import { formatDate } from '../lib/utils';
+import { useCurrency } from '../context/CurrencyContext';
 import DataTable, { Column } from '../components/common/DataTable';
 
 export default function Customers() {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const { formatMoney } = useCurrency();
 
   const { data: customers = [], isLoading } = useQuery({
     queryKey: ['customers'],
@@ -38,7 +40,7 @@ export default function Customers() {
     },
     {
       header: 'Total Spent',
-      cell: (c) => <span className="font-black text-emerald-400 text-xs">{formatCurrency(c.total_spent)}</span>,
+      cell: (c) => <span className="font-black text-emerald-400 text-xs">{formatMoney(c.total_spent)}</span>,
     },
     {
       header: 'Orders',
@@ -115,7 +117,7 @@ export default function Customers() {
               <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
                 <span className="text-[10px] font-bold uppercase text-slate-400">Lifetime Revenue</span>
                 <div className="text-lg font-black text-emerald-400 mt-0.5">
-                  {formatCurrency(selectedCustomer.total_spent)}
+                  {formatMoney(selectedCustomer.total_spent)}
                 </div>
               </div>
               <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
@@ -146,7 +148,7 @@ export default function Customers() {
                         <span className="font-mono font-bold text-purple-300">{ord.order_number}</span>
                         <div className="text-[11px] text-slate-400">{formatDate(ord.date_created)}</div>
                       </div>
-                      <span className="font-black text-emerald-400">{formatCurrency(ord.total)}</span>
+                      <span className="font-black text-emerald-400">{formatMoney(ord.total)}</span>
                     </div>
                   ))
                 )}
