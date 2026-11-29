@@ -136,27 +136,27 @@ export default function Hero({ initialMetrics }: HeroProps) {
               </p>
 
               {/* Action Buttons matching Competitor Screenshot - Side by Side on Mobile */}
-              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3.5 pt-0.5 sm:pt-1">
+              <div className="flex flex-wrap sm:flex-nowrap items-stretch sm:items-center gap-2.5 sm:gap-3.5 pt-0.5 sm:pt-1">
                 <Link
                   href="/shop"
                   prefetch={false}
-                  className="px-3 sm:px-6 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-extrabold text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2.5 shadow-[0_10px_24px_rgba(225,29,72,0.28)] hover:scale-[1.02] active:scale-95 transition-all"
+                  className="flex-1 sm:flex-none min-w-[152px] px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-extrabold text-[13px] sm:text-[14px] flex items-center justify-center gap-2 sm:gap-2.5 shadow-[0_10px_24px_rgba(225,29,72,0.28)] hover:scale-[1.02] active:scale-95 transition-all"
                 >
-                  <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-white/20 flex items-center justify-center text-[10px] sm:text-xs leading-none shrink-0">
+                  <span className="hidden sm:flex w-6 h-6 rounded-lg bg-white/20 items-center justify-center text-xs leading-none shrink-0">
                     ▣
                   </span>
-                  <span className="truncate">Browse Bundles</span>
+                  <span className="whitespace-nowrap">Browse Bundles</span>
                   <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 </Link>
 
                 <a
                   href="#rbui-preview"
-                  className="px-3 sm:px-6 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-white text-slate-900 border border-slate-200 font-extrabold text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2.5 shadow-xs hover:shadow-md transition-all hover:bg-red-50/40 hover:border-red-200 active:scale-95"
+                  className="flex-1 sm:flex-none min-w-[140px] px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-white text-slate-900 border border-slate-200 font-extrabold text-[13px] sm:text-[14px] flex items-center justify-center gap-2 sm:gap-2.5 shadow-xs hover:shadow-md transition-all hover:bg-red-50/40 hover:border-red-200 active:scale-95"
                 >
                   <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-950 flex items-center justify-center text-white shrink-0">
                     <Play className="w-2 h-2 sm:w-2.5 sm:h-2.5 fill-white ml-0.5" />
                   </div>
-                  <span className="truncate">View Previews</span>
+                  <span className="whitespace-nowrap">View Previews</span>
                 </a>
               </div>
 

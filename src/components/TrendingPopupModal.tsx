@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { X, Zap, CheckCircle2, ArrowRight, Flame, ShieldCheck, Play } from 'lucide-react';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
+import { fetchCustomProductBySlug } from '@/lib/customProducts';
+import { BundleProduct } from '@/types';
 import { STORE_REVIEWS_COUNT, STORE_RATING } from '@/data/reviews';
 
 const GTA6_PRODUCT_URL = '/product/2000-gta-6-viral-reels-bundle';
@@ -13,11 +15,26 @@ export default function TrendingPopupModal() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
-  // Find the GTA 6 Viral Reels bundle from BUNDLE_PRODUCTS
-  const gta6Product = BUNDLE_PRODUCTS.find(
-    (b) => b.slug === '2000-gta-6-viral-reels-bundle' || b.id === 'rb-2000-gta-6-viral-reels'
-  ) || BUNDLE_PRODUCTS[0];
+  const staticGta6 =
+    BUNDLE_PRODUCTS.find(
+      (b) => b.slug === '2000-gta-6-viral-reels-bundle' || b.id === 'rb-2000-gta-6-viral-reels'
+    ) || BUNDLE_PRODUCTS[0];
+  const [gta6Product, setGta6Product] = useState<BundleProduct>(staticGta6);
   const productUrl = gta6Product?.slug ? `/product/${gta6Product.slug}` : GTA6_PRODUCT_URL;
+
+  useEffect(() => {
+    let active = true;
+    fetchCustomProductBySlug('2000-gta-6-viral-reels-bundle', true)
+      .then((live) => {
+        if (active && live) {
+          setGta6Product((prev) => ({ ...prev, ...live }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     // Avoid showing on checkout, order success, admin, or the product page itself
@@ -41,13 +58,47 @@ export default function TrendingPopupModal() {
       // Ignore storage errors
     }
 
-    // Trigger popup after 2.5 seconds
-    const timer = setTimeout(() => {
+    // Wait for first-visit hero interaction / scroll instead of stacking immediately over initial paint
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 768;
+    const delayMs = isMobileViewport ? 12000 : 7500;
+    let triggered = false;
+    const openOnce = () => {
+      if (triggered) return;
+      if (typeof document !== 'undefined' && document.documentElement.dataset.cookieBannerOpen === 'true') {
+        return;
+      }
+      triggered = true;
       setIsOpen(true);
-    }, 2500);
+    };
 
-    return () => clearTimeout(timer);
+    const timer = setTimeout(openOnce, delayMs);
+    const onScroll = () => {
+      if (typeof window === 'undefined') return;
+      const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      if (window.scrollY / docHeight > 0.35) {
+        openOnce();
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, [pathname]);
+
+  const activePrice = Number(gta6Product?.personalPrice || 99);
+  const originalPrice = Number(gta6Product?.personalOriginalPrice || 999);
+  const discountPercent =
+    originalPrice > activePrice
+      ? Math.round(((originalPrice - activePrice) / originalPrice) * 100)
+      : 0;
+  const clipCount = gta6Product?.reelCount || 2000;
+  const resText = gta6Product?.resolution
+    ? /4k/i.test(gta6Product.resolution)
+      ? '4K Ultra HD Reels'
+      : `${gta6Product.resolution} Reels`
+    : '4K Ultra HD Reels';
 
   const handleClose = () => {
     setIsOpen(false);
@@ -77,9 +128,11 @@ export default function TrendingPopupModal() {
             <Flame className="w-4 h-4 fill-amber-300 text-amber-300 animate-bounce shrink-0" />
             <span className="truncate">Trending #1 Viral Bundle Across India</span>
           </div>
-          <span className="text-[10px] font-extrabold bg-white/20 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
-            Limited Time 90% Off
-          </span>
+          {discountPercent > 0 && (
+            <span className="text-[10px] font-extrabold bg-white/20 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+              Limited Time {discountPercent}% Off
+            </span>
+          )}
         </div>
 
         {/* Close Button */}
@@ -118,7 +171,7 @@ export default function TrendingPopupModal() {
                   <Play className="w-2.5 h-2.5 fill-red-600 ml-0.5" />
                 </div>
                 <span className="text-[9px] font-bold text-center text-amber-300">
-                  2000+ Clips
+                  {clipCount}+ Clips
                 </span>
               </div>
             </div>
@@ -126,7 +179,7 @@ export default function TrendingPopupModal() {
             {/* Product Meta */}
             <div className="flex-1 min-w-0 space-y-1.5">
               <span className="inline-block px-2 py-0.5 rounded-md bg-red-100 text-red-800 text-[10px] font-extrabold uppercase tracking-wide">
-                Gaming & Trending Reels
+                {gta6Product.category || 'Gaming & Trending Reels'}
               </span>
 
               <h3
@@ -144,11 +197,15 @@ export default function TrendingPopupModal() {
 
               {/* Price Banner */}
               <div className="flex items-baseline gap-2 pt-0.5">
-                <span className="text-2xl font-black text-red-600">₹{gta6Product.personalPrice}</span>
-                <span className="text-xs text-slate-400 line-through font-semibold">₹{gta6Product.personalOriginalPrice}</span>
-                <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black">
-                  90% OFF
-                </span>
+                <span className="text-2xl font-black text-red-600">₹{activePrice}</span>
+                {originalPrice > activePrice && (
+                  <span className="text-xs text-slate-400 line-through font-semibold">₹{originalPrice}</span>
+                )}
+                {discountPercent > 0 && (
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black">
+                    {discountPercent}% OFF
+                  </span>
+                )}
               </div>
             </div>
           </Link>
@@ -157,7 +214,7 @@ export default function TrendingPopupModal() {
           <div className="grid grid-cols-2 gap-2 text-[11px] sm:text-xs text-slate-700 font-bold bg-red-50/70 p-3 rounded-xl border border-red-100">
             <div className="flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>2000+ 4K Ultra HD Reels</span>
+              <span>{clipCount}+ {resText}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -181,7 +238,7 @@ export default function TrendingPopupModal() {
               className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-black text-sm shadow-lg shadow-red-500/25 hover:shadow-xl hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <Zap className="w-4 h-4 fill-white" />
-              <span>View Bundle &amp; Buy — Just ₹{gta6Product.personalPrice}</span>
+              <span>View Bundle &amp; Buy — Just ₹{activePrice}</span>
             </Link>
 
             <Link

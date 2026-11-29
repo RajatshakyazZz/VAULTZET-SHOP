@@ -2,17 +2,14 @@ import { NextResponse } from 'next/server';
 import { verifyCashfreePgOrder } from '@/lib/cashfree';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, updateDoc, collection, getDocs } from 'firebase/firestore';
-import {
-  sendSaleSuccessTelegramAlert,
-  sendAbandonedOrPendingTelegramAlert,
-} from '@/lib/telegram';
+import { sendAbandonedOrPendingTelegramAlert } from '@/lib/telegram';
 import { BUNDLE_PRODUCTS, isSheruBhaiIdentifier } from '@/data/bundles';
 import { sendMetaCapiPurchase } from '@/lib/metaCapi';
 import { sendGa4ServerPurchase } from '@/lib/ga4MeasurementProtocol';
 import { extractClientMetadata, verifyOrderToken, generateOrderToken } from '@/lib/orderToken';
-import { recordSaleEarning, getResellerProfile, getResellerWallet } from '@/lib/resellerService';
-import { sendResellerSaleTelegramAlert } from '@/lib/telegramReseller';
-import { resolveDriveFilesForProduct } from '@/lib/driveResolver';
+import { recordSaleEarning } from '@/lib/resellerService';
+import { expandAndResolveOrderItems } from '@/lib/driveResolver';
+import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
 import { sendOrderDeliveryEmail } from '@/lib/orderEmailDelivery';
 
 async function handleVerify(
@@ -200,88 +197,23 @@ async function handleVerify(
       }
     }
 
-    if (isFirstPaidTransition) {
-      await sendSaleSuccessTelegramAlert(alertPayload);
-
-      // Dedicated rich Reseller Telegram Alert
-      if (storedOrder?.reseller_id) {
-        try {
-          const profile = await getResellerProfile(storedOrder.reseller_id);
-          const wallet = await getResellerWallet(storedOrder.reseller_id);
-          await sendResellerSaleTelegramAlert({
-            orderNumber: orderId,
-            resellerId: storedOrder.reseller_id,
-            resellerUid: profile?.resellerUid || storedOrder.reseller_uid || 'RSL-VAULTZET',
-            resellerName: profile?.displayName || storedOrder.reseller_name || 'Reseller',
-            resellerEmail: profile?.email || '',
-            resellerPhone: profile?.phone || '',
-            productTitle: storedOrder.items?.[0]?.title || 'Viral Reels Bundle',
-            totalAmount: Number(storedOrder.totalAmount || verification.order_amount || 0),
-            basePrice: Number(storedOrder.base_price_snapshot || (Number(storedOrder.totalAmount || 0) - Number(storedOrder.reseller_earning || 0))),
-            resellerEarning: Number(storedOrder.reseller_earning || 0),
-            customer: alertPayload.customer,
-            availableBalance: wallet?.availableBalance ?? Number(storedOrder.reseller_earning || 0),
-            totalEarned: wallet?.totalEarned ?? Number(storedOrder.reseller_earning || 0),
-          });
-        } catch (resellerAlertErr) {
-          console.warn('Error dispatching reseller sale Telegram alert:', resellerAlertErr);
-        }
-      }
-    }
-
-    // Resolve secure download links exclusively for paid orders
-    const rawItems = storedOrder?.items && storedOrder.items.length > 0
-      ? [...storedOrder.items]
-      : [{ id: 'bundle', title: 'Viral Reels Bundle', license: 'personal' }];
-
-    // If order bump(s) were added, include them in delivered items so customer gets instant Google Drive access
-    const bumpsToDeliver: any[] = Array.isArray(storedOrder?.orderBumps) && storedOrder.orderBumps.length > 0
-      ? storedOrder.orderBumps
-      : storedOrder?.orderBump
-      ? [storedOrder.orderBump]
-      : [];
-
-    for (const b of bumpsToDeliver) {
-      if (!b) continue;
-      const bumpId = b.id || 'rb-sheru-bhai-3000';
-      const bumpSlug =
-        b.slug ||
-        (bumpId === 'rb-2000-gta-6-viral-reels' || String(bumpId).toLowerCase().includes('gta')
-          ? '2000-gta-6-viral-reels-bundle'
-          : bumpId === 'rb-snake-ulti-500' || String(bumpId).toLowerCase().includes('snake')
-          ? '500-snake-ulti-duniya-ai-reels-bundle'
-          : bumpId === 'rb-hot-girls-reels-bundle'
-          ? 'hot-girls-reels-bundle'
-          : bumpId === 'rb-twisted-3200'
-          ? '3200-ultimate-twisted-world-reel-bundle'
-          : bumpId === 'rb-1000-ulti-pulti-duniya-ulti-duniya-reverse-world-ai-reels-bundle'
-          ? '1000-ulti-pulti-duniya-ulti-duniya-reverse-world-ai-reels-bundle'
-          : bumpId === 'rb-upcoming-gym-animated'
-          ? '1000-animated-gym-workout-reels-bundle'
-          : '3000-sheru-bhai-mega-reel-bundle-pack');
-      const bumpTitle = b.title || 'Bonus Reel Bundle';
-      if (!rawItems.some((it: any) => (bumpId && it.id === bumpId) || (bumpSlug && it.slug === bumpSlug))) {
-        rawItems.push({
-          id: bumpId,
-          slug: bumpSlug,
-          title: bumpTitle,
-          license: 'personal',
-        });
-      }
-    }
-
-    const verifiedItems = await Promise.all(
-      rawItems.map(async (it: any) => {
-        const resolved = await resolveDriveFilesForProduct(it);
-        return {
-          id: it.id,
-          title: it.title,
-          license: it.license || 'personal',
-          googleDriveLink: resolved.primaryLink,
-          files: resolved.files,
-        };
-      })
+    // Resolve secure download links (main items + attached order bumps) before dispatching alerts & email
+    const verifiedItems = await expandAndResolveOrderItems(
+      storedOrder?.items || [],
+      storedOrder?.orderBump || null,
+      storedOrder?.orderBumps || null
     );
+
+    if (isFirstPaidTransition) {
+      await dispatchVerifiedSaleTelegramAlerts({
+        orderId,
+        storedOrder,
+        paidAmount: Number(storedOrder?.totalAmount || verification.order_amount || 0),
+        paymentStatus: verification.order_status || 'PAID',
+        paymentMethod: 'Cashfree UPI / Card',
+        resolvedItems: verifiedItems,
+      });
+    }
 
     // Dispatch automated delivery email to customer if not already sent
     if (storedOrder?.email_delivery_status !== 'delivered' && storedOrder?.customer?.email) {

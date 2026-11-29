@@ -41,42 +41,73 @@ const POPULAR_SEARCH_TAGS = [
   { label: '👶 Kids & Cartoons', query: 'cartoon' },
 ];
 
-function SearchParamSync({ onQuerySync }: { onQuerySync: (query: string) => void }) {
+function SearchParamSync({
+  onParamsSync,
+}: {
+  onParamsSync: (params: {
+    query: string;
+    page: number;
+    sort: 'popular' | 'price-low' | 'price-high' | 'reels';
+  }) => void;
+}) {
   const searchParams = useSearchParams();
   useEffect(() => {
     const s = searchParams.get('s') || searchParams.get('q') || '';
-    onQuerySync(s);
-  }, [searchParams, onQuerySync]);
+    const parsedPage = Number.parseInt(searchParams.get('page') || '1', 10);
+    const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+    const rawSort = searchParams.get('sort') || 'popular';
+    const sort =
+      rawSort === 'price-low' || rawSort === 'price-high' || rawSort === 'reels'
+        ? rawSort
+        : 'popular';
+    onParamsSync({ query: s, page, sort });
+  }, [searchParams, onParamsSync]);
   return null;
 }
 
 interface ShopClientProps {
   initialBundles: BundleProduct[];
+  initialPage?: number;
+  initialSearchQuery?: string;
+  initialSort?: 'popular' | 'price-low' | 'price-high' | 'reels';
 }
 
-export default function ShopClient({ initialBundles }: ShopClientProps) {
+export default function ShopClient({
+  initialBundles,
+  initialPage = 1,
+  initialSearchQuery = '',
+  initialSort = 'popular',
+}: ShopClientProps) {
   const [allBundles, setAllBundles] = useState<BundleProduct[]>(initialBundles);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(initialSearchQuery);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [sortBy, setSortBy] = useState<'popular' | 'price-low' | 'price-high' | 'reels'>('popular');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [sortBy, setSortBy] = useState<'popular' | 'price-low' | 'price-high' | 'reels'>(initialSort);
+  const [currentPage, setCurrentPage] = useState(Math.max(1, initialPage));
 
   const shopSearchRef = useRef<HTMLDivElement>(null);
   const { addToCart, buyNow } = useCart();
 
-  const handleQuerySync = React.useCallback((nextQuery: string) => {
-    setSearchTerm(nextQuery);
-    setCurrentPage(1);
-  }, []);
+  const handleParamsSync = React.useCallback(
+    (next: {
+      query: string;
+      page: number;
+      sort: 'popular' | 'price-low' | 'price-high' | 'reels';
+    }) => {
+      setSearchTerm(next.query);
+      setCurrentPage(next.page);
+      setSortBy(next.sort);
+    },
+    []
+  );
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const s = params.get('s') || params.get('q') || '';
-      if (s) {
-        setSearchTerm(s);
-        setCurrentPage(1);
-      }
+      const parsedPage = Number.parseInt(params.get('page') || '1', 10);
+      const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+      if (s) setSearchTerm(s);
+      if (page >= 1) setCurrentPage(page);
     }
   }, []);
 
@@ -94,8 +125,10 @@ export default function ShopClient({ initialBundles }: ShopClientProps) {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
       const s = params.get('s') || params.get('q') || '';
+      const parsedPage = Number.parseInt(params.get('page') || '1', 10);
+      const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
       setSearchTerm(s);
-      setCurrentPage(1);
+      setCurrentPage(page);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -186,6 +219,16 @@ export default function ShopClient({ initialBundles }: ShopClientProps) {
     }
   };
 
+  const buildShopHref = (targetPage: number) => {
+    const params = new URLSearchParams();
+    const q = searchTerm.trim();
+    if (q) params.set('s', q);
+    if (sortBy !== 'popular') params.set('sort', sortBy);
+    if (targetPage > 1) params.set('page', String(targetPage));
+    const qs = params.toString();
+    return qs ? `/shop?${qs}` : '/shop';
+  };
+
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop').replace(/\/+$/, '');
   const itemListJsonLd = {
     '@context': 'https://schema.org',
@@ -194,7 +237,7 @@ export default function ShopClient({ initialBundles }: ShopClientProps) {
     numberOfItems: filteredBundles.length,
     itemListElement: paginatedBundles.map((b, idx) => ({
       '@type': 'ListItem',
-      position: (currentPage - 1) * ITEMS_PER_PAGE + idx + 1,
+      position: (safePage - 1) * ITEMS_PER_PAGE + idx + 1,
       url: `${siteUrl}/product/${b.slug}`,
       name: b.title,
     })),
@@ -203,7 +246,7 @@ export default function ShopClient({ initialBundles }: ShopClientProps) {
   return (
     <div className="py-4 sm:py-8 pb-24 md:pb-12">
       <Suspense fallback={null}>
-        <SearchParamSync onQuerySync={handleQuerySync} />
+        <SearchParamSync onParamsSync={handleParamsSync} />
       </Suspense>
 
       {/* ItemList Structured Data */}
@@ -613,64 +656,96 @@ export default function ShopClient({ initialBundles }: ShopClientProps) {
           })}
         </div>
 
-        {/* Pagination */}
+        {/* Crawlable Server-Side Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-1.5 sm:gap-2 pt-6">
-            <button
-              type="button"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={safePage === 1}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200 bg-white text-slate-700 flex items-center justify-center text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors cursor-pointer"
-              aria-label="Previous Page"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
+          <nav aria-label="Shop pagination" className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-6">
+            {safePage > 1 ? (
+              <Link
+                href={buildShopHref(safePage - 1)}
+                scroll={true}
+                rel="prev"
+                onClick={() => setCurrentPage(safePage - 1)}
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200 bg-white text-slate-700 flex items-center justify-center text-xs font-bold hover:bg-slate-50 transition-colors"
+                aria-label="Previous Page"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Link>
+            ) : (
+              <span
+                aria-disabled="true"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200 bg-white text-slate-300 flex items-center justify-center text-xs font-bold cursor-not-allowed"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </span>
+            )}
 
             {Array.from({ length: totalPages }).map((_, idx) => {
               const pageNum = idx + 1;
-              if (
+              const isVisible =
                 pageNum === 1 ||
                 pageNum === totalPages ||
-                (pageNum >= safePage - 1 && pageNum <= safePage + 1)
-              ) {
-                const isActive = pageNum === safePage;
+                (pageNum >= safePage - 1 && pageNum <= safePage + 1);
+              const isActive = pageNum === safePage;
+
+              if (isVisible) {
                 return (
-                  <button
+                  <Link
                     key={pageNum}
-                    type="button"
+                    href={buildShopHref(pageNum)}
+                    scroll={true}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => setCurrentPage(pageNum)}
-                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-xs font-black transition-colors cursor-pointer ${
+                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-xs font-black flex items-center justify-center transition-colors ${
                       isActive
                         ? 'bg-red-600 text-white border border-red-500 shadow-sm'
                         : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     {pageNum}
-                  </button>
+                  </Link>
                 );
               }
 
               if (pageNum === safePage - 2 || pageNum === safePage + 2) {
                 return (
-                  <span key={pageNum} className="text-slate-400 text-xs px-1">
+                  <span key={`ellipsis-${pageNum}`} className="text-slate-400 text-xs px-1">
                     ...
                   </span>
                 );
               }
 
-              return null;
+              // Keep sequential links crawlable without visual clutter
+              return (
+                <Link
+                  key={pageNum}
+                  href={buildShopHref(pageNum)}
+                  className="sr-only"
+                >
+                  Page {pageNum}
+                </Link>
+              );
             })}
 
-            <button
-              type="button"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={safePage === totalPages}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200 bg-white text-slate-700 flex items-center justify-center text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors cursor-pointer"
-              aria-label="Next Page"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+            {safePage < totalPages ? (
+              <Link
+                href={buildShopHref(safePage + 1)}
+                scroll={true}
+                rel="next"
+                onClick={() => setCurrentPage(safePage + 1)}
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200 bg-white text-slate-700 flex items-center justify-center text-xs font-bold hover:bg-slate-50 transition-colors"
+                aria-label="Next Page"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+            ) : (
+              <span
+                aria-disabled="true"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200 bg-white text-slate-300 flex items-center justify-center text-xs font-bold cursor-not-allowed"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </span>
+            )}
+          </nav>
         )}
 
         {/* 3 Trust / Value Cards */}

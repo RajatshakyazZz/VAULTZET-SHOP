@@ -4,6 +4,7 @@ import { BUNDLE_PRODUCTS, isGta6Identifier } from '@/data/bundles';
 import { resolveBundleSlug } from '@/lib/bundleResolver';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
 import { getBundleContentDetails } from '@/lib/bundleContent';
+import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
 import { GTA6_SAMPLE_CLIPS } from '@/data/gtaCampaign';
 import ProductDetailClient from './ProductDetailClient';
 
@@ -346,8 +347,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       {
         '@type': 'ListItem',
         position: 3,
-        name: product.category || 'Reels Bundles',
-        item: `${siteUrl}/category/${product.categorySlug || 'comedy-reels'}`,
+        name: cleanCategoryName(product.category || 'Reels Bundles'),
+        item: `${siteUrl}/category/${canonicalizeCategorySlug(product.categorySlug, product.category) || 'trending-reels'}`,
       },
       {
         '@type': 'ListItem',

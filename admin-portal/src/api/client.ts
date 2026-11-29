@@ -1134,7 +1134,9 @@ class PortalApiClient {
       try {
         const snap = await getDocs(collection(db, 'coupons'));
         if (!snap.empty) {
-          return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Coupon));
+          return snap.docs
+            .map((d) => ({ id: d.id, ...d.data() } as Coupon))
+            .filter((c: any) => c.code !== '[DELETED]' && c.description !== '[DELETED]');
         } else {
           for (const c of initialCoupons) {
             await setDoc(doc(db, 'coupons', String(c.id)), c);
@@ -1168,11 +1170,25 @@ class PortalApiClient {
       console.warn('Server coupon API action fallback:', e);
     }
 
-    // 2. Direct Firestore write
+    // 2. Direct Firestore soft-tombstone + best-effort hard delete
     if (db) {
       try {
         if (action === 'delete') {
-          await deleteDoc(doc(db, 'coupons', couponId));
+          await setDoc(
+            doc(db, 'coupons', couponId),
+            {
+              id: couponId,
+              code: '[DELETED]',
+              discount_type: 'fixed_cart',
+              amount: 0,
+              is_active: false,
+              description: '[DELETED]',
+            },
+            { merge: true }
+          );
+          try {
+            await deleteDoc(doc(db, 'coupons', couponId));
+          } catch {}
         } else {
           await setDoc(doc(db, 'coupons', couponId), coupon, { merge: true });
         }

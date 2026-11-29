@@ -27,6 +27,83 @@ export function verifyOrderToken(expectedOrderNumber: string, candidateToken: st
   }
 }
 
+const OTP_TTL_MS = 10 * 60 * 1000;
+
+/**
+ * Generates an HMAC-signed, time-limited stateless challenge for email OTP verification.
+ */
+export function createOrderOtpChallenge(email: string, code: string): string {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const cleanCode = String(code || '').trim();
+  const expiresAt = Date.now() + OTP_TTL_MS;
+  const payload = `${normalizedEmail}|${expiresAt}`;
+  const sig = crypto
+    .createHmac('sha256', ORDER_SECRET)
+    .update(`otp:${payload}:${cleanCode}`)
+    .digest('hex');
+  return `${Buffer.from(payload).toString('base64url')}.${sig}`;
+}
+
+/**
+ * Verifies an email + 6-digit OTP against a previously issued HMAC challenge token.
+ */
+export function verifyOrderOtpChallenge(
+  email: string,
+  candidateCode: string,
+  challengeToken: string | null | undefined
+): { valid: boolean; reason?: string } {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const cleanCode = String(candidateCode || '').trim();
+  if (!normalizedEmail || !/^\d{6}$/.test(cleanCode) || !challengeToken) {
+    return { valid: false, reason: 'Invalid verification code or expired session.' };
+  }
+
+  const dotIdx = challengeToken.indexOf('.');
+  if (dotIdx <= 0) {
+    return { valid: false, reason: 'Invalid verification session.' };
+  }
+
+  const encodedPayload = challengeToken.slice(0, dotIdx);
+  const providedSig = challengeToken.slice(dotIdx + 1).trim();
+
+  let decoded = '';
+  try {
+    decoded = Buffer.from(encodedPayload, 'base64url').toString('utf8');
+  } catch {
+    return { valid: false, reason: 'Corrupted verification session.' };
+  }
+
+  const sepIdx = decoded.lastIndexOf('|');
+  if (sepIdx <= 0) {
+    return { valid: false, reason: 'Invalid verification session.' };
+  }
+
+  const tokenEmail = decoded.slice(0, sepIdx);
+  const expiresAt = Number(decoded.slice(sepIdx + 1));
+
+  if (tokenEmail !== normalizedEmail) {
+    return { valid: false, reason: 'Email does not match requested OTP.' };
+  }
+
+  if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) {
+    return { valid: false, reason: 'Verification code expired. Please request a new OTP.' };
+  }
+
+  const expectedSig = crypto
+    .createHmac('sha256', ORDER_SECRET)
+    .update(`otp:${decoded}:${cleanCode}`)
+    .digest('hex');
+
+  try {
+    const ok =
+      providedSig.length === expectedSig.length &&
+      crypto.timingSafeEqual(Buffer.from(providedSig), Buffer.from(expectedSig));
+    return ok ? { valid: true } : { valid: false, reason: 'Incorrect OTP code. Please check your inbox and try again.' };
+  } catch {
+    return { valid: false, reason: 'Incorrect OTP code.' };
+  }
+}
+
 /**
  * Extracts client metadata (IP, User-Agent, _fbp, _fbc) from incoming Request for Meta CAPI.
  */

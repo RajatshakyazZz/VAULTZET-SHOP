@@ -34,7 +34,12 @@ export function getBundleContentDetails(product: BundleProduct): BundleDetailsDa
       { label: 'Collection', value: `${count}+ ready-to-post short videos` },
       { label: 'File Format', value: 'MP4 (Universal mobile & desktop video)' },
       { label: 'Package Type', value: 'Digital video / reels bundle' },
-      { label: 'Resolution', value: `${product.resolution || '1080P'} Full HD` },
+      {
+        label: 'Resolution',
+        value: /hd|4k|720|1080/i.test(product.resolution || '')
+          ? product.resolution!
+          : `${product.resolution || '1080P'} Full HD`,
+      },
       { label: 'Aspect Ratio', value: '9:16 (Optimized for Reels & Shorts)' },
       { label: 'Audio', value: product.audioIncluded ? 'Viral BGM & Sound Effects Included' : 'Clean Audio Track Included' },
       { label: 'Watermarks', value: 'Zero Watermarks (100% Clean)' },

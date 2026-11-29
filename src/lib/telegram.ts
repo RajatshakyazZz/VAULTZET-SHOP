@@ -4,6 +4,7 @@
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
+import { expandAndResolveOrderItems } from '@/lib/driveResolver';
 
 export const TELEGRAM_BOT_TOKEN =
   process.env.TELEGRAM_BOT_TOKEN || '8995964034:AAHo5Sy8ziH00VzNvY8G33oAAc2m9ZT77jQ';
@@ -193,15 +194,27 @@ export interface OrderAlertData {
   };
   items?: Array<{
     id?: string;
+    slug?: string;
     title: string;
     license?: string;
     price: number;
     googleDriveLink?: string;
+    files?: Array<{ id?: string; name?: string; file_url?: string; url?: string }>;
   }>;
   orderBump?: {
+    id?: string;
+    slug?: string;
     title: string;
     price: number;
+    discountPrice?: number;
   } | null;
+  orderBumps?: Array<{
+    id?: string;
+    slug?: string;
+    title: string;
+    price?: number;
+    discountPrice?: number;
+  }> | null;
   totalAmount: number;
   paymentStatus?: string;
   paymentMethod?: string;
@@ -288,16 +301,39 @@ export function formatTrafficAttributionHtml(metaAttribution?: any, resellerSlug
   return html;
 }
 
-function resolveDriveLinkForItem(item: { id?: string; title?: string; googleDriveLink?: string }): string {
-  if (item.googleDriveLink && item.googleDriveLink.startsWith('http')) {
+function resolveDriveLinkForItem(item: {
+  id?: string;
+  slug?: string;
+  title?: string;
+  googleDriveLink?: string;
+  files?: Array<{ file_url?: string; url?: string }>;
+}): string {
+  const firstFileUrl =
+    Array.isArray(item.files) && item.files.length > 0
+      ? String(item.files[0]?.file_url || item.files[0]?.url || '').trim()
+      : '';
+  if (firstFileUrl && /^https?:\/\//i.test(firstFileUrl) && !firstFileUrl.includes('/my-order')) {
+    return firstFileUrl;
+  }
+  if (
+    item.googleDriveLink &&
+    /^https?:\/\//i.test(item.googleDriveLink) &&
+    !item.googleDriveLink.includes('/my-order')
+  ) {
     return item.googleDriveLink;
   }
+  const cleanSlug = String(item.slug || '').toLowerCase();
   const matched = BUNDLE_PRODUCTS.find(
     (b) =>
       (item.id && b.id === item.id) ||
+      (cleanSlug && b.slug.toLowerCase() === cleanSlug) ||
       (item.title && b.title.toLowerCase() === item.title.toLowerCase())
   );
-  return matched?.googleDriveLink || 'https://www.vaultzet.shop/my-order';
+  return (
+    matched?.files?.[0]?.file_url ||
+    matched?.googleDriveLink ||
+    'https://www.vaultzet.shop/my-order'
+  );
 }
 
 /**
@@ -397,28 +433,62 @@ ${itemsFormatted}${bumpLine}${reasonLine}
  *    - 1-Click "Send Google Drive Link on WhatsApp" Button with exact bundle Drive URLs
  *    - 1-Click "Send Thank You & Order Summary on WhatsApp" Button
  */
-export async function sendSaleSuccessTelegramAlert(data: OrderAlertData): Promise<boolean> {
+export interface FormattedSaleTelegramMessage {
+  text: string;
+  buttons: Array<Array<TelegramInlineButton>>;
+  itemsWithLinks: Array<{
+    id?: string;
+    slug?: string;
+    title: string;
+    license: string;
+    price: number;
+    resolvedDriveLink: string;
+    files: Array<{ id?: string; name: string; file_url: string }>;
+  }>;
+}
+
+/**
+ * Resolves any missing Drive links (including single-file items and attached bumps)
+ * and builds the Telegram sale confirmation payload + Open bundle buttons.
+ */
+export async function buildSaleSuccessTelegramPayload(
+  data: OrderAlertData
+): Promise<FormattedSaleTelegramMessage> {
   const customerName = data.customer?.fullName?.trim() || 'Customer';
   const customerEmail = data.customer?.email?.trim() || 'N/A';
   const customerPhone = data.customer?.phone?.trim() || 'N/A';
-  const items = data.items || [];
+  const rawItems = data.items || [];
 
-  const productNamesList =
-    items.map((i) => i.title).join(', ') +
-    (data.orderBump ? ` + ${data.orderBump.title}` : '');
+  const expandedResolved =
+    rawItems.length > 0
+      ? await expandAndResolveOrderItems(rawItems, data.orderBump, data.orderBumps)
+      : [];
 
   const itemsWithLinks =
-    items.length > 0
-      ? items.map((it) => {
-          const itAny = it as any;
-          const filesList: Array<{ id?: string; name: string; file_url?: string; url?: string }> =
-            Array.isArray(itAny.files) && itAny.files.length > 0
-              ? itAny.files
-              : [{ name: it.title || 'Google Drive Access', file_url: resolveDriveLinkForItem(it) }];
-
-          return {
+    expandedResolved.length > 0
+      ? expandedResolved.map((it) => {
+          const validFiles = (Array.isArray(it.files) ? it.files : [])
+            .filter((f) => typeof (f.file_url || (f as any).url) === 'string' && /^https?:\/\//i.test(String(f.file_url || (f as any).url)))
+            .map((f, idx) => ({
+              id: f.id,
+              name: f.name || (idx === 0 ? `${it.title} Folder` : `Part ${idx + 1}`),
+              file_url: String(f.file_url || (f as any).url),
+            }));
+          const resolvedDriveLink = resolveDriveLinkForItem({
             ...it,
-            resolvedDriveLink: resolveDriveLinkForItem(it),
+            files: validFiles,
+          });
+          const filesList =
+            validFiles.length > 0
+              ? validFiles
+              : [{ name: it.title || 'Google Drive Access', file_url: resolvedDriveLink }];
+          return {
+            id: it.id,
+            slug: it.slug,
+            title: it.title,
+            license: it.license || 'personal',
+            price: Number(it.price || 0),
+            resolvedDriveLink,
             files: filesList,
           };
         })
@@ -432,6 +502,8 @@ export async function sendSaleSuccessTelegramAlert(data: OrderAlertData): Promis
           },
         ];
 
+  const productNamesList = itemsWithLinks.map((i) => i.title).join(', ');
+
   const itemsFormatted = itemsWithLinks
     .map((it, idx) => {
       const header = `   ${idx + 1}. <b>${escapeHtml(it.title)}</b> [${escapeHtml(
@@ -441,15 +513,16 @@ export async function sendSaleSuccessTelegramAlert(data: OrderAlertData): Promis
       if (it.files && it.files.length > 1) {
         const subFiles = it.files
           .map(
-            (f: any, fIdx: number) =>
+            (f, fIdx) =>
               `      📂 <b>${escapeHtml(f.name || `Part ${fIdx + 1}`)}:</b> <a href="${escapeHtml(
-                f.file_url || f.url || it.resolvedDriveLink
+                f.file_url || it.resolvedDriveLink
               )}">Open Google Drive</a>`
           )
           .join('\n');
         return `${header}\n${subFiles}`;
       } else {
-        return `${header}\n      📂 <a href="${escapeHtml(it.resolvedDriveLink)}">Open Google Drive Folder</a>`;
+        const singleFileUrl = it.files?.[0]?.file_url || it.resolvedDriveLink;
+        return `${header}\n      📂 <a href="${escapeHtml(singleFileUrl)}">Open Google Drive Folder</a>`;
       }
     })
     .join('\n');
@@ -480,20 +553,21 @@ ${itemsFormatted}${bumpLine}
 
 🕒 <b>Time (IST):</b> ${escapeHtml(getIstTimestamp())}
 ━━━━━━━━━━━━━━━━━━━━━━
-👇 <i>Tap below to send the buyer their direct Google Drive download link on WhatsApp in 1 click!</i>`;
+👇 <i>Tap below to open bundle folders or send the buyer their direct Google Drive link on WhatsApp in 1 click!</i>`;
 
   const driveLinksText = itemsWithLinks
     .map((it, idx) => {
       if (it.files && it.files.length > 1) {
         const subLinks = it.files
           .map(
-            (f: any, fIdx: number) =>
-              `   • ${f.name || `Part ${fIdx + 1}`}: ${f.file_url || f.url || it.resolvedDriveLink}`
+            (f, fIdx) =>
+              `   • ${f.name || `Part ${fIdx + 1}`}: ${f.file_url || it.resolvedDriveLink}`
           )
           .join('\n');
         return `${idx + 1}. *${it.title}* (${it.files.length} Files):\n${subLinks}`;
       }
-      return `${idx + 1}. *${it.title}*\n📂 Drive Link: ${it.resolvedDriveLink}`;
+      const singleFileUrl = it.files?.[0]?.file_url || it.resolvedDriveLink;
+      return `${idx + 1}. *${it.title}*\n📂 Drive Link: ${singleFileUrl}`;
     })
     .join('\n\n');
 
@@ -504,14 +578,34 @@ ${itemsFormatted}${bumpLine}
   const waDriveUrl = buildWhatsAppFollowUpUrl(customerPhone, driveDeliveryMsg);
   const waThankYouUrl = buildWhatsAppFollowUpUrl(customerPhone, thankYouMsg);
 
-  return sendTelegramMessage(text, [
+  const openBundleButtons: Array<Array<TelegramInlineButton>> = itemsWithLinks
+    .filter((it) => {
+      const targetUrl = it.files?.[0]?.file_url || it.resolvedDriveLink;
+      return /^https?:\/\//i.test(targetUrl) && !targetUrl.includes('/my-order');
+    })
+    .map((it, idx, arr) => {
+      const targetUrl = it.files?.[0]?.file_url || it.resolvedDriveLink;
+      const shortTitle = String(it.title || 'Bundle').split('–')[0].trim().slice(0, 26);
+      const label = arr.length > 1 ? `📂 Open bundle ${idx + 1}: ${shortTitle}` : '📂 Open bundle';
+      return [{ text: label, url: targetUrl }];
+    });
+
+  const buttons: Array<Array<TelegramInlineButton>> = [
+    ...openBundleButtons,
     [{ text: `📂 Send Drive Link on WhatsApp (${customerPhone})`, url: waDriveUrl }],
     [{ text: `💬 Send Thank-You Check-In on WhatsApp`, url: waThankYouUrl }],
     [
       { text: '📊 Today Revenue (/today)', callback_data: 'cmd_today' },
       { text: '📦 Recent Orders (/orders)', callback_data: 'cmd_orders' },
     ],
-  ]);
+  ];
+
+  return { text, buttons, itemsWithLinks };
+}
+
+export async function sendSaleSuccessTelegramAlert(data: OrderAlertData): Promise<boolean> {
+  const { text, buttons } = await buildSaleSuccessTelegramPayload(data);
+  return sendTelegramMessage(text, buttons);
 }
 
 /**

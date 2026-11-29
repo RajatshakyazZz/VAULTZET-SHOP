@@ -50,6 +50,7 @@ import { optimizeImageUrl } from '@/lib/imageOptimized';
 import { getBundleContentDetails } from '@/lib/bundleContent';
 import { track } from '@/lib/analytics';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
+import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
 import SheruBonusSection from '@/components/sheru/SheruBonusSection';
 import SheruGrowthProofSection from '@/components/sheru/SheruGrowthProofSection';
 import SheruPageOrderBump from '@/components/sheru/SheruPageOrderBump';
@@ -139,6 +140,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [currentProduct, setCurrentProduct] = useState<BundleProduct>(product);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedLicense, setSelectedLicense] = useState<'personal' | 'reseller'>('personal');
   const [isDescExpanded, setIsDescExpanded] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [helpfulMap, setHelpfulMap] = useState<Record<string, number>>({});
@@ -233,14 +235,29 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
     }
   }, [p?.id, p?.personalPrice, p?.title, p?.slug, p?.category]);
 
-  const activePrice = p.personalPrice;
-  const originalPrice = p.personalOriginalPrice;
+  const hasSeparateResellerTier =
+    Number(p.resellerPrice || 0) > Number(p.personalPrice || 0);
+  const effectiveLicense: 'personal' | 'reseller' = hasSeparateResellerTier
+    ? selectedLicense
+    : 'personal';
+  const activePrice =
+    effectiveLicense === 'reseller' && p.resellerPrice
+      ? Number(p.resellerPrice)
+      : p.personalPrice;
+  const originalPrice =
+    effectiveLicense === 'reseller'
+      ? Number(p.resellerOriginalPrice || p.personalOriginalPrice || activePrice * 5)
+      : p.personalOriginalPrice;
   const discountPercent = Math.round(
     ((originalPrice - activePrice) / Math.max(1, originalPrice)) * 100
   );
   const savingsAmount = Math.max(0, originalPrice - activePrice);
   const finalTotalPrice = hasPageBumps ? activePrice + pageBumpsTotal : activePrice;
   const currentImage = selectedImage || p.thumbnail || '';
+  const safeCategorySlug =
+    canonicalizeCategorySlug(p.categorySlug, p.category) || 'trending-reels';
+  const safeCategoryName = cleanCategoryName(p.category || 'Reels Bundle');
+  const showsResellIncluded = effectiveLicense === 'reseller' || !hasSeparateResellerTier;
 
   const details = getBundleContentDetails(p);
   const sameCategory = BUNDLE_PRODUCTS.filter(
@@ -284,7 +301,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const triggerPrimaryBuy = () =>
     buyNow(
       p,
-      'personal',
+      effectiveLicense,
       hasPageBumps,
       hasPageBumps ? selectedBumpItems : undefined
     );
@@ -304,10 +321,10 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             </Link>
             <span className="text-slate-300">/</span>
             <Link
-              href={`/category/${p.categorySlug || 'ai-reels'}`}
+              href={`/category/${safeCategorySlug}`}
               className="hover:text-red-600 transition-colors shrink-0"
             >
-              {p.category || 'Reels Bundle'}
+              {safeCategoryName}
             </Link>
             <span className="text-slate-300">/</span>
             <span className="text-slate-800 font-bold truncate">{p.title}</span>
@@ -413,10 +430,10 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link
-                      href={`/category/${p.categorySlug || 'ai-reels'}`}
+                      href={`/category/${safeCategorySlug}`}
                       className="px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200/70 font-bold text-[11px] uppercase tracking-wider hover:bg-red-100 transition-colors"
                     >
-                      {p.category || 'Reels Bundle'}
+                      {safeCategoryName}
                     </Link>
                     <span className="text-[11px] font-bold text-slate-500 tabular-nums">
                       {p.reelCount || 1000}+ Reels
@@ -493,10 +510,61 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                   </div>
                   <div className="flex items-center gap-1 truncate">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span className="truncate">Resell Rights</span>
+                    <span className="truncate">
+                      {showsResellIncluded ? 'Resell Rights' : 'Personal Use'}
+                    </span>
                   </div>
                 </div>
               </div>
+
+              {/* License Selection (only when Reseller MRR pricing differs from Personal) */}
+              {hasSeparateResellerTier && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                    <span>Choose License Plan</span>
+                    <span className="text-red-700">
+                      {effectiveLicense === 'reseller' ? 'MRR Commercial Active' : 'Personal Creator Active'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLicense('personal')}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        effectiveLicense === 'personal'
+                          ? 'border-red-600 bg-red-50/70 ring-1 ring-red-500/30'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-black text-slate-950">Personal Use</span>
+                        <span className="text-xs font-black text-red-700 tabular-nums">₹{p.personalPrice}</span>
+                      </div>
+                      <p className="text-[10px] text-slate-500 font-semibold mt-0.5">
+                        For your own reels &amp; client pages
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLicense('reseller')}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        effectiveLicense === 'reseller'
+                          ? 'border-red-600 bg-red-50/70 ring-1 ring-red-500/30'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-black text-slate-950">Resell Rights</span>
+                        <span className="text-xs font-black text-red-700 tabular-nums">₹{p.resellerPrice}</span>
+                      </div>
+                      <p className="text-[10px] text-slate-500 font-semibold mt-0.5">
+                        Keep 100% profits &amp; resell (MRR)
+                      </p>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* GTA 6 / Sheru Slim Notice */}
               {isGta6Page && (
@@ -555,7 +623,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
 
                 <button
                   type="button"
-                  onClick={() => addToCart(p, 'personal')}
+                  onClick={() => addToCart(p, effectiveLicense)}
                   className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] cursor-pointer"
                 >
                   <ShoppingCart className="w-4 h-4 text-red-600" />
@@ -661,10 +729,12 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                 <strong className="text-slate-900 block font-bold mb-0.5">
-                  Master Resell Rights (MRR)
+                  {showsResellIncluded ? 'Master Resell Rights (MRR) Included' : `Resell Rights Optional (₹${p.resellerPrice})`}
                 </strong>
                 <p className="text-slate-600 leading-relaxed">
-                  Sell this digital pack to your own customers or resellers and keep 100% of every rupee earned.
+                  {showsResellIncluded
+                    ? 'Sell this digital pack to your own customers or resellers and keep 100% of every rupee earned.'
+                    : `Your selected Personal Use (₹${p.personalPrice}) license covers unlimited personal & client page posts. Switch to Resell Rights (₹${p.resellerPrice}) above to unlock commercial reselling.`}
                 </p>
               </div>
             </div>
@@ -847,7 +917,9 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 text-xs font-semibold text-emerald-900 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>
-                All bonus files &amp; commercial rights are delivered automatically with your Google Drive link.
+                {showsResellIncluded
+                  ? 'All bonus files & Master Resell Rights are delivered automatically with your Google Drive link.'
+                  : 'All bonus files & your Personal Creator License are delivered automatically with your Google Drive link.'}
               </span>
             </div>
 
@@ -867,11 +939,17 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                   ]
               )
                 .concat([
-                  {
-                    title: 'Commercial & Master Resell Rights (MRR)',
-                    subtitle: 'Monetize pages or resell the bundle keeping 100% profits',
-                    badge: 'FREE LICENSE',
-                  },
+                  showsResellIncluded
+                    ? {
+                        title: 'Commercial & Master Resell Rights (MRR)',
+                        subtitle: 'Monetize pages or resell the bundle keeping 100% profits',
+                        badge: 'INCLUDED LICENSE',
+                      }
+                    : {
+                        title: 'Personal Creator License (Personal Use)',
+                        subtitle: `Publish unlimited clips on your own & client pages (upgrade to Resell Rights ₹${p.resellerPrice} above to resell)`,
+                        badge: 'SELECTED PLAN',
+                      },
                   {
                     title: 'Lifetime Drive Access & WhatsApp Support',
                     subtitle: 'Instant screen + Resend email backup anytime you need it',

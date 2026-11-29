@@ -117,8 +117,12 @@ export async function calculateCouponDiscount(
     };
   }
 
-  // 3. Status Check
-  if (matchedCoupon.is_active === false) {
+  // 3. Status & tombstone Check
+  if (
+    matchedCoupon.is_active === false ||
+    matchedCoupon.code === '[DELETED]' ||
+    matchedCoupon.description === '[DELETED]'
+  ) {
     return {
       valid: false,
       code,

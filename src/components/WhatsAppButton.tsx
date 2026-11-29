@@ -31,22 +31,34 @@ export default function WhatsAppButton({
   const [isOpen, setIsOpen] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
+  const [cookieBannerVisible, setCookieBannerVisible] = useState(false);
   const [customMsg, setCustomMsg] = useState('');
 
   useEffect(() => {
     setMounted(true);
+    if (typeof document !== 'undefined') {
+      setCookieBannerVisible(document.documentElement.dataset.cookieBannerOpen === 'true');
+    }
+    const onCookieState = (e: Event) => {
+      const custom = e as CustomEvent<{ open?: boolean }>;
+      setCookieBannerVisible(Boolean(custom?.detail?.open));
+    };
+    window.addEventListener('vaultzet:cookie-banner-state', onCookieState);
+    return () => window.removeEventListener('vaultzet:cookie-banner-state', onCookieState);
   }, []);
 
-  // Show friendly floating tooltip after 3 seconds on first visit
+  // Show desktop floating tooltip gently only after initial load (never crowds mobile)
   useEffect(() => {
     const timer = setTimeout(() => {
       setShowTooltip(true);
-    }, 2800);
+    }, 8000);
     return () => clearTimeout(timer);
   }, []);
 
-  // Hide on checkout, order-success, and order-status, or when CartDrawer is open to never overlap buttons or cart content
+  // Hide while cookie banner is open or on checkout/order/cart drawer to prevent overlapping overlays on phone
   const isHidden =
+    !mounted ||
+    cookieBannerVisible ||
     isCartOpen ||
     (!isResellerPage && pathname?.startsWith('/r/')) ||
     pathname?.includes('/checkout') ||

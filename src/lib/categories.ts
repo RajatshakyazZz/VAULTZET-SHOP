@@ -56,31 +56,35 @@ export const COMPETITOR_CATEGORIES: CategoryItem[] = [
     slug: 'animals-reels',
     icon: '🐾',
     keywords: ['animal', 'animals', 'cat', 'cats', 'dog', 'dogs', 'pet', 'pets', 'monkey', 'wildlife'],
+    aliases: ['animals-and-nature-reels'],
   },
   {
     name: 'Animation Reels',
     slug: 'animation-reels',
     icon: '🎨',
     keywords: ['animation', 'cartoon', 'animated', 'stickman', '2d', '3d', 'anime', 'ghibli', 'sharko', 'toons'],
+    aliases: ['art-and-animation-reels', 'art-animation-reels'],
   },
   {
     name: 'Fitness Reels',
     slug: 'fitness-reels',
     icon: '💪',
     keywords: ['fitness', 'gym', 'workout', 'calisthenics', 'exercise', 'athletic', 'cycling', 'muscle'],
+    aliases: ['fitness-and-sports', 'fitness-sports', 'fitness-amp'],
   },
   {
     name: 'Gaming Reels',
     slug: 'gaming-reels',
     icon: '🎮',
     keywords: ['gaming', 'game', 'games', 'gta', 'gta 6', 'gta6', 'gta vi', 'vice city', 'pubg', 'bgmi', 'free fire', 'cod', 'call of duty', 'fortnite', 'valorant', 'clash'],
+    aliases: ['gaming-and-trending-reels'],
   },
   {
     name: 'DIY Reels',
     slug: 'diy-reels',
     icon: '🛠️',
     keywords: ['diy', 'craft', 'woodwork', 'restoration', 'art & craft', 'paper art', 'handmade'],
-    aliases: ['diy-crafts', 'diy-amp'],
+    aliases: ['diy-crafts', 'diy-and-crafts', 'diy-amp'],
   },
   {
     name: 'Fantasy Reels',
@@ -93,14 +97,14 @@ export const COMPETITOR_CATEGORIES: CategoryItem[] = [
     slug: 'nature-reels',
     icon: '🌿',
     keywords: ['nature', 'ocean', 'sunset', 'rain', 'snow', 'trees', 'scenery', 'wildlife', 'cloud', 'forest'],
-    aliases: ['nature-wildlife', 'nature-amp'],
+    aliases: ['nature-wildlife', 'nature-and-wildlife', 'nature-amp'],
   },
   {
     name: 'Sports Reels',
     slug: 'sports-reels',
     icon: '⚽',
     keywords: ['sport', 'sports', 'cricket', 'football', 'basketball', 'athletic', 'cycling', 'trick shots'],
-    aliases: ['sports-fitness', 'sports-amp'],
+    aliases: ['sports-fitness', 'sports-and-fitness', 'sports-amp'],
   },
   {
     name: 'Horror Reels',
@@ -113,7 +117,7 @@ export const COMPETITOR_CATEGORIES: CategoryItem[] = [
     slug: 'lifestyle-reels',
     icon: '💎',
     keywords: ['lifestyle', 'luxury', 'billionaire', 'living', 'car & luxury', 'mafia', 'rich', 'wealth'],
-    aliases: ['lifestyle-luxury', 'lifestyle-amp'],
+    aliases: ['lifestyle-luxury', 'lifestyle-and-luxury', 'lifestyle-andamp', 'lifestyle-amp'],
   },
   {
     name: 'Craft Reels',
@@ -131,8 +135,8 @@ export const COMPETITOR_CATEGORIES: CategoryItem[] = [
     name: 'Motivation Reels',
     slug: 'motivation-reels',
     icon: '🔥',
-    keywords: ['motivat', 'motivation', 'motivational', 'mindset', 'stoic', 'sigma', 'success', 'growth', 'testosterone', 'discipline'],
-    aliases: ['motivational-reels', 'motivation-mindset', 'motivation-amp'],
+    keywords: ['motivation', 'motivational', 'motivate', 'mindset', 'stoic', 'sigma', 'success', 'growth', 'testosterone', 'discipline'],
+    aliases: ['motivational-reels', 'motivation-mindset', 'motivation-and-mindset', 'motivation-amp'],
   },
   {
     name: 'Anime Reels',
@@ -145,7 +149,7 @@ export const COMPETITOR_CATEGORIES: CategoryItem[] = [
     slug: 'art-and-craft',
     icon: '🎨',
     keywords: ['art', 'paper art', 'art & craft', 'craft', 'drawing', 'painting'],
-    aliases: ['art-craft', 'art-reels', 'art-amp'],
+    aliases: ['art-craft', 'art-and-craft-reels', 'art-reels', 'art-amp'],
   },
   {
     name: 'ASMR Reels',
@@ -163,22 +167,22 @@ export const COMPETITOR_CATEGORIES: CategoryItem[] = [
     name: 'Business Reels',
     slug: 'business-reels',
     icon: '💼',
-    keywords: ['business', 'entrepreneur', 'stock market', 'stock', 'growth', 'finance', 'tips', 'startup', 'wealth'],
-    aliases: ['business-finance', 'business-amp'],
+    keywords: ['business', 'entrepreneur', 'stock market', 'stock', 'growth', 'finance', 'startup', 'wealth'],
+    aliases: ['business-finance', 'business-and-finance', 'business-amp'],
   },
   {
     name: 'Cars Reels',
     slug: 'cars-reels',
     icon: '🚗',
     keywords: ['car', 'cars', 'f1', 'vehicle', 'automotive', 'mafia cars', 'supercar'],
-    aliases: ['cars-vehicles', 'cars-luxury', 'cars-amp'],
+    aliases: ['cars-vehicles', 'cars-and-vehicles', 'cars-luxury', 'cars-and-luxury', 'cars-amp'],
   },
   {
     name: 'Cartoons & Animation',
     slug: 'cartoons-and-animation',
     icon: '📺',
     keywords: ['cartoon', 'cartoons', '3d cartoon', 'sharko', 'stickman', 'toons'],
-    aliases: ['cartoon-reels', 'cartoons', 'cartoon-amp'],
+    aliases: ['cartoon-reels', 'cartoons', 'cartoons-and-animation-reels', 'cartoon-amp'],
   },
   {
     name: 'Fashion Reels',
@@ -197,6 +201,7 @@ export const COMPETITOR_CATEGORIES: CategoryItem[] = [
     slug: 'kids-reels',
     icon: '🧸',
     keywords: ['kid', 'kids', 'baby', 'babies', 'children', 'cartoon', 'child'],
+    aliases: ['kids-and-baby-reels', 'kids-baby', 'kids-amp'],
   },
   {
     name: 'Relationship Reels',
@@ -215,6 +220,7 @@ export const COMPETITOR_CATEGORIES: CategoryItem[] = [
     slug: 'devotional-reels',
     icon: '🙏',
     keywords: ['devotional', 'premanand', 'sanatan', 'god', 'krishna', 'shiva', 'bhakti', 'islamic', 'spiritual'],
+    aliases: ['devotional-and-spiritual'],
   },
   {
     name: 'Education Reels',
@@ -269,7 +275,7 @@ export const COMPETITOR_CATEGORIES: CategoryItem[] = [
     name: 'Tech Reels',
     slug: 'tech-reels',
     icon: '💻',
-    keywords: ['tech', 'technology', 'ai tech', 'faceless', 'ai', 'gadget', 'coding'],
+    keywords: ['tech', 'technology', 'ai tech', 'gadget', 'gadgets', 'coding', 'software'],
   },
   {
     name: 'Tools & Tips',
@@ -312,46 +318,46 @@ export const COMPETITOR_CATEGORIES: CategoryItem[] = [
     name: 'Dance Reels',
     slug: 'dance-reels',
     icon: '💃',
-    keywords: ['danc', 'dancing', 'dancers', 'baby dancing'],
+    keywords: ['dance', 'dancing', 'dancer', 'dancers', 'baby dancing'],
   },
   {
     name: 'Emotional & Drama',
     slug: 'emotional-and-drama',
     icon: '🥺',
     keywords: ['emotional', 'dosti', 'friendship', 'sad', 'heart', 'feelings'],
-    aliases: ['emotional-drama', 'emotional-reels', 'emotional-amp'],
+    aliases: ['emotional-drama', 'emotional-reels', 'emotional-and-drama-reels', 'emotional-amp'],
   },
   {
     name: 'Inspirational Reels',
     slug: 'inspirational-reels',
     icon: '💫',
-    keywords: ['inspiration', 'humanity', 'kindness', 'motivat', 'uplifting'],
+    keywords: ['inspiration', 'inspirational', 'humanity', 'kindness', 'motivation', 'motivational', 'uplifting'],
   },
   {
     name: 'Podcast Reels',
     slug: 'podcast-reels',
     icon: '🎙️',
-    keywords: ['podcast', 'interview', 'talk show'],
+    keywords: ['podcast', 'podcasts', 'interview', 'talk show'],
   },
   {
     name: 'Satisfying & ASMR',
     slug: 'satisfying-and-asmr',
     icon: '✨',
     keywords: ['satisfying', 'asmr', 'glass cutting', 'restoration'],
-    aliases: ['satisfying-asmr', 'satisfying-reels', 'satisfying-amp'],
+    aliases: ['satisfying-asmr', 'satisfying-reels', 'satisfying-and-asmr-reels', 'satisfying-amp'],
   },
   {
     name: 'Space & Universe',
     slug: 'space-and-universe',
     icon: '🌌',
     keywords: ['space', 'universe', 'cosmic', 'galaxy', 'astronomy'],
-    aliases: ['space-universe', 'space-reels', 'space-amp'],
+    aliases: ['space-universe', 'space-reels', 'space-and-universe-reels', 'space-amp'],
   },
   {
     name: 'Trending Reels',
     slug: 'trending-reels',
     icon: '📈',
-    keywords: ['trending', 'viral', 'stop scrolling', 'hot'],
+    keywords: ['stop scrolling'],
   },
   {
     name: 'Unboxing Reels',
@@ -363,7 +369,7 @@ export const COMPETITOR_CATEGORIES: CategoryItem[] = [
 
 export function cleanCategoryName(name: string): string {
   return String(name || '')
-    .replace(/&amp;/g, '&')
+    .replace(/&amp;?/gi, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
@@ -379,7 +385,7 @@ export function normalizeCategorySlug(str: string): string {
   return String(str || '')
     .trim()
     .toLowerCase()
-    .replace(/&amp;/g, 'and')
+    .replace(/&amp;?/gi, 'and')
     .replace(/&/g, 'and')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
@@ -388,41 +394,70 @@ export function normalizeCategorySlug(str: string): string {
 export const CATEGORY_REDIRECT_MAP: Record<string, string> = {
   'business-amp': 'business-reels',
   'business-finance': 'business-reels',
+  'business-and-finance': 'business-reels',
   'cars-amp': 'cars-reels',
   'cars-vehicles': 'cars-reels',
+  'cars-and-vehicles': 'cars-reels',
   'cars-luxury': 'cars-reels',
+  'cars-and-luxury': 'cars-reels',
   'motivation-amp': 'motivation-reels',
   'motivation-mindset': 'motivation-reels',
+  'motivation-and-mindset': 'motivation-reels',
   'motivational-reels': 'motivation-reels',
   'diy-amp': 'diy-reels',
   'diy-crafts': 'diy-reels',
+  'diy-and-crafts': 'diy-reels',
   'lifestyle-amp': 'lifestyle-reels',
+  'lifestyle-andamp': 'lifestyle-reels',
   'lifestyle-luxury': 'lifestyle-reels',
+  'lifestyle-and-luxury': 'lifestyle-reels',
   'nature-amp': 'nature-reels',
   'nature-wildlife': 'nature-reels',
+  'nature-and-wildlife': 'nature-reels',
   'sports-amp': 'sports-reels',
   'sports-fitness': 'sports-reels',
+  'sports-and-fitness': 'sports-reels',
+  'fitness-amp': 'fitness-reels',
+  'fitness-sports': 'fitness-reels',
+  'fitness-and-sports': 'fitness-reels',
+  'kids-amp': 'kids-reels',
+  'kids-baby': 'kids-reels',
+  'kids-and-baby-reels': 'kids-reels',
+  'art-animation-reels': 'animation-reels',
+  'art-and-animation-reels': 'animation-reels',
+  'animals-nature-reels': 'animals-reels',
+  'animals-and-nature-reels': 'animals-reels',
+  'devotional-spiritual': 'devotional-reels',
+  'devotional-and-spiritual': 'devotional-reels',
+  'gaming-trending-reels': 'gaming-reels',
+  'gaming-and-trending-reels': 'gaming-reels',
   'art-amp': 'art-and-craft',
   'art-reels': 'art-and-craft',
   'art-craft': 'art-and-craft',
+  'art-and-craft-reels': 'art-and-craft',
   'cartoon-amp': 'cartoons-and-animation',
   'cartoon-reels': 'cartoons-and-animation',
   cartoons: 'cartoons-and-animation',
+  'cartoons-and-animation-reels': 'cartoons-and-animation',
   'spiritual-amp': 'spiritual-and-devotional',
   'spiritual-reels': 'spiritual-and-devotional',
   'spiritual-devotional': 'spiritual-and-devotional',
   'tools-amp': 'tools-and-tips',
   'tools-reels': 'tools-and-tips',
   'tools-tips': 'tools-and-tips',
+  'tools-and-tips-reels': 'tools-and-tips',
   'emotional-amp': 'emotional-and-drama',
   'emotional-reels': 'emotional-and-drama',
   'emotional-drama': 'emotional-and-drama',
+  'emotional-and-drama-reels': 'emotional-and-drama',
   'satisfying-amp': 'satisfying-and-asmr',
   'satisfying-reels': 'satisfying-and-asmr',
   'satisfying-asmr': 'satisfying-and-asmr',
+  'satisfying-and-asmr-reels': 'satisfying-and-asmr',
   'space-amp': 'space-and-universe',
   'space-reels': 'space-and-universe',
   'space-universe': 'space-and-universe',
+  'space-and-universe-reels': 'space-and-universe',
 };
 
 /**
@@ -445,6 +480,60 @@ export function canonicalizeCategorySlug(rawSlug?: string, rawName?: string): st
   return baseSlug;
 }
 
+const CATEGORY_STOP_WORDS = new Set([
+  'and',
+  'or',
+  'of',
+  'the',
+  'for',
+  'with',
+  'in',
+  'to',
+  'on',
+  'by',
+  'reels',
+  'reel',
+  'bundle',
+  'bundles',
+  'pack',
+  'packs',
+  'video',
+  'videos',
+  'short',
+  'shorts',
+  'clip',
+  'clips',
+  'hd',
+  '4k',
+  'full',
+  'viral',
+  'hot',
+  'best',
+  'new',
+  'top',
+  'free',
+  'mega',
+  'ultimate',
+  'trending',
+  'all',
+  'amp',
+  '&',
+  '-',
+]);
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function textContainsKeyword(corpus: string, rawKw: string): boolean {
+  const kw = String(rawKw || '').trim().toLowerCase();
+  if (!kw || CATEGORY_STOP_WORDS.has(kw) || /^[^a-z0-9]+$/i.test(kw)) {
+    return false;
+  }
+  const pattern = new RegExp(`(?:^|[^a-z0-9])${escapeRegex(kw)}(?:$|[^a-z0-9])`, 'i');
+  return pattern.test(corpus);
+}
+
 /**
  * Checks if a given product belongs to a specific category slug or name.
  */
@@ -457,17 +546,22 @@ export function productMatchesCategory(
   if (!product) return false;
 
   const targetClean = String(targetCategorySlug).trim().toLowerCase();
-  const targetNorm = normalizeCategorySlug(targetCategorySlug);
+  const targetNorm = canonicalizeCategorySlug(targetCategorySlug) || normalizeCategorySlug(targetCategorySlug);
 
-  // 1. Direct slug or category match on product fields
+  // Trending Reels category includes featured/hot bundles
+  if (targetNorm === 'trending-reels' && product.isHot) {
+    return true;
+  }
+
+  // 1. Direct slug or category match on product fields (canonicalized)
   const prodSlug = String(product.categorySlug || '').toLowerCase();
-  const prodSlugNorm = normalizeCategorySlug(product.categorySlug);
+  const prodSlugNorm = canonicalizeCategorySlug(product.categorySlug) || normalizeCategorySlug(product.categorySlug);
   if (prodSlug && (prodSlug === targetClean || prodSlugNorm === targetNorm)) {
     return true;
   }
 
-  const prodCatName = String(product.category || '').toLowerCase();
-  const prodCatNorm = normalizeCategorySlug(product.category);
+  const prodCatName = cleanCategoryName(String(product.category || '')).toLowerCase();
+  const prodCatNorm = canonicalizeCategorySlug(undefined, product.category) || normalizeCategorySlug(product.category);
   if (prodCatName && (prodCatName === targetClean || prodCatNorm === targetNorm)) {
     return true;
   }
@@ -541,7 +635,7 @@ export function productMatchesCategory(
     }
   }
 
-  // 4. Keyword and text corpus fallback
+  // 4. Whole-word / boundary keyword and text corpus fallback
   const tagsList = Array.isArray(product.tags) ? product.tags : [];
   const extraCategoriesList = Array.isArray(product.categories) ? product.categories : [];
   const textCorpus = [
@@ -556,19 +650,65 @@ export function productMatchesCategory(
     .join(' ')
     .toLowerCase();
 
+  // For custom categories whose keywords were auto-generated by splitting the name,
+  // avoid matching unrelated bundles by a single broad word (e.g. "story" in "Long Cartoon Story Bundle").
+  if (catDef?.is_custom) {
+    const cleanDefName = cleanCategoryName(catDef.name || '').toLowerCase();
+    const meaningfulNameTokens = cleanDefName
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 2 && !CATEGORY_STOP_WORDS.has(w) && w !== 'long' && w !== 'story');
+
+    const rawKws = Array.isArray(catDef.keywords)
+      ? catDef.keywords.map((k) => String(k).trim().toLowerCase()).filter((k) => k && !CATEGORY_STOP_WORDS.has(k) && !/^[^a-z0-9]+$/.test(k))
+      : [];
+
+    const nameTokensSet = new Set(cleanDefName.split(/\s+/).filter(Boolean));
+    const looksLikeAutoSplit =
+      rawKws.length === 0 ||
+      rawKws.every((k) => nameTokensSet.has(k));
+
+    if (looksLikeAutoSplit) {
+      if (cleanDefName && textContainsKeyword(textCorpus, cleanDefName)) {
+        return true;
+      }
+      if (meaningfulNameTokens.length >= 2) {
+        return meaningfulNameTokens.every((tok) => textContainsKeyword(textCorpus, tok));
+      }
+      if (meaningfulNameTokens.length === 1) {
+        return textContainsKeyword(textCorpus, meaningfulNameTokens[0]);
+      }
+      return false;
+    }
+
+    return rawKws.some((kw) => textContainsKeyword(textCorpus, kw));
+  }
+
   const keywordsToCheck: string[] = [];
   if (catDef && Array.isArray(catDef.keywords) && catDef.keywords.length > 0) {
     keywordsToCheck.push(...catDef.keywords);
   }
   if (catDef && catDef.name) {
-    keywordsToCheck.push(...catDef.name.toLowerCase().split(/\s+/).filter((w) => w.length > 2 && w !== 'reels' && w !== 'pack' && w !== 'bundle'));
+    const derivedNameTerms = cleanCategoryName(catDef.name)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 2 && !CATEGORY_STOP_WORDS.has(w));
+    keywordsToCheck.push(...derivedNameTerms);
   }
-  // Also derive keywords from targetNorm
-  const derivedTerms = targetNorm.split('-').filter((w) => w.length > 2 && w !== 'reels' && w !== 'pack' && w !== 'bundle');
+  const derivedTerms = targetNorm
+    .split('-')
+    .filter((w) => w.length > 2 && !CATEGORY_STOP_WORDS.has(w));
   keywordsToCheck.push(...derivedTerms);
 
-  if (keywordsToCheck.length > 0) {
-    return keywordsToCheck.some((kw) => textCorpus.includes(kw.toLowerCase()));
+  const filteredKeywords = Array.from(
+    new Set(
+      keywordsToCheck
+        .map((k) => String(k).trim().toLowerCase())
+        .filter((k) => k && !CATEGORY_STOP_WORDS.has(k) && !/^[^a-z0-9]+$/.test(k))
+    )
+  );
+
+  if (filteredKeywords.length > 0) {
+    return filteredKeywords.some((kw) => textContainsKeyword(textCorpus, kw));
   }
 
   return false;

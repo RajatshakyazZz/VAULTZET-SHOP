@@ -346,24 +346,22 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
   `.trim();
 }
 
-/**
- * Sends the automated order delivery email using Resend, Brevo, or configured SMTP.
- */
-export async function sendOrderDeliveryEmail(
-  params: OrderEmailDeliveryParams
-): Promise<EmailDeliveryResult> {
-  const targetEmail = params.customerEmail?.trim().toLowerCase();
+async function sendTransactionalEmail(options: {
+  to: string;
+  recipientName?: string;
+  subject: string;
+  html: string;
+  contextLabel: string;
+  forceResend?: boolean;
+}): Promise<EmailDeliveryResult> {
+  const targetEmail = options.to?.trim().toLowerCase();
 
-  // Validate email
   if (!targetEmail || !targetEmail.includes('@') || targetEmail.endsWith('@example.com')) {
-    console.warn(`[Order Email] Skipping email for order ${params.orderId}: invalid email "${targetEmail}"`);
+    console.warn(`[${options.contextLabel}] Skipping email: invalid email "${targetEmail}"`);
     return { success: false, skipped: true, error: 'Invalid customer email address' };
   }
 
-  const htmlContent = generateOrderEmailHtml(params);
-  const subject = `🎉 Order #${params.orderId} Confirmed: Your Download Links & Receipt - VaultZet`;
-
-  // 1. Try Resend API (Recommended - fast, high inbox deliverability)
+  // 1. Try Resend API
   const resendApiKey = (
     process.env.RESEND_API_KEY ||
     process.env.EMAIL_API_KEY ||
@@ -383,14 +381,14 @@ export async function sendOrderDeliveryEmail(
         body: JSON.stringify({
           from: fromEmail,
           to: [targetEmail],
-          subject,
-          html: htmlContent,
+          subject: options.subject,
+          html: options.html,
         }),
       });
 
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.id) {
-        console.log(`[Order Email] Successfully sent via Resend for order ${params.orderId}: ID ${data.id}`);
+        console.log(`[${options.contextLabel}] Successfully sent via Resend: ID ${data.id}`);
         return {
           success: true,
           provider: 'resend',
@@ -402,13 +400,13 @@ export async function sendOrderDeliveryEmail(
           data?.error?.message ||
           data?.error ||
           `Resend API returned HTTP ${res.status}`;
-        console.warn(`[Order Email] Resend API error for order ${params.orderId}:`, data);
+        console.warn(`[${options.contextLabel}] Resend API error:`, data);
       }
     } catch (err: any) {
       lastResendError = err?.message || 'Resend request exception';
-      console.error(`[Order Email] Resend dispatch exception for order ${params.orderId}:`, err);
+      console.error(`[${options.contextLabel}] Resend dispatch exception:`, err);
     }
-  } else if (params.forceResend) {
+  } else if (options.forceResend) {
     return {
       success: false,
       skipped: true,
@@ -416,14 +414,14 @@ export async function sendOrderDeliveryEmail(
     };
   }
 
-  if (params.forceResend) {
+  if (options.forceResend) {
     return {
       success: false,
       error: lastResendError || 'Resend delivery failed',
     };
   }
 
-  // 2. Try Brevo (Sendinblue) API
+  // 2. Try Brevo API
   const brevoApiKey = (process.env.BREVO_API_KEY || '').trim();
   if (brevoApiKey) {
     try {
@@ -437,32 +435,27 @@ export async function sendOrderDeliveryEmail(
         },
         body: JSON.stringify({
           sender: { name: senderName, email: senderEmail },
-          to: [{ email: targetEmail, name: params.customerName || 'Customer' }],
-          subject,
-          htmlContent,
+          to: [{ email: targetEmail, name: options.recipientName || 'Customer' }],
+          subject: options.subject,
+          htmlContent: options.html,
         }),
       });
 
       const data = await res.json().catch(() => ({}));
       if (res.ok && (data.messageId || data.messageIds)) {
-        console.log(`[Order Email] Successfully sent via Brevo for order ${params.orderId}`);
+        console.log(`[${options.contextLabel}] Successfully sent via Brevo`);
         return {
           success: true,
           provider: 'brevo',
           messageId: data.messageId || data.messageIds?.[0],
         };
       } else {
-        console.warn(`[Order Email] Brevo API error for order ${params.orderId}:`, data);
+        console.warn(`[${options.contextLabel}] Brevo API error:`, data);
       }
     } catch (err: any) {
-      console.error(`[Order Email] Brevo dispatch exception for order ${params.orderId}:`, err);
+      console.error(`[${options.contextLabel}] Brevo dispatch exception:`, err);
     }
   }
-
-  // 3. Fallback: If no provider API key configured yet
-  console.log(
-    `[Order Email] Ready for dispatch for order #${params.orderId} to ${targetEmail}. Configure RESEND_API_KEY or BREVO_API_KEY in environment variables.`
-  );
 
   return {
     success: false,
@@ -471,4 +464,67 @@ export async function sendOrderDeliveryEmail(
       lastResendError ||
       'No active email provider configured (Set RESEND_API_KEY or BREVO_API_KEY in environment variables)',
   };
+}
+
+/**
+ * Sends a 6-digit OTP verification code email for /my-order access.
+ */
+export async function sendMyOrderOtpEmail(params: {
+  email: string;
+  code: string;
+}): Promise<EmailDeliveryResult> {
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop').replace(/\/+$/, '');
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:24px;background-color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#f8fafc;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;margin:0 auto;background:#131c31;border:1px solid #1e293b;border-radius:16px;overflow:hidden;">
+    <tr>
+      <td style="padding:28px 24px;text-align:center;">
+        <div style="display:inline-block;padding:6px 12px;border-radius:999px;background:#7f1d1d;color:#fecaca;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">
+          VaultZet Security Code
+        </div>
+        <h1 style="margin:0 0 8px 0;font-size:20px;font-weight:800;color:#ffffff;">
+          Access Your Purchased Bundles
+        </h1>
+        <p style="margin:0 0 22px 0;font-size:13px;line-height:1.5;color:#cbd5e1;">
+          Enter the 6-digit verification code below on VaultZet My Orders to unlock your lifetime Google Drive links. Valid for 10 minutes.
+        </p>
+        <div style="margin:0 auto 22px auto;padding:16px 20px;background:#090d16;border:1px dashed #ef4444;border-radius:12px;font-size:32px;font-weight:900;letter-spacing:0.28em;color:#ffffff;font-family:monospace;">
+          ${params.code}
+        </div>
+        <p style="margin:0;font-size:11px;color:#64748b;">
+          If you did not request this code on <a href="${siteUrl}/my-order" style="color:#94a3b8;">vaultzet.shop</a>, you can safely ignore this email.
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`.trim();
+
+  return sendTransactionalEmail({
+    to: params.email,
+    subject: `${params.code} is your VaultZet My Orders verification code`,
+    html,
+    contextLabel: 'My Orders OTP',
+  });
+}
+
+/**
+ * Sends the automated order delivery email using Resend, Brevo, or configured SMTP.
+ */
+export async function sendOrderDeliveryEmail(
+  params: OrderEmailDeliveryParams
+): Promise<EmailDeliveryResult> {
+  const htmlContent = generateOrderEmailHtml(params);
+  const subject = `🎉 Order #${params.orderId} Confirmed: Your Download Links & Receipt - VaultZet`;
+
+  return sendTransactionalEmail({
+    to: params.customerEmail,
+    recipientName: params.customerName,
+    subject,
+    html: htmlContent,
+    contextLabel: `Order Email ${params.orderId}`,
+    forceResend: params.forceResend,
+  });
 }

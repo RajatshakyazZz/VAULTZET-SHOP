@@ -27,9 +27,11 @@ export async function GET() {
     const coupons: any[] = [];
 
     snap.forEach((d) => {
+      const data = d.data() || {};
+      if (data.code === '[DELETED]' || data.description === '[DELETED]') return;
       coupons.push({
         id: d.id,
-        ...d.data(),
+        ...data,
       });
     });
 
@@ -142,7 +144,24 @@ export async function DELETE(request: Request) {
       );
     }
 
-    await deleteDoc(doc(db, 'coupons', id));
+    // Soft-tombstone first so locked delete rules never break admin removal
+    await setDoc(
+      doc(db, 'coupons', id),
+      {
+        id,
+        code: '[DELETED]',
+        discount_type: 'fixed_cart',
+        amount: 0,
+        is_active: false,
+        description: '[DELETED]',
+      },
+      { merge: true }
+    );
+    try {
+      await deleteDoc(doc(db, 'coupons', id));
+    } catch {
+      // Hard delete may require Firebase Admin auth under tightened rules; tombstone stays inactive
+    }
 
     return NextResponse.json(
       { success: true, message: `Coupon ${id} deleted successfully` },

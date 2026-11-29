@@ -2,12 +2,12 @@ import { NextResponse } from 'next/server';
 import { verifyCashfreeWebhookSignature } from '@/lib/cashfree';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { sendSaleSuccessTelegramAlert } from '@/lib/telegram';
 import { sendMetaCapiPurchase } from '@/lib/metaCapi';
 import { sendGa4ServerPurchase } from '@/lib/ga4MeasurementProtocol';
 import { recordSaleEarning } from '@/lib/resellerService';
-import { resolveDriveFilesForProduct } from '@/lib/driveResolver';
+import { expandAndResolveOrderItems } from '@/lib/driveResolver';
 import { sendOrderDeliveryEmail } from '@/lib/orderEmailDelivery';
+import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
 
 export async function POST(request: Request) {
   try {
@@ -195,36 +195,16 @@ export async function POST(request: Request) {
         }
       }
 
-      // 3. Dispatch automated bundle delivery email to customer
+      // 3. Resolve bundle & order-bump Drive links once for both email delivery & Telegram alert
+      const verifiedItems = await expandAndResolveOrderItems(
+        storedOrder?.items || [],
+        storedOrder?.orderBump || null,
+        storedOrder?.orderBumps || null
+      );
+
+      // Dispatch automated bundle delivery email to customer
       if (storedOrder?.email_delivery_status !== 'delivered' && storedOrder?.customer?.email) {
         try {
-          const rawItems = storedOrder?.items && storedOrder.items.length > 0
-            ? [...storedOrder.items]
-            : [{ id: 'bundle', title: 'Viral Reels Bundle', license: 'personal' }];
-
-          if (storedOrder?.orderBump) {
-            const b = storedOrder.orderBump;
-            const bumpId = b.id || b.slug || '';
-            const bumpSlug = b.slug || (bumpId === 'order-bump-course' ? 'viral-reels-masterclass' : bumpId);
-            const bumpTitle = b.title || 'Bonus Reel Bundle';
-            if (!rawItems.some((it: any) => (bumpId && it.id === bumpId) || (bumpSlug && it.slug === bumpSlug))) {
-              rawItems.push({ id: bumpId, slug: bumpSlug, title: bumpTitle, license: 'personal' });
-            }
-          }
-
-          const verifiedItems = await Promise.all(
-            rawItems.map(async (it: any) => {
-              const resolved = await resolveDriveFilesForProduct(it);
-              return {
-                id: it.id,
-                title: it.title,
-                license: it.license || 'personal',
-                googleDriveLink: resolved.primaryLink,
-                files: resolved.files,
-              };
-            })
-          );
-
           const emailRes = await sendOrderDeliveryEmail({
             orderId,
             customerName: storedOrder.customer.fullName || 'Valued Customer',
@@ -246,22 +226,15 @@ export async function POST(request: Request) {
         }
       }
 
-      // 4. Dispatch Telegram alert if not already notified
+      // 4. Idempotently dispatch standard bundle alert & reseller alert (if applicable) with resolved links
       if (!isAlreadyCompleted) {
-        await sendSaleSuccessTelegramAlert({
-          orderNumber: orderId,
-          customer: {
-            fullName: storedOrder?.customer?.fullName || 'Customer',
-            email: storedOrder?.customer?.email || '',
-            phone: storedOrder?.customer?.phone || '',
-          },
-          items: storedOrder?.items || [],
-          orderBump: storedOrder?.orderBump || null,
-          totalAmount: Number(storedOrder?.totalAmount || orderData.order_amount || 0),
+        await dispatchVerifiedSaleTelegramAlerts({
+          orderId,
+          storedOrder,
+          paidAmount,
           paymentStatus: 'PAID (Webhook Verified)',
           paymentMethod: 'Cashfree Webhook',
-          metaAttribution: storedOrder?.meta_attribution || null,
-          resellerSlug: storedOrder?.reseller_slug || undefined,
+          resolvedItems: verifiedItems,
         });
       }
     }

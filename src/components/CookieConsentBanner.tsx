@@ -38,22 +38,20 @@ export default function CookieConsentBanner() {
     try {
       const existingConsent = localStorage.getItem(STORAGE_KEY);
       if (existingConsent) {
-        // Already recorded consent choice
         const isAll = existingConsent === 'all';
         setAnalyticsAllowed(isAll);
         updateConsentMode(isAll);
       } else {
-        // Show after a short delay so page finishes loading smoothly
+        // Delay slightly so first-screen Hero CTA & preview render cleanly before consent bar
         const timer = setTimeout(() => {
           setIsOpen(true);
-        }, 800);
+        }, 2200);
         return () => clearTimeout(timer);
       }
     } catch {
       // localStorage may fail in restricted/private browsing modes
     }
 
-    // Allow re-opening via footer link or custom event
     const handleReopen = () => {
       setShowPreferences(true);
       setIsOpen(true);
@@ -64,6 +62,15 @@ export default function CookieConsentBanner() {
       window.removeEventListener('vaultzet:open-cookie-settings', handleReopen);
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.cookieBannerOpen = isOpen ? 'true' : 'false';
+    window.dispatchEvent(new CustomEvent('vaultzet:cookie-banner-state', { detail: { open: isOpen } }));
+    return () => {
+      document.documentElement.dataset.cookieBannerOpen = 'false';
+    };
+  }, [isOpen]);
 
   const handleAcceptAll = () => {
     try {
@@ -110,7 +117,7 @@ export default function CookieConsentBanner() {
       role="region"
       className={`fixed z-[60] ${bottomClass} left-3 sm:left-6 right-3 sm:right-auto sm:max-w-md animate-in fade-in slide-in-from-bottom-5 duration-300`}
     >
-      <div className="relative bg-slate-950/95 backdrop-blur-2xl border border-red-500/35 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-[0_25px_60px_rgba(0,0,0,0.85)] text-slate-100 space-y-3.5 max-h-[85vh] overflow-y-auto">
+      <div className="relative bg-slate-950/95 backdrop-blur-2xl border border-red-500/35 rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_25px_60px_rgba(0,0,0,0.85)] text-slate-100 space-y-2.5 sm:space-y-3.5 max-h-[85vh] overflow-y-auto">
         {/* Red top highlight glow */}
         <div className="absolute -top-[1px] left-8 right-8 h-[2px] bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_12px_rgba(239,68,68,0.8)]" />
 

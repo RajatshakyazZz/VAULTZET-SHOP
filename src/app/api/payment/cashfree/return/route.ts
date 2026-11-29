@@ -2,12 +2,8 @@ import { NextResponse } from 'next/server';
 import { verifyCashfreePgOrder } from '@/lib/cashfree';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import {
-  sendSaleSuccessTelegramAlert,
-  sendAbandonedOrPendingTelegramAlert,
-} from '@/lib/telegram';
-import { sendResellerSaleTelegramAlert } from '@/lib/telegramReseller';
-import { getResellerProfile, getResellerWallet } from '@/lib/resellerService';
+import { sendAbandonedOrPendingTelegramAlert } from '@/lib/telegram';
+import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
 import { generateOrderToken } from '@/lib/orderToken';
 
 export async function GET(request: Request) {
@@ -93,37 +89,15 @@ export async function GET(request: Request) {
         }
       }
 
-      // Send celebratory Sale Telegram Alert only if not already sent
+      // Idempotently send celebratory Standard Bundle + Reseller Telegram alerts with resolved Drive links
       if (!isAlreadyCompleted) {
-        if (storedOrder?.reseller_id) {
-          try {
-            const profile = await getResellerProfile(storedOrder.reseller_id);
-            const wallet = await getResellerWallet(storedOrder.reseller_id);
-            await sendResellerSaleTelegramAlert({
-              orderNumber: orderId,
-              resellerId: storedOrder.reseller_id,
-              resellerUid: profile?.resellerUid || storedOrder.reseller_uid || 'RSL-VAULTZET',
-              resellerName: profile?.displayName || storedOrder.reseller_name || 'Reseller',
-              resellerEmail: profile?.email || '',
-              resellerPhone: profile?.phone || '',
-              productTitle: storedOrder.items?.[0]?.title || 'Viral Reels Bundle',
-              totalAmount: Number(storedOrder.totalAmount || verification.order_amount || 0),
-              basePrice: Number(
-                storedOrder.base_price_snapshot ||
-                  (Number(storedOrder.totalAmount || 0) - Number(storedOrder.reseller_earning || 0))
-              ),
-              resellerEarning: Number(storedOrder.reseller_earning || 0),
-              customer: alertPayload.customer,
-              availableBalance: wallet?.availableBalance ?? Number(storedOrder.reseller_earning || 0),
-              totalEarned: wallet?.totalEarned ?? Number(storedOrder.reseller_earning || 0),
-            });
-          } catch (e) {
-            console.warn('Error dispatching reseller alert in return route:', e);
-            await sendSaleSuccessTelegramAlert(alertPayload);
-          }
-        } else {
-          await sendSaleSuccessTelegramAlert(alertPayload);
-        }
+        await dispatchVerifiedSaleTelegramAlerts({
+          orderId,
+          storedOrder,
+          paidAmount: Number(storedOrder?.totalAmount || verification.order_amount || 0),
+          paymentStatus: verification.order_status || 'PAID',
+          paymentMethod: 'Cashfree UPI / Card',
+        });
       }
 
       const resellerQuery = storedOrder?.reseller_slug

@@ -2,19 +2,30 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Mail, KeyRound, FolderOpen, Download, ShieldCheck, CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
-
-import { getCustomerOrders } from '@/lib/firebase';
+import {
+  Mail,
+  KeyRound,
+  FolderOpen,
+  Download,
+  ShieldCheck,
+  CheckCircle2,
+  ArrowRight,
+  Sparkles,
+  Loader2,
+  AlertCircle,
+} from 'lucide-react';
 
 export default function MyOrdersPage() {
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [step, setStep] = useState<'email' | 'otp' | 'orders'>('email');
-  const [mockGeneratedOtp, setMockGeneratedOtp] = useState('');
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
 
-  // Auto-load purchased orders from local device storage without requiring Gmail or OTP
+  // Auto-load purchased orders saved strictly on this buyer's own browser
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -52,32 +63,75 @@ export default function MyOrdersPage() {
     }
   }, []);
 
-  const handleSendOtp = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((prev) => Math.max(0, prev - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
-    // Generate a 6-digit OTP
-    const generated = Math.floor(100000 + Math.random() * 900000).toString();
-    setMockGeneratedOtp(generated);
-    setStep('otp');
+  const requestOtpCode = async () => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) return;
+    setLoading(true);
+    setErrorMsg('');
+    setInfoMsg('');
+    try {
+      const res = await fetch('/api/my-order/request-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || 'Could not send OTP to that email address.');
+        return;
+      }
+      setEmail(cleanEmail);
+      setOtp('');
+      setStep('otp');
+      setResendCooldown(30);
+      setInfoMsg(`A 6-digit verification code has been emailed to ${cleanEmail}. Check your inbox or spam folder.`);
+    } catch {
+      setErrorMsg('Network error while sending OTP. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await requestOtpCode();
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (otp === mockGeneratedOtp || otp === '123456') {
-      setLoading(true);
-      try {
-        const firestoreOrders = await getCustomerOrders(email);
-        setOrders(firestoreOrders);
-      } catch {
-        const stored = JSON.parse(localStorage.getItem('vaultzet_purchased_orders') || localStorage.getItem('vaultzet_orders') || '[]');
-        setOrders(stored);
-      } finally {
-        setLoading(false);
-        setStep('orders');
+    const cleanOtp = otp.trim();
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      setErrorMsg('Please enter the 6-digit OTP code from your email.');
+      return;
+    }
+
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const res = await fetch('/api/my-order/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), otp: cleanOtp }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || 'Invalid or expired verification code.');
+        return;
       }
-    } else {
-      alert('Invalid OTP code. Please enter the code shown in the demo banner.');
+
+      const verifiedOrders = Array.isArray(data.orders) ? data.orders : [];
+      setOrders(verifiedOrders);
+      setStep('orders');
+    } catch {
+      setErrorMsg('Network error while verifying code. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -137,12 +191,29 @@ export default function MyOrdersPage() {
                 />
               </div>
 
+              {errorMsg && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-black text-sm flex items-center justify-center gap-2 shadow-md shadow-red-500/25 cursor-pointer"
+                disabled={loading}
+                className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 disabled:opacity-60 text-white font-black text-sm flex items-center justify-center gap-2 shadow-md shadow-red-500/25 cursor-pointer"
               >
-                <span>Send One-Time OTP Code</span>
-                <ArrowRight className="w-4 h-4" />
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Sending OTP...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Send Verification Code</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
               </button>
             </form>
           </div>
@@ -158,13 +229,12 @@ export default function MyOrdersPage() {
             <div className="space-y-1">
               <h2 className="text-xl font-black text-slate-950">Enter Verification Code</h2>
               <p className="text-xs text-slate-500">
-                We sent a 6-digit verification code to <strong className="text-slate-800">{email}</strong>.
+                {infoMsg || (
+                  <>
+                    We sent a 6-digit verification code to <strong className="text-slate-800">{email}</strong>.
+                  </>
+                )}
               </p>
-            </div>
-
-            {/* Instant Demo Helper Banner */}
-            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-900">
-              Demo OTP code: <span className="text-base font-black text-red-700 tracking-widest">{mockGeneratedOtp}</span> (or 123456)
             </div>
 
             <form onSubmit={handleVerifyOtp} className="space-y-4">
@@ -174,29 +244,60 @@ export default function MyOrdersPage() {
                 </label>
                 <input
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   required
                   maxLength={6}
-                  placeholder="123456"
+                  placeholder="6-digit code"
                   value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   className="w-full text-center tracking-widest text-xl font-black px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500"
                 />
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-black text-sm shadow-md shadow-red-500/25 cursor-pointer"
-              >
-                Verify &amp; Access Downloads →
-              </button>
+              {errorMsg && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
 
               <button
-                type="button"
-                onClick={() => setStep('email')}
-                className="w-full text-center text-xs font-bold text-slate-400 hover:text-slate-600"
+                type="submit"
+                disabled={loading}
+                className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 disabled:opacity-60 text-white font-black text-sm shadow-md shadow-red-500/25 flex items-center justify-center gap-2 cursor-pointer"
               >
-                Change Email Address
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Verifying...</span>
+                  </>
+                ) : (
+                  <span>Verify &amp; Access Downloads →</span>
+                )}
               </button>
+
+              <div className="flex items-center justify-between pt-1">
+                <button
+                  type="button"
+                  disabled={loading || resendCooldown > 0}
+                  onClick={requestOtpCode}
+                  className="text-xs font-bold text-red-600 hover:text-red-700 disabled:text-slate-400 cursor-pointer"
+                >
+                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg('');
+                    setStep('email');
+                  }}
+                  className="text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer"
+                >
+                  Change Email Address
+                </button>
+              </div>
             </form>
           </div>
         )}

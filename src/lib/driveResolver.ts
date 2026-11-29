@@ -170,3 +170,137 @@ export async function resolveDriveFilesForProduct(item: {
     files: matchedFiles,
   };
 }
+
+const BUMP_ID_TO_SLUG: Record<string, string> = {
+  'rb-2000-gta-6-viral-reels': '2000-gta-6-viral-reels-bundle',
+  'rb-snake-ulti-500': '500-snake-ulti-duniya-ai-reels-bundle',
+  'rb-hot-girls-reels-bundle': 'hot-girls-reels-bundle',
+  'rb-twisted-3200': '3200-ultimate-twisted-world-reel-bundle',
+  'rb-1000-ulti-pulti-duniya-ulti-duniya-reverse-world-ai-reels-bundle':
+    '1000-ulti-pulti-duniya-ulti-duniya-reverse-world-ai-reels-bundle',
+  'rb-upcoming-gym-animated': '1000-animated-gym-workout-reels-bundle',
+  'order-bump-course': 'viral-reels-masterclass',
+};
+
+export function resolveOrderBumpSlug(bump: any): string {
+  if (bump?.slug) return String(bump.slug);
+  const bumpId = String(bump?.id || '').trim();
+  if (BUMP_ID_TO_SLUG[bumpId]) return BUMP_ID_TO_SLUG[bumpId];
+  const lower = bumpId.toLowerCase();
+  if (lower.includes('gta')) return '2000-gta-6-viral-reels-bundle';
+  if (lower.includes('snake')) return '500-snake-ulti-duniya-ai-reels-bundle';
+  return bumpId || '3000-sheru-bhai-mega-reel-bundle-pack';
+}
+
+/**
+ * Expands any attached order bump(s) and resolves Drive links + multi-file entries for every item.
+ */
+export async function expandAndResolveOrderItems(
+  rawItemsInput: any[],
+  orderBump?: any | null,
+  orderBumps?: any[] | null
+): Promise<
+  Array<{
+    id: string;
+    slug?: string;
+    title: string;
+    license: string;
+    price: number;
+    googleDriveLink: string;
+    files: Array<{ id?: string; name: string; file_url: string }>;
+  }>
+> {
+  const baseItems =
+    Array.isArray(rawItemsInput) && rawItemsInput.length > 0
+      ? rawItemsInput.map((it) => ({ ...it }))
+      : [{ id: 'bundle', title: 'Viral Reels Bundle', license: 'personal', price: 0 }];
+
+  const bumpList: any[] =
+    Array.isArray(orderBumps) && orderBumps.length > 0
+      ? orderBumps
+      : orderBump
+      ? [orderBump]
+      : [];
+
+  for (const b of bumpList) {
+    if (!b) continue;
+    const bumpId = String(b.id || b.slug || 'rb-sheru-bhai-3000').trim();
+    const bumpSlug = resolveOrderBumpSlug(b);
+    const bumpTitle = b.title || 'Bonus Reel Bundle';
+    const alreadyPresent = baseItems.some(
+      (it: any) => (bumpId && it.id === bumpId) || (bumpSlug && it.slug === bumpSlug)
+    );
+    if (!alreadyPresent) {
+      baseItems.push({
+        id: bumpId,
+        slug: bumpSlug,
+        title: bumpTitle,
+        license: 'personal',
+        price: Number(b.discountPrice || b.price || 0),
+      });
+    }
+  }
+
+  return Promise.all(
+    baseItems.map(async (it: any) => {
+      const existingFiles: Array<{ id?: string; name: string; file_url: string }> = Array.isArray(it.files)
+        ? it.files
+            .filter((f: any) => f && /^https?:\/\//i.test(String(f.file_url || f.url || '')))
+            .map((f: any, idx: number) => ({
+              id: f.id || `file-${idx + 1}`,
+              name: f.name || `${it.title || 'Bundle'} File ${idx + 1}`,
+              file_url: String(f.file_url || f.url),
+            }))
+        : [];
+
+      const existingDirect =
+        typeof it.googleDriveLink === 'string' &&
+        /^https?:\/\//i.test(it.googleDriveLink) &&
+        !it.googleDriveLink.includes('/my-order')
+          ? it.googleDriveLink
+          : '';
+
+      if (existingFiles.length > 0 && existingDirect) {
+        return {
+          id: String(it.id || it.slug || 'bundle'),
+          slug: it.slug,
+          title: String(it.title || 'Viral Reels Bundle'),
+          license: String(it.license || 'personal'),
+          price: Number(it.price || 0),
+          googleDriveLink: existingDirect || existingFiles[0].file_url,
+          files: existingFiles,
+        };
+      }
+
+      const resolved = await resolveDriveFilesForProduct({
+        id: it.id,
+        slug: it.slug,
+        title: it.title,
+      });
+
+      const mergedFiles =
+        existingFiles.length > 0 ? existingFiles : resolved.files;
+      const primaryUrl =
+        existingFiles[0]?.file_url ||
+        existingDirect ||
+        resolved.primaryLink ||
+        mergedFiles[0]?.file_url ||
+        '';
+
+      return {
+        id: String(it.id || it.slug || 'bundle'),
+        slug: it.slug,
+        title: String(it.title || 'Viral Reels Bundle'),
+        license: String(it.license || 'personal'),
+        price: Number(it.price || 0),
+        googleDriveLink: primaryUrl,
+        files:
+          mergedFiles.length > 0
+            ? mergedFiles
+            : primaryUrl
+            ? [{ name: `${it.title || 'Bundle'} Google Drive Access`, file_url: primaryUrl }]
+            : [],
+      };
+    })
+  );
+}

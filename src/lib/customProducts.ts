@@ -2,7 +2,7 @@ import { BundleProduct } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
-import { canonicalizeCategorySlug } from '@/lib/categories';
+import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
 
 export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
   if (!data) data = {};
@@ -63,21 +63,36 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
       ? baseProd.resellerOriginalPrice
       : price * 10;
 
-  const rawCats: string[] = Array.isArray(data.categories) && data.categories.length > 0
-    ? data.categories.map(String).map((c: string) => c.trim()).filter(Boolean)
-    : typeof data.categories === 'string' && data.categories.trim()
-    ? [data.categories.trim()]
-    : typeof data.category === 'string' && data.category.trim()
-    ? [data.category.trim()]
-    : baseProd?.categories && baseProd.categories.length > 0
-    ? baseProd.categories
-    : ['Trending Reels'];
-
-  const category = rawCats[0] || baseProd?.category || 'Trending Reels';
-  const categorySlug = canonicalizeCategorySlug(undefined, category) || 'trending-reels';
-  const categorySlugs = rawCats
-    .map((c) => canonicalizeCategorySlug(undefined, c))
+  const rawCats: string[] = (
+    Array.isArray(data.categories) && data.categories.length > 0
+      ? data.categories.map(String)
+      : typeof data.categories === 'string' && data.categories.trim()
+      ? [data.categories]
+      : typeof data.category === 'string' && data.category.trim()
+      ? [data.category]
+      : baseProd?.categories && baseProd.categories.length > 0
+      ? baseProd.categories
+      : [baseProd?.category || 'Trending Reels']
+  )
+    .map((c: string) => cleanCategoryName(c))
     .filter(Boolean);
+
+  const category = cleanCategoryName(rawCats[0] || baseProd?.category || 'Trending Reels') || 'Trending Reels';
+  const explicitCategorySlug = String(
+    data.categorySlug || data.category_slug || baseProd?.categorySlug || ''
+  ).trim();
+  const categorySlug =
+    canonicalizeCategorySlug(explicitCategorySlug, category) ||
+    canonicalizeCategorySlug(undefined, baseProd?.category) ||
+    'trending-reels';
+  const categorySlugs = Array.from(
+    new Set(
+      rawCats
+        .map((c) => canonicalizeCategorySlug(undefined, c))
+        .concat(categorySlug)
+        .filter(Boolean)
+    )
+  );
 
   let tags: string[] = [];
   if (Array.isArray(data.tags) && data.tags.length > 0) {
