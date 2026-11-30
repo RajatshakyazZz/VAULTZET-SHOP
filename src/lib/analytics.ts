@@ -22,6 +22,7 @@ export type AnalyticsEventName =
   | 'view_cart'
   | 'begin_checkout'
   | 'add_payment_info'
+  | 'generate_lead'
   | 'purchase'
   | 'search'
   | 'scroll'
@@ -446,6 +447,39 @@ export function track(event: AnalyticsEventName, payload: Record<string, any> = 
   bridgeToMetaPixel(event, payload);
 }
 
+function fireMetaStandardEvent(
+  eventName: string,
+  data: Record<string, any>,
+  eventId: string
+): void {
+  try {
+    window.fbq?.('trackSingle', PRIMARY_META_PIXEL_ID, eventName, data, { eventID: eventId });
+  } catch {}
+  try {
+    window.fbq?.('track', eventName, data, { eventID: eventId });
+  } catch {}
+}
+
+function applyMetaAdvancedMatching(customer?: Record<string, any>): void {
+  if (!customer || typeof customer !== 'object') return;
+  const email = String(customer.email || '').trim().toLowerCase();
+  let phoneDigits = String(customer.phone || '').replace(/\D/g, '');
+  if (phoneDigits.length === 10 && /^[6-9]/.test(phoneDigits)) {
+    phoneDigits = `91${phoneDigits}`;
+  }
+  const fn = String(customer.fullName || '').trim().split(/\s+/)[0]?.toLowerCase() || '';
+  const userData = omitUndefined({
+    em: email || undefined,
+    ph: phoneDigits || undefined,
+    fn: fn || undefined,
+  });
+  if (Object.keys(userData).length > 0) {
+    try {
+      window.fbq?.('setUserProperties', PRIMARY_META_PIXEL_ID, userData);
+    } catch {}
+  }
+}
+
 /**
  * Maps storefront events to Meta Pixel standard & custom events targeted exclusively
  * at PRIMARY_META_PIXEL_ID via trackSingle/trackSingleCustom.
@@ -474,80 +508,54 @@ function bridgeToMetaPixel(event: AnalyticsEventName, payload: Record<string, an
         const productData = buildMetaProductPayload(payload);
         const itemId = productData.content_ids?.[0] || 'prod';
         const eventId = payload.event_id || `vc_${itemId}_${Date.now()}`;
-        window.fbq('trackSingle', PRIMARY_META_PIXEL_ID, 'ViewContent', productData, { eventID: eventId });
+        fireMetaStandardEvent('ViewContent', productData, eventId);
         return;
       }
       case 'add_to_cart': {
         const productData = buildMetaProductPayload(payload);
         const itemId = productData.content_ids?.[0] || 'cart';
         const eventId = payload.event_id || `atc_${itemId}_${Date.now()}`;
-        window.fbq('trackSingle', PRIMARY_META_PIXEL_ID, 'AddToCart', productData, { eventID: eventId });
+        fireMetaStandardEvent('AddToCart', productData, eventId);
         return;
       }
       case 'begin_checkout': {
         const productData = buildMetaProductPayload(payload);
         const eventId = payload.event_id || `ic_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-        try {
-          window.fbq('trackSingle', PRIMARY_META_PIXEL_ID, 'InitiateCheckout', productData, { eventID: eventId });
-        } catch {}
-        try {
-          window.fbq('track', 'InitiateCheckout', productData, { eventID: eventId });
-        } catch {}
+        fireMetaStandardEvent('InitiateCheckout', productData, eventId);
         return;
       }
       case 'add_payment_info': {
+        applyMetaAdvancedMatching(payload.customer);
         const productData = buildMetaProductPayload(payload);
         const eventId = payload.event_id || `api_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-        window.fbq(
-          'trackSingle',
-          PRIMARY_META_PIXEL_ID,
+        fireMetaStandardEvent(
           'AddPaymentInfo',
           omitUndefined({
             ...productData,
             payment_type: payload.payment_type,
           }),
-          { eventID: eventId }
+          eventId
         );
+        return;
+      }
+      case 'generate_lead': {
+        applyMetaAdvancedMatching(payload.customer);
+        const productData = buildMetaProductPayload(payload);
+        const eventId = payload.event_id || `lead_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+        fireMetaStandardEvent('Lead', productData, eventId);
         return;
       }
       case 'purchase': {
         const orderId = payload.transaction_id || payload.order_id || '';
         const eventId = payload.event_id || (orderId ? `purchase_${orderId}` : `purchase_${Date.now()}`);
-
-        // Set user properties safely without re-calling 'init' (which corrupts/resets the pixel instance queue)
-        if (payload.customer && typeof payload.customer === 'object') {
-          const email = String(payload.customer.email || '').trim().toLowerCase();
-          let phoneDigits = String(payload.customer.phone || '').replace(/\D/g, '');
-          if (phoneDigits.length === 10 && /^[6-9]/.test(phoneDigits)) {
-            phoneDigits = `91${phoneDigits}`;
-          }
-          const fn = String(payload.customer.fullName || '').trim().split(/\s+/)[0]?.toLowerCase() || '';
-          const userData = omitUndefined({ em: email || undefined, ph: phoneDigits || undefined, fn: fn || undefined });
-          if (Object.keys(userData).length > 0) {
-            try {
-              window.fbq('setUserProperties', PRIMARY_META_PIXEL_ID, userData);
-            } catch {}
-          }
-        }
+        applyMetaAdvancedMatching(payload.customer);
 
         const fbData = omitUndefined({
           ...buildMetaProductPayload(payload),
           order_id: orderId || undefined,
         });
 
-        // 1. Dispatch via trackSingle to strictly target PRIMARY_META_PIXEL_ID
-        try {
-          window.fbq('trackSingle', PRIMARY_META_PIXEL_ID, 'Purchase', fbData, { eventID: eventId });
-        } catch (e) {
-          console.warn('[Analytics] Meta trackSingle Purchase error:', e);
-        }
-
-        // 2. Dispatch via standard fbq('track') so Meta Events Manager Test Events runner & Pixel Helper catch it
-        try {
-          window.fbq('track', 'Purchase', fbData, { eventID: eventId });
-        } catch (e) {
-          console.warn('[Analytics] Meta standard track Purchase error:', e);
-        }
+        fireMetaStandardEvent('Purchase', fbData, eventId);
         return;
       }
       case 'search': {

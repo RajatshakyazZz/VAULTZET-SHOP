@@ -129,6 +129,24 @@ function EbookCheckoutInner({ config }: ClientProps) {
 
     const timer = setTimeout(() => {
       lastTrackedLeadRef.current = sig;
+      track('generate_lead', {
+        currency: 'INR',
+        value: checkoutTotal,
+        customer: {
+          fullName: fullName.trim() || 'Reader',
+          email: email.trim().toLowerCase(),
+          phone: phone.trim(),
+        },
+        items: [
+          {
+            item_id: EBOOK_PRODUCT_ID,
+            item_name: config.title,
+            item_category: 'Ebooks',
+            price: checkoutTotal,
+            quantity: 1,
+          },
+        ],
+      });
       fetch('/api/orders/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -200,6 +218,11 @@ function EbookCheckoutInner({ config }: ClientProps) {
       payment_type: 'Cashfree UPI / Netbanking / Cards',
       currency: 'INR',
       value: checkoutTotal,
+      customer: {
+        fullName: fullName.trim().replace(/\s+/g, ' '),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+      },
       items: [
         {
           item_id: EBOOK_PRODUCT_ID,

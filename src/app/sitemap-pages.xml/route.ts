@@ -10,6 +10,7 @@ export async function GET() {
   const staticPages = [
     { path: '', key: '/', priority: '1.0', changefreq: 'daily' },
     { path: '/shop', key: '/shop', priority: '0.9', changefreq: 'daily' },
+    { path: '/ebook', key: '/ebook', priority: '0.9', changefreq: 'weekly' },
     { path: '/blog', key: '/blog', priority: '0.9', changefreq: 'daily' },
     { path: '/reels', key: '/reels', priority: '0.9', changefreq: 'daily' },
     { path: '/about-us', key: '/about-us', priority: '0.6', changefreq: 'monthly' },

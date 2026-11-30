@@ -104,19 +104,25 @@ export default function EbookLandingClient({ config }: Props) {
 
   const handleCheckout = (sourceLabel: string) => {
     setIsNavigating(true);
+    const eventItems = [
+      {
+        item_id: EBOOK_PRODUCT_ID,
+        item_name: config.title,
+        item_category: 'Ebooks',
+        price: Number(config.price || 199),
+        quantity: 1,
+      },
+    ];
     track('cta_click', { cta_text: sourceLabel, cta_url: '/ebook/checkout' });
+    track('add_to_cart', {
+      currency: 'INR',
+      value: Number(config.price || 199),
+      items: eventItems,
+    });
     track('begin_checkout', {
       currency: 'INR',
       value: Number(config.price || 199),
-      items: [
-        {
-          item_id: EBOOK_PRODUCT_ID,
-          item_name: config.title,
-          item_category: 'Ebooks',
-          price: Number(config.price || 199),
-          quantity: 1,
-        },
-      ],
+      items: eventItems,
     });
     router.push('/ebook/checkout');
   };
