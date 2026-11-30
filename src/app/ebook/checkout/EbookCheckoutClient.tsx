@@ -30,17 +30,18 @@ import '../ebook.css';
 interface CashfreeCtaProps {
   isProcessing: boolean;
   total: number;
+  regularPrice: number;
   compact?: boolean;
 }
 
-function CashfreePayButton({ isProcessing, total, compact = false }: CashfreeCtaProps) {
+function CashfreePayButton({ isProcessing, total, regularPrice, compact = false }: CashfreeCtaProps) {
   return (
     <button
       type="submit"
       disabled={isProcessing}
       className={`ebook-solid-btn cta-button w-full ${
         compact ? 'py-3.5 px-4 text-sm' : 'py-4 px-6 text-base'
-      } rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-black flex items-center justify-center gap-2.5 shadow-sm cursor-pointer disabled:opacity-70`}
+      } rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-black flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-70`}
     >
       {isProcessing ? (
         <span className="inline-flex items-center gap-2">
@@ -50,7 +51,11 @@ function CashfreePayButton({ isProcessing, total, compact = false }: CashfreeCta
       ) : (
         <>
           <Lock className="w-4 h-4 shrink-0" />
-          <span className="tabular-nums">Pay ₹{total}.00 with</span>
+          <span className="inline-flex items-baseline gap-1.5 tabular-nums">
+            <span>Pay</span>
+            <span className="line-through text-sky-200/95 font-bold text-[0.86em]">₹{regularPrice}</span>
+            <span>₹{total} with</span>
+          </span>
           <span className="bg-white px-2 py-0.5 rounded-md inline-flex items-center shrink-0">
             <img
               src="/cashfree-logo.webp"
@@ -92,6 +97,8 @@ function EbookCheckoutInner({ config }: ClientProps) {
   const phoneError = validatePhone(phone);
 
   const checkoutTotal = Math.max(1, Number(config.price || 199));
+  const strikePrice =
+    Number(config.regularPrice || 0) > checkoutTotal ? Number(config.regularPrice) : 399;
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -495,7 +502,11 @@ function EbookCheckoutInner({ config }: ClientProps) {
               </div>
 
               <div className="hidden lg:block space-y-3 pt-1">
-                <CashfreePayButton isProcessing={isProcessing} total={checkoutTotal} />
+                <CashfreePayButton
+                  isProcessing={isProcessing}
+                  total={checkoutTotal}
+                  regularPrice={strikePrice}
+                />
 
                 <div className="text-center space-y-1 text-[11px] font-medium text-slate-600">
                   <p className="flex items-center justify-center gap-1.5 text-[#0369A1] font-bold">
@@ -540,7 +551,12 @@ function EbookCheckoutInner({ config }: ClientProps) {
                 </span>
               </div>
 
-              <CashfreePayButton isProcessing={isProcessing} total={checkoutTotal} compact />
+              <CashfreePayButton
+                isProcessing={isProcessing}
+                total={checkoutTotal}
+                regularPrice={strikePrice}
+                compact
+              />
             </div>
           </div>
         </form>

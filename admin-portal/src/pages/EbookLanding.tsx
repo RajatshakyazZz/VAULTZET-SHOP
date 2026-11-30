@@ -66,7 +66,7 @@ export default function EbookLanding() {
       audiobookUrl: '',
       bumpEnabled: false,
       price: Number(form.price || 199),
-      regularPrice: Number(form.regularPrice || 999),
+      regularPrice: Number(form.regularPrice || 399),
       timerMinutes: Number(form.timerMinutes || 15),
       galleryImages,
     });

@@ -14,7 +14,6 @@ import {
   Clock,
   Download,
   FileText,
-  Languages,
   Lock,
   ShieldCheck,
   Sparkles,
@@ -23,6 +22,15 @@ import {
 import { EBOOK_PRODUCT_ID, EbookLandingConfig } from '@/lib/ebookLanding';
 import { track } from '@/lib/analytics';
 import './ebook.css';
+
+function CtaPriceTag({ regularPrice, salePrice }: { regularPrice: number; salePrice: number }) {
+  return (
+    <span className="inline-flex items-baseline gap-1.5 tabular-nums">
+      <span className="line-through text-sky-200/95 font-bold text-[0.86em]">₹{regularPrice}</span>
+      <span>₹{salePrice}</span>
+    </span>
+  );
+}
 
 interface Props {
   config: EbookLandingConfig;
@@ -36,11 +44,15 @@ export default function EbookLandingClient({ config }: Props) {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isHeaderCondensed, setIsHeaderCondensed] = useState(false);
 
-  const [peekLanguage, setPeekLanguage] = useState<'en' | 'hi'>('hi');
   const [activeRuleIndex, setActiveRuleIndex] = useState(0);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [isNavigating, setIsNavigating] = useState(false);
+
+  const strikePrice =
+    Number(config.regularPrice || 0) > Number(config.price || 0)
+      ? Number(config.regularPrice)
+      : 399;
 
   const allMedia = useMemo(() => {
     const raw = [config.featuredImage, ...(config.galleryImages || [])]
@@ -191,7 +203,8 @@ export default function EbookLandingClient({ config }: Props) {
               disabled={isNavigating}
               className="ebook-solid-btn px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-70"
             >
-              <span>Get PDFs · ₹{config.price}</span>
+              <span>Get PDFs ·</span>
+              <CtaPriceTag regularPrice={strikePrice} salePrice={config.price} />
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -263,9 +276,8 @@ export default function EbookLandingClient({ config }: Props) {
                     disabled={isNavigating}
                     className="ebook-solid-btn cta-button w-full sm:w-auto px-7 py-4 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-black text-base inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-70"
                   >
-                    <span>
-                      {config.ctaPrimaryLabel} — ₹{config.price}
-                    </span>
+                    <span>{config.ctaPrimaryLabel} ·</span>
+                    <CtaPriceTag regularPrice={strikePrice} salePrice={config.price} />
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
 
@@ -427,44 +439,17 @@ export default function EbookLandingClient({ config }: Props) {
           </div>
         </section>
 
-        {/* 5. CLEAN INTERACTIVE LOOK INSIDE (RULE + EXPLANATION + EXAMPLE — ZERO AUDIO) */}
+        {/* 5. CLEAN INTERACTIVE LOOK INSIDE (RULE + EXPLANATION + EXAMPLE — NO SWITCHER) */}
         <section id="inside-preview" className="max-w-4xl mx-auto px-4 sm:px-6 pb-10 sm:pb-14">
           <div className="bg-white border border-sky-200 rounded-2xl p-5 sm:p-8 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0284C7]">
-                  <Languages className="w-3.5 h-3.5" />
-                  LIVE BOOK PREVIEW
-                </span>
-                <h2 className="text-xl sm:text-2xl font-black text-[#0C2340]">
-                  Rule + Explanation + Real Example Format
-                </h2>
-              </div>
-
-              <div className="inline-flex bg-sky-50 border border-sky-200 p-1 rounded-xl self-start">
-                <button
-                  type="button"
-                  onClick={() => setPeekLanguage('hi')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${
-                    peekLanguage === 'hi'
-                      ? 'bg-[#0284C7] text-white'
-                      : 'text-slate-700 hover:text-[#0C2340]'
-                  }`}
-                >
-                  हिंदी PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPeekLanguage('en')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${
-                    peekLanguage === 'en'
-                      ? 'bg-[#0284C7] text-white'
-                      : 'text-slate-700 hover:text-[#0C2340]'
-                  }`}
-                >
-                  English PDF
-                </button>
-              </div>
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0284C7]">
+                <BookOpen className="w-3.5 h-3.5" />
+                LIVE BOOK PREVIEW
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black text-[#0C2340]">
+                Rule + Explanation + Real Example Format
+              </h2>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -488,20 +473,20 @@ export default function EbookLandingClient({ config }: Props) {
               <div className="rounded-xl bg-[#F0F9FF] border border-sky-200 p-5 space-y-3.5">
                 <div className="flex items-center justify-between text-xs font-extrabold text-[#0369A1]">
                   <span>RULE #{String(activeRule.ruleNumber).padStart(2, '0')}</span>
-                  <span>{peekLanguage === 'hi' ? 'Hindi Edition' : 'English Edition'}</span>
+                  <span>Easy Language Sample</span>
                 </div>
 
                 <h3 className="text-lg sm:text-xl font-black text-[#0C2340]">
-                  {peekLanguage === 'hi' ? activeRule.titleHi : activeRule.titleEn}
+                  {activeRule.titleHi}
                 </h3>
 
                 <div className="p-3.5 rounded-lg bg-white border border-sky-100 text-xs sm:text-sm font-semibold text-slate-700">
-                  {peekLanguage === 'hi' ? activeRule.excerptHi : activeRule.excerptEn}
+                  {activeRule.excerptHi}
                 </div>
 
-                {(activeRule.exampleHi || activeRule.exampleEn) && (
+                {activeRule.exampleHi && (
                   <div className="p-3.5 rounded-lg bg-sky-100/70 border border-sky-200 text-xs sm:text-sm font-bold text-[#0C2340]">
-                    {peekLanguage === 'hi' ? activeRule.exampleHi : activeRule.exampleEn}
+                    {activeRule.exampleHi}
                   </div>
                 )}
               </div>
@@ -514,7 +499,8 @@ export default function EbookLandingClient({ config }: Props) {
               disabled={isNavigating}
               className="ebook-solid-btn cta-button w-full py-3.5 px-5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
             >
-              <span>Download Both Hindi &amp; English PDFs — ₹{config.price}</span>
+              <span>Download Both Hindi &amp; English PDFs ·</span>
+              <CtaPriceTag regularPrice={strikePrice} salePrice={config.price} />
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -562,7 +548,8 @@ export default function EbookLandingClient({ config }: Props) {
                 className="ebook-solid-btn cta-button w-full py-3.5 px-5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
               >
                 <Download className="w-4 h-4" />
-                <span>{config.ctaStickyLabel}</span>
+                <span>Buy Now ·</span>
+                <CtaPriceTag regularPrice={strikePrice} salePrice={config.price} />
               </button>
               <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#0369A1]">
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -636,7 +623,8 @@ export default function EbookLandingClient({ config }: Props) {
               disabled={isNavigating}
               className="ebook-solid-btn cta-button px-8 py-4 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-black text-base inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-70"
             >
-              <span>Get Hindi + English PDF Pack Now — ₹{config.price}</span>
+              <span>Get Hindi + English PDF Pack ·</span>
+              <CtaPriceTag regularPrice={strikePrice} salePrice={config.price} />
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -693,7 +681,8 @@ export default function EbookLandingClient({ config }: Props) {
             disabled={isNavigating}
             className="ebook-solid-btn cta-button shrink-0 px-5 py-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-black text-sm inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-70"
           >
-            <span>Buy Now</span>
+            <span>Buy Now ·</span>
+            <CtaPriceTag regularPrice={strikePrice} salePrice={config.price} />
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

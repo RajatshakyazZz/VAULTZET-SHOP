@@ -81,7 +81,7 @@ export const DEFAULT_EBOOK_LANDING_CONFIG: EbookLandingConfig = {
   ctaPrimaryLabel: 'Download Hindi + English PDFs',
   ctaStickyLabel: 'Buy Now — Instant Access',
   price: 199,
-  regularPrice: 999,
+  regularPrice: 399,
   featuredImage: '',
   galleryImages: [],
   hindiPdfUrl: 'https://drive.google.com/drive/folders/100-rules-hindi-pdf-vaultzet',

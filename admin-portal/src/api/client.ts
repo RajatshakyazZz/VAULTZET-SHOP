@@ -2371,7 +2371,7 @@ class PortalApiClient {
 
   async saveEbookLandingConfig(config: EbookLandingConfig): Promise<EbookLandingConfig> {
     const cleanPrice = Math.max(1, Number(config.price || 199));
-    const cleanRegPrice = Math.max(cleanPrice, Number(config.regularPrice || 999));
+    const cleanRegPrice = Math.max(cleanPrice, Number(config.regularPrice || 399));
     const cleanBumpPrice = Math.max(1, Number(config.bumpPrice || 499));
     const cleanBumpRegPrice = Math.max(cleanBumpPrice, Number(config.bumpRegularPrice || 999));
 
