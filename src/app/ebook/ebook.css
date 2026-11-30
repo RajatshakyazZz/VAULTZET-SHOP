@@ -1,65 +1,71 @@
-/* Cool Editorial Animated Texture & Micro-Motion System for /ebook */
+/* Sky Blue Editorial Theme with Animated White Dots & Eye-Catching Micro Texture */
 
 .ebook-canvas {
   position: relative;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #e0f2fe;
+  background-image: linear-gradient(180deg, #dff1ff 0%, #eff8ff 46%, #d8eeff 100%);
+  color: #0c2340;
   min-height: 100vh;
 }
 
-/* Subtle animated architectural paper-grid texture across entire landing & checkout */
-.ebook-animated-grid {
+/* Primary + Secondary Layer of Animated White Dots (NO Square Grid!) */
+.ebook-sky-dots {
   position: fixed;
-  inset: -64px;
+  inset: -60px;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.72;
   background-image:
-    linear-gradient(to right, rgba(30, 64, 175, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 118, 110, 0.05) 1px, transparent 1px),
-    radial-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px);
-  background-size: 44px 44px, 44px 44px, 22px 22px;
-  background-position: 0 0, 0 0, 11px 11px;
-  animation: vzEbookGridDrift 26s linear infinite;
+    radial-gradient(rgba(255, 255, 255, 0.96) 2.2px, transparent 2.2px),
+    radial-gradient(rgba(255, 255, 255, 0.62) 3.4px, transparent 3.4px);
+  background-size: 32px 32px, 64px 64px;
+  background-position: 0 0, 16px 16px;
+  animation: vzSkyDotsDrift 22s linear infinite;
   will-change: transform;
 }
 
-/* Tactile fine editorial paper grain texture */
+/* Eye-Catching Crisp Sky Diagonal Fabric Texture + Soft Tactile Grain */
+.ebook-sky-texture {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.22) 0px,
+      rgba(255, 255, 255, 0.22) 1px,
+      transparent 1px,
+      transparent 16px
+    ),
+    radial-gradient(780px 420px at 14% 12%, rgba(255, 255, 255, 0.68), transparent 70%),
+    radial-gradient(680px 420px at 88% 84%, rgba(186, 230, 253, 0.55), transparent 72%);
+  opacity: 0.9;
+}
+
+/* Fine Tactile Paper Noise Overlay */
 .ebook-paper-grain {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.032;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: vzEbookGrainShift 14s steps(4) infinite;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: vzGrainShift 14s steps(4) infinite;
 }
 
-/* Soft cool architectural edge wash (purely subtle alabaster -> ice blue tint, zero neon/dark/purple) */
-.ebook-cool-wash {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(900px 460px at 14% 6%, rgba(219, 234, 254, 0.55), transparent 70%),
-    radial-gradient(820px 520px at 88% 18%, rgba(204, 251, 241, 0.45), transparent 70%),
-    radial-gradient(760px 440px at 50% 92%, rgba(226, 232, 240, 0.5), transparent 72%);
-}
-
-@keyframes vzEbookGridDrift {
+@keyframes vzSkyDotsDrift {
   0% {
     transform: translate3d(0px, 0px, 0);
   }
   50% {
-    transform: translate3d(22px, 22px, 0);
+    transform: translate3d(16px, 24px, 0);
   }
   100% {
-    transform: translate3d(44px, 44px, 0);
+    transform: translate3d(32px, 32px, 0);
   }
 }
 
-@keyframes vzEbookGrainShift {
+@keyframes vzGrainShift {
   0%, 100% {
     transform: translate(0, 0);
   }
@@ -74,7 +80,39 @@
   }
 }
 
-/* Smooth Header Ticker Marquee */
+/* Animated Header Headline Reveal & Pulse Highlight */
+@keyframes vzHeadlinePop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+    letter-spacing: 0.01em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    letter-spacing: -0.025em;
+  }
+}
+
+@keyframes vzAccentBarGrow {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.ebook-headline-anim {
+  animation: vzHeadlinePop 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ebook-underline-anim {
+  transform-origin: left center;
+  animation: vzAccentBarGrow 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+/* Smooth Ticker Marquee */
 @keyframes vzTickerSlide {
   0% {
     transform: translate3d(0, 0, 0);
@@ -87,34 +125,18 @@
 .ebook-ticker-track {
   display: flex;
   width: max-content;
-  animation: vzTickerSlide 28s linear infinite;
+  animation: vzTickerSlide 26s linear infinite;
 }
 
 .ebook-ticker-track:hover {
   animation-play-state: paused;
 }
 
-/* Smooth Editorial Entrance Reveal */
-@keyframes vzEbookFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.ebook-reveal {
-  animation: vzEbookFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Crisp Tactile CTA Hover & Focus (Solid Hard Color Only - Zero Gradients) */
+/* Tactile Solid Hard-Color Button Feel (Zero Gradients) */
 .ebook-solid-btn {
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 160ms ease,
-    box-shadow 160ms ease;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .ebook-solid-btn:hover {
@@ -125,27 +147,12 @@
   transform: translateY(1px) scale(0.99);
 }
 
-/* Subtle audiobook equalizer bar animation */
-@keyframes vzAudioWave {
-  0%, 100% {
-    transform: scaleY(0.35);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-.ebook-wave-bar {
-  transform-origin: center bottom;
-  animation: vzAudioWave 1.15s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ebook-animated-grid,
+  .ebook-sky-dots,
   .ebook-paper-grain,
   .ebook-ticker-track,
-  .ebook-reveal,
-  .ebook-wave-bar {
+  .ebook-headline-anim,
+  .ebook-underline-anim {
     animation: none !important;
   }
 }

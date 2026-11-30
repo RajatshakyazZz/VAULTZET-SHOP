@@ -2377,6 +2377,8 @@ class PortalApiClient {
 
     const normalized: EbookLandingConfig = {
       ...config,
+      audiobookUrl: '',
+      bumpEnabled: false,
       price: cleanPrice,
       regularPrice: cleanRegPrice,
       bumpPrice: cleanBumpPrice,
@@ -2394,10 +2396,10 @@ class PortalApiClient {
       reseller_regular_price: cleanRegPrice,
       status: 'private',
       stock_status: normalized.enabled ? 'instock' : 'outofstock',
-      categories: ['Ebooks & Audiobooks'],
+      categories: ['Ebooks'],
       reel_count: 100,
-      format: 'Hindi PDF + English PDF + MP3 Audio',
-      resolution: String(normalized.totalSizeLabel || '3-in-1 Instant Download').slice(0, 95),
+      format: 'Hindi PDF + English PDF',
+      resolution: String(normalized.totalSizeLabel || 'Hindi PDF + English PDF').slice(0, 95),
       featured_image: normalized.featuredImage.slice(0, 990),
       gallery_images: normalized.galleryImages.slice(0, 50),
       google_drive_link: normalized.hindiPdfUrl.slice(0, 990),
@@ -2422,58 +2424,20 @@ class PortalApiClient {
               file_url: normalized.englishPdfUrl,
             }
           : null,
-        normalized.audiobookUrl
-          ? {
-              id: 'ebook-mp3-audiobook',
-              name: '🎧 Full MP3 Audiobook — 100 Non-Negotiable Rules For Men',
-              file_url: normalized.audiobookUrl,
-            }
-          : null,
       ].filter(Boolean),
-    });
-
-    const bumpPayload = sanitizePayload({
-      id: EBOOK_BUMP_PRODUCT_ID,
-      slug: EBOOK_BUMP_PRODUCT_ID,
-      name: normalized.bumpTitle.slice(0, 240) || DEFAULT_EBOOK_LANDING_CONFIG.bumpTitle,
-      price: cleanBumpPrice,
-      regular_price: cleanBumpRegPrice,
-      sale_price: cleanBumpPrice,
-      reseller_price: cleanBumpPrice,
-      reseller_regular_price: cleanBumpRegPrice,
-      status: 'private',
-      stock_status: normalized.bumpEnabled ? 'instock' : 'outofstock',
-      categories: ['Ebooks & Audiobooks'],
-      featured_image: normalized.bumpImage.slice(0, 990),
-      google_drive_link: normalized.bumpDriveLink.slice(0, 990),
-      short_description: normalized.bumpSubtitle.slice(0, 4900),
-      features: normalized.bumpBullets.slice(0, 50),
-      downloadable: true,
-      files: normalized.bumpDriveLink
-        ? [
-            {
-              id: 'ebook-bump-library',
-              name: normalized.bumpTitle.slice(0, 200),
-              file_url: normalized.bumpDriveLink,
-            },
-          ]
-        : [],
     });
 
     this.saveSettingLocally('ebook_landing_config', normalized);
 
     if (db) {
-      await Promise.all([
-        setDoc(doc(db, 'products', EBOOK_PRODUCT_ID), mainPayload, { merge: true }),
-        setDoc(doc(db, 'products', EBOOK_BUMP_PRODUCT_ID), bumpPayload, { merge: true }),
-      ]);
+      await setDoc(doc(db, 'products', EBOOK_PRODUCT_ID), mainPayload, { merge: true });
     }
 
     await logAdminAction({
       adminEmail: 'admin@vaultzet.com',
       action: 'UPDATE_EBOOK_LANDING',
       module: 'Ebook Landing',
-      details: `Updated /ebook landing (${normalized.enabled ? 'LIVE' : 'PAUSED'}, ₹${cleanPrice}, Bump: ₹${cleanBumpPrice})`,
+      details: `Updated /ebook landing (${normalized.enabled ? 'LIVE' : 'PAUSED'}, ₹${cleanPrice})`,
     });
 
     return normalized;

@@ -86,7 +86,7 @@ function EbookSuccessInner() {
                 ? data.items.map((item: any, idx: number) => ({
                     item_id: String(item.id || item.slug || `ebook-${idx + 1}`),
                     item_name: String(item.title || item.name || '100 Non-Negotiable Rules For Men'),
-                    item_category: 'Ebooks & Audiobooks',
+                    item_category: 'Ebooks',
                     price: Number(item.price || data.order_amount || 199),
                     quantity: 1,
                     index: idx,
@@ -95,7 +95,7 @@ function EbookSuccessInner() {
                     {
                       item_id: String(orderNum),
                       item_name: '100 Non-Negotiable Rules For Men',
-                      item_category: 'Ebooks & Audiobooks',
+                      item_category: 'Ebooks',
                       price: Number(data.order_amount || 199),
                       quantity: 1,
                     },
@@ -139,46 +139,46 @@ function EbookSuccessInner() {
 
   return (
     <div className="ebook-canvas py-10 sm:py-16 px-4">
-      <div className="ebook-animated-grid" aria-hidden="true" />
+      <div className="ebook-sky-dots" aria-hidden="true" />
+      <div className="ebook-sky-texture" aria-hidden="true" />
       <div className="ebook-paper-grain" aria-hidden="true" />
-      <div className="ebook-cool-wash" aria-hidden="true" />
 
       <div className="relative z-10 max-w-2xl mx-auto">
         {status === 'verifying' && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 text-center shadow-sm space-y-4">
-            <Loader2 className="w-10 h-10 text-[#1D4ED8] animate-spin mx-auto" />
-            <h1 className="text-xl font-extrabold text-[#0F172A]">Verifying Your Payment...</h1>
+          <div className="bg-white border border-sky-200 rounded-2xl p-8 sm:p-10 text-center shadow-sm space-y-4">
+            <Loader2 className="w-10 h-10 text-[#0284C7] animate-spin mx-auto" />
+            <h1 className="text-xl font-black text-[#0C2340]">Verifying Your Payment...</h1>
             <p className="text-sm text-slate-600">
-              Confirming transaction #{orderId || '...'} with Cashfree and unlocking your Google Drive downloads.
+              Confirming transaction #{orderId || '...'} and unlocking your Hindi &amp; English PDF downloads.
             </p>
           </div>
         )}
 
         {status === 'unpaid' && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 text-center shadow-sm space-y-5">
+          <div className="bg-white border border-sky-200 rounded-2xl p-8 sm:p-10 text-center shadow-sm space-y-5">
             <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-7 h-7" />
             </div>
             <div className="space-y-2">
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F172A]">
+              <h1 className="text-xl sm:text-2xl font-black text-[#0C2340]">
                 Payment Not Completed Yet
               </h1>
               <p className="text-sm text-slate-600 max-w-md mx-auto">
-                If money was deducted, click refresh verification below. Otherwise you can return to checkout to finish securely.
+                If money was deducted, click refresh status below. Otherwise return to checkout to pay safely.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
               <button
                 type="button"
                 onClick={() => setRetryCount((c) => c + 1)}
-                className="ebook-solid-btn px-6 py-3 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="ebook-solid-btn px-6 py-3 rounded-xl bg-[#0C2340] hover:bg-slate-800 text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Refresh Status</span>
               </button>
               <Link
                 href="/ebook/checkout"
-                className="ebook-solid-btn px-6 py-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-sm inline-flex items-center justify-center gap-2"
+                className="ebook-solid-btn px-6 py-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold text-sm inline-flex items-center justify-center gap-2"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back to Checkout</span>
@@ -189,27 +189,25 @@ function EbookSuccessInner() {
 
         {status === 'paid' && (
           <div className="space-y-6">
-            {/* Success Confirmation Banner */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm text-center space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-[#CCFBF1] border border-[#99F6E4] text-[#0F766E] flex items-center justify-center mx-auto">
+            <div className="bg-white border border-sky-200 rounded-2xl p-6 sm:p-8 shadow-sm text-center space-y-3">
+              <div className="w-14 h-14 rounded-2xl bg-sky-100 border border-sky-200 text-[#0284C7] flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <span className="inline-block px-3 py-1 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] text-xs font-extrabold uppercase tracking-wider">
+              <span className="inline-block px-3 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[#0369A1] text-xs font-extrabold uppercase tracking-wider">
                 Order Confirmed · #{verifiedData?.orderNumber || orderId}
               </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
-                Your 3-in-1 Download Links Are Ready!
+              <h1 className="text-2xl sm:text-3xl font-black text-[#0C2340] tracking-tight">
+                Your Hindi &amp; English PDFs Are Ready!
               </h1>
               <p className="text-sm text-slate-600 max-w-lg mx-auto">
-                A backup copy has also been sent to{' '}
-                <strong className="text-[#0F172A]">
+                A backup copy has been sent to{' '}
+                <strong className="text-[#0C2340]">
                   {verifiedData?.customer?.email || 'your email'}
                 </strong>
-                . Save or bookmark these links for lifetime access.
+                . Save both files for lifetime reading.
               </p>
             </div>
 
-            {/* Direct Download Cards for Every Resolved File */}
             <div className="space-y-4">
               {items.map((item, idx) => {
                 const filesList: Array<{ id?: string; name: string; file_url: string }> =
@@ -222,13 +220,13 @@ function EbookSuccessInner() {
                 return (
                   <div
                     key={`${item.id || 'item'}-${idx}`}
-                    className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4"
+                    className="bg-white border border-sky-200 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4"
                   >
-                    <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                      <h2 className="text-base sm:text-lg font-extrabold text-[#0F172A]">
+                    <div className="flex items-center justify-between gap-2 border-b border-sky-100 pb-3">
+                      <h2 className="text-base sm:text-lg font-black text-[#0C2340]">
                         {item.title}
                       </h2>
-                      <span className="px-2.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                      <span className="px-2.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-[#0369A1] text-[11px] font-extrabold">
                         Unlocked
                       </span>
                     </div>
@@ -240,7 +238,7 @@ function EbookSuccessInner() {
                           href={f.file_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="ebook-solid-btn w-full py-3.5 px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-sm flex items-center justify-between gap-3"
+                          className="ebook-solid-btn w-full py-3.5 px-4 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold text-sm flex items-center justify-between gap-3"
                         >
                           <span className="inline-flex items-center gap-2 min-w-0 truncate">
                             <Download className="w-4 h-4 shrink-0" />
@@ -255,25 +253,21 @@ function EbookSuccessInner() {
               })}
             </div>
 
-            {/* Support & Backup Options */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
-              <div className="flex items-center gap-2 font-semibold">
-                <ShieldCheck className="w-4 h-4 text-[#0F766E] shrink-0" />
-                <span>Need any help opening a PDF or MP3?</span>
+            <div className="bg-white border border-sky-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
+              <div className="flex items-center gap-2 font-bold">
+                <ShieldCheck className="w-4 h-4 text-[#0284C7] shrink-0" />
+                <span>Need help opening either PDF?</span>
               </div>
               <div className="flex items-center gap-3">
-                <Link
-                  href="/my-order"
-                  className="inline-flex items-center gap-1.5 font-bold text-[#1D4ED8] hover:underline"
-                >
+                <Link href="/my-order" className="inline-flex items-center gap-1.5 font-extrabold text-[#0284C7] hover:underline">
                   <Mail className="w-3.5 h-3.5" /> Order Lookup
                 </Link>
-                <span className="text-slate-300">|</span>
+                <span className="text-sky-200">|</span>
                 <a
-                  href="https://wa.me/917895317940?text=Hi%20I%20just%20purchased%20the%20100%20Non-Negotiable%20Rules%20Ebook%20and%20need%20help."
+                  href="https://wa.me/917895317940?text=Hi%20I%20purchased%20100%20Non-Negotiable%20Rules%20Ebook%20and%20need%20help."
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-bold text-[#0F766E] hover:underline"
+                  className="inline-flex items-center gap-1.5 font-extrabold text-[#0369A1] hover:underline"
                 >
                   <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Support
                 </a>
@@ -290,8 +284,8 @@ export default function EbookSuccessPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-[#1D4ED8] animate-spin" />
+        <div className="min-h-screen bg-[#E0F2FE] flex items-center justify-center">
+          <Loader2 className="w-8 h-8 text-[#0284C7] animate-spin" />
         </div>
       }
     >
