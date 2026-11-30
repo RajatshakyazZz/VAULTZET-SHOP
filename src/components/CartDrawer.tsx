@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { X, Trash2, ArrowRight, ShieldCheck, Zap, Gift, Lock } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { optimizeImageUrl } from '@/lib/imageOptimized';
+import { hasIncludedResellRights } from '@/lib/bundleResolver';
 
 export default function CartDrawer() {
   const pathname = usePathname();
@@ -101,12 +102,14 @@ export default function CartDrawer() {
                         <div className="flex items-center gap-2 mt-1.5">
                           <span
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                              item.license === 'reseller'
+                              hasIncludedResellRights({ ...item.product, license: item.license })
                                 ? 'bg-red-100 text-red-900 border border-red-200'
                                 : 'bg-slate-100 text-slate-800 border border-slate-200'
                             }`}
                           >
-                            {item.license === 'reseller' ? 'Reseller Rights' : 'Personal Use'}
+                            {hasIncludedResellRights({ ...item.product, license: item.license })
+                              ? 'Reseller Rights'
+                              : 'Personal Use'}
                           </span>
                           <span className="text-[11px] text-slate-400">
                             {item.product.reelCount}+ Reels

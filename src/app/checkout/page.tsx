@@ -25,6 +25,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { hasIncludedResellRights } from '@/lib/bundleResolver';
 import {
   getOrderBumpForContext,
   SHERU_ADDON_BUMPS,
@@ -928,12 +929,14 @@ function CheckoutContent() {
                             )}
                             <span
                               className={`text-[10px] font-black px-2 py-0.5 rounded-md ${
-                                item.license === 'reseller'
+                                hasIncludedResellRights({ ...item?.product, license: item.license })
                                   ? 'bg-red-100 text-red-900 border border-red-200'
                                   : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                               }`}
                             >
-                              {item.license === 'reseller' ? '👑 Reseller License (MRR)' : '👤 Personal Use'}
+                              {hasIncludedResellRights({ ...item?.product, license: item.license })
+                                ? '👑 Reseller License (MRR)'
+                                : '👤 Personal Use'}
                             </span>
                           </div>
 
@@ -1454,7 +1457,9 @@ function CheckoutContent() {
                           {item?.product?.title || 'Viral Reels Bundle'}
                         </h4>
                         <span className="text-[10px] font-bold text-red-900 bg-red-50 border border-red-200/70 px-1.5 py-0.5 rounded">
-                          {item?.license === 'reseller' ? 'Reseller Rights' : 'Personal Use'}
+                          {hasIncludedResellRights({ ...item?.product, license: item?.license })
+                            ? 'Reseller Rights'
+                            : 'Personal Use'}
                         </span>
                       </div>
                       <div className="text-right shrink-0">

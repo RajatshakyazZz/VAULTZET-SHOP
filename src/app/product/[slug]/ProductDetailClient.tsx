@@ -48,6 +48,7 @@ import { useCart } from '@/context/CartContext';
 import { BundleProduct } from '@/types';
 import { optimizeImageUrl } from '@/lib/imageOptimized';
 import { getBundleContentDetails } from '@/lib/bundleContent';
+import { hasIncludedResellRights } from '@/lib/bundleResolver';
 import { track } from '@/lib/analytics';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
 import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
@@ -140,7 +141,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [currentProduct, setCurrentProduct] = useState<BundleProduct>(product);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [selectedLicense, setSelectedLicense] = useState<'personal' | 'reseller'>('personal');
   const [isDescExpanded, setIsDescExpanded] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [helpfulMap, setHelpfulMap] = useState<Record<string, number>>({});
@@ -235,19 +235,8 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
     }
   }, [p?.id, p?.personalPrice, p?.title, p?.slug, p?.category]);
 
-  const hasSeparateResellerTier =
-    Number(p.resellerPrice || 0) > Number(p.personalPrice || 0);
-  const effectiveLicense: 'personal' | 'reseller' = hasSeparateResellerTier
-    ? selectedLicense
-    : 'personal';
-  const activePrice =
-    effectiveLicense === 'reseller' && p.resellerPrice
-      ? Number(p.resellerPrice)
-      : p.personalPrice;
-  const originalPrice =
-    effectiveLicense === 'reseller'
-      ? Number(p.resellerOriginalPrice || p.personalOriginalPrice || activePrice * 5)
-      : p.personalOriginalPrice;
+  const activePrice = p.personalPrice;
+  const originalPrice = p.personalOriginalPrice;
   const discountPercent = Math.round(
     ((originalPrice - activePrice) / Math.max(1, originalPrice)) * 100
   );
@@ -257,7 +246,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const safeCategorySlug =
     canonicalizeCategorySlug(p.categorySlug, p.category) || 'trending-reels';
   const safeCategoryName = cleanCategoryName(p.category || 'Reels Bundle');
-  const showsResellIncluded = effectiveLicense === 'reseller' || !hasSeparateResellerTier;
+  const showsResellIncluded = hasIncludedResellRights(p);
 
   const details = getBundleContentDetails(p);
   const sameCategory = BUNDLE_PRODUCTS.filter(
@@ -301,7 +290,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const triggerPrimaryBuy = () =>
     buyNow(
       p,
-      effectiveLicense,
+      'personal',
       hasPageBumps,
       hasPageBumps ? selectedBumpItems : undefined
     );
@@ -517,55 +506,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 </div>
               </div>
 
-              {/* License Selection (only when Reseller MRR pricing differs from Personal) */}
-              {hasSeparateResellerTier && (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
-                    <span>Choose License Plan</span>
-                    <span className="text-red-700">
-                      {effectiveLicense === 'reseller' ? 'MRR Commercial Active' : 'Personal Creator Active'}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedLicense('personal')}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        effectiveLicense === 'personal'
-                          ? 'border-red-600 bg-red-50/70 ring-1 ring-red-500/30'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-black text-slate-950">Personal Use</span>
-                        <span className="text-xs font-black text-red-700 tabular-nums">₹{p.personalPrice}</span>
-                      </div>
-                      <p className="text-[10px] text-slate-500 font-semibold mt-0.5">
-                        For your own reels &amp; client pages
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedLicense('reseller')}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        effectiveLicense === 'reseller'
-                          ? 'border-red-600 bg-red-50/70 ring-1 ring-red-500/30'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-black text-slate-950">Resell Rights</span>
-                        <span className="text-xs font-black text-red-700 tabular-nums">₹{p.resellerPrice}</span>
-                      </div>
-                      <p className="text-[10px] text-slate-500 font-semibold mt-0.5">
-                        Keep 100% profits &amp; resell (MRR)
-                      </p>
-                    </button>
-                  </div>
-                </div>
-              )}
-
               {/* GTA 6 / Sheru Slim Notice */}
               {isGta6Page && (
                 <div className="rounded-xl bg-red-50/60 border border-red-200/70 px-3.5 py-2.5 flex items-start gap-2.5">
@@ -623,7 +563,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
 
                 <button
                   type="button"
-                  onClick={() => addToCart(p, effectiveLicense)}
+                  onClick={() => addToCart(p, 'personal')}
                   className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] cursor-pointer"
                 >
                   <ShoppingCart className="w-4 h-4 text-red-600" />
@@ -729,12 +669,12 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                 <strong className="text-slate-900 block font-bold mb-0.5">
-                  {showsResellIncluded ? 'Master Resell Rights (MRR) Included' : `Resell Rights Optional (₹${p.resellerPrice})`}
+                  {showsResellIncluded ? 'Master Resell Rights (MRR) Included' : 'Personal Creator Rights'}
                 </strong>
                 <p className="text-slate-600 leading-relaxed">
                   {showsResellIncluded
                     ? 'Sell this digital pack to your own customers or resellers and keep 100% of every rupee earned.'
-                    : `Your selected Personal Use (₹${p.personalPrice}) license covers unlimited personal & client page posts. Switch to Resell Rights (₹${p.resellerPrice}) above to unlock commercial reselling.`}
+                    : `Your selected Personal Use (₹${p.personalPrice}) plan covers unlimited personal & client page posts.`}
                 </p>
               </div>
             </div>
@@ -947,8 +887,8 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                       }
                     : {
                         title: 'Personal Creator License (Personal Use)',
-                        subtitle: `Publish unlimited clips on your own & client pages (upgrade to Resell Rights ₹${p.resellerPrice} above to resell)`,
-                        badge: 'SELECTED PLAN',
+                        subtitle: 'Publish unlimited clips on your own & client pages',
+                        badge: 'INCLUDED LICENSE',
                       },
                   {
                     title: 'Lifetime Drive Access & WhatsApp Support',

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { optimizeImageUrl } from '@/lib/imageOptimized';
+import { hasIncludedResellRights } from '@/lib/bundleResolver';
 import FreeBundleOfferBanner from '@/components/FreeBundleOfferBanner';
 
 export default function CartPage() {
@@ -226,7 +227,7 @@ export default function CartPage() {
                             <span className="block text-xs text-[#727996] font-medium mt-1">
                               License:{' '}
                               <span className="capitalize">
-                                {item.license === 'reseller'
+                                {hasIncludedResellRights({ ...item.product, license: item.license })
                                   ? 'Reseller Rights'
                                   : 'Personal Use'}
                               </span>
@@ -268,7 +269,7 @@ export default function CartPage() {
                             <div className="text-[11px] text-[#727996] font-medium mt-0.5">
                               License:{' '}
                               <span className="capitalize">
-                                {item.license === 'reseller'
+                                {hasIncludedResellRights({ ...item.product, license: item.license })
                                   ? 'Reseller Rights'
                                   : 'Personal Use'}
                               </span>

@@ -14,6 +14,7 @@ import {
   Loader2,
   AlertCircle,
 } from 'lucide-react';
+import { hasIncludedResellRights } from '@/lib/bundleResolver';
 
 export default function MyOrdersPage() {
   const [email, setEmail] = useState('');
@@ -373,7 +374,7 @@ export default function MyOrdersPage() {
                                     {item.title || item.name}
                                   </h4>
                                   <span className="text-[11px] text-slate-400 font-semibold">
-                                    License: {item.license === 'reseller' ? 'Reseller Rights Included' : 'Personal Use'}
+                                    License: {hasIncludedResellRights(item) ? 'Reseller Rights Included' : 'Personal Use'}
                                   </span>
                                 </div>
                                 {itemFiles.length > 1 && (

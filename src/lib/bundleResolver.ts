@@ -234,3 +234,34 @@ export function isEligibleForFreeBundleGift(bundle: {
   return true;
 }
 
+/**
+ * Normal single bundles include Master Resell Rights directly in their standard price;
+ * only explicit Personal-Only All-Access membership plans exclude resell rights.
+ */
+export function hasIncludedResellRights(
+  item:
+    | {
+        id?: string | null;
+        slug?: string | null;
+        title?: string | null;
+        name?: string | null;
+        license?: string | null;
+      }
+    | null
+    | undefined
+): boolean {
+  if (!item) return true;
+  if (item.license === 'reseller') return true;
+  const id = String(item.id || '').trim().toLowerCase();
+  const slug = String(item.slug || '').trim().toLowerCase();
+  const title = String(item.title || item.name || '').trim().toLowerCase();
+  const isPersonalOnlyPlan =
+    id === 'rb-all-bundles-personal-use' ||
+    id === 'plan-personal' ||
+    slug === 'all-bundles-personal-use' ||
+    title.includes('all bundles – personal use') ||
+    title.includes('all bundles - personal use');
+  return !isPersonalOnlyPlan;
+}
+
+
