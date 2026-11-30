@@ -1,6 +1,12 @@
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { BUNDLE_PRODUCTS, isSheruBhaiIdentifier } from '@/data/bundles';
+import {
+  EBOOK_PRODUCT_ID,
+  EBOOK_BUMP_PRODUCT_ID,
+  DEFAULT_EBOOK_LANDING_CONFIG,
+  buildEbookDriveFiles,
+} from '@/lib/ebookLanding';
 
 export interface ResolvedProductFiles {
   primaryLink: string;
@@ -147,7 +153,28 @@ export async function resolveDriveFilesForProduct(item: {
     }
   }
 
-  // 3. Fallback to internal catalog
+  // 3. Fallback to Ebook standalone funnel defaults before store bundles
+  if (cleanId === EBOOK_PRODUCT_ID || cleanSlug === EBOOK_PRODUCT_ID) {
+    const ebookFiles = buildEbookDriveFiles(DEFAULT_EBOOK_LANDING_CONFIG);
+    return {
+      primaryLink: ebookFiles[0]?.file_url || DEFAULT_EBOOK_LANDING_CONFIG.hindiPdfUrl,
+      files: ebookFiles,
+    };
+  }
+  if (cleanId === EBOOK_BUMP_PRODUCT_ID || cleanSlug === EBOOK_BUMP_PRODUCT_ID) {
+    return {
+      primaryLink: DEFAULT_EBOOK_LANDING_CONFIG.bumpDriveLink,
+      files: [
+        {
+          id: 'ebook-bump-library',
+          name: DEFAULT_EBOOK_LANDING_CONFIG.bumpTitle,
+          file_url: DEFAULT_EBOOK_LANDING_CONFIG.bumpDriveLink,
+        },
+      ],
+    };
+  }
+
+  // 4. Fallback to internal catalog
   const matched = BUNDLE_PRODUCTS.find(
     (b) =>
       b.id === cleanId ||
@@ -180,6 +207,7 @@ const BUMP_ID_TO_SLUG: Record<string, string> = {
     '1000-ulti-pulti-duniya-ulti-duniya-reverse-world-ai-reels-bundle',
   'rb-upcoming-gym-animated': '1000-animated-gym-workout-reels-bundle',
   'order-bump-course': 'viral-reels-masterclass',
+  [EBOOK_BUMP_PRODUCT_ID]: EBOOK_BUMP_PRODUCT_ID,
 };
 
 export function resolveOrderBumpSlug(bump: any): string {

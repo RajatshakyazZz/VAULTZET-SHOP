@@ -16,11 +16,18 @@ import {
 import { calculateCouponDiscount } from '@/lib/coupon';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
 import { isEligibleForFreeBundleGift } from '@/lib/bundleResolver';
+import {
+  EBOOK_PRODUCT_ID,
+  EBOOK_BUMP_PRODUCT_ID,
+  fetchEbookLandingConfig,
+  isEbookProductIdentifier,
+  type EbookLandingConfig,
+} from '@/lib/ebookLanding';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { orderNumber, customer, items, orderBump, orderBumps, totalAmount, resellerSlug, couponCode } = body;
+    const { orderNumber, customer, items, orderBump, orderBumps, totalAmount, resellerSlug, couponCode, sourceFunnel } = body;
 
     const cleanEmail = String(customer?.email || '').trim().toLowerCase();
     const cleanPhone = String(customer?.phone || '').replace(/\D/g, '');
@@ -71,12 +78,45 @@ export async function POST(request: Request) {
       ? [orderBump]
       : [];
 
+    const hasEbookReference =
+      sourceFunnel === 'ebook' ||
+      (Array.isArray(items) &&
+        items.some((it: any) => isEbookProductIdentifier(it?.slug || it?.id || it?.productId))) ||
+      incomingBumps.some((b: any) => isEbookProductIdentifier(b?.slug || b?.id));
+
+    let ebookConfig: EbookLandingConfig | null = null;
+    if (hasEbookReference) {
+      ebookConfig = await fetchEbookLandingConfig();
+      if (!ebookConfig.enabled) {
+        return NextResponse.json(
+          { success: false, error: 'This edition is currently paused. Please try again later.' },
+          { status: 400 }
+        );
+      }
+    }
+
     const resolvedBumps: any[] = [];
     for (const b of incomingBumps) {
       if (!b) continue;
       const bId = String(b.id || '').trim().toLowerCase();
       const bSlug = String(b.slug || '').trim().toLowerCase();
       const bTitle = String(b.title || '').trim().toLowerCase();
+
+      if (bId === EBOOK_BUMP_PRODUCT_ID || bSlug === EBOOK_BUMP_PRODUCT_ID) {
+        const cfg = ebookConfig || (await fetchEbookLandingConfig());
+        if (cfg.bumpEnabled && !resolvedBumps.some((x) => x.id === EBOOK_BUMP_PRODUCT_ID)) {
+          resolvedBumps.push({
+            id: EBOOK_BUMP_PRODUCT_ID,
+            slug: EBOOK_BUMP_PRODUCT_ID,
+            title: cfg.bumpTitle,
+            description: cfg.bumpSubtitle,
+            originalPrice: Number(cfg.bumpRegularPrice || 999),
+            discountPrice: Number(cfg.bumpPrice || 499),
+            thumbnail: cfg.bumpImage || '',
+          });
+        }
+        continue;
+      }
 
       const matchedBump =
         [...SHERU_ADDON_BUMPS, ...GTA_ADDON_BUMPS, HOT_GIRLS_ORDER_BUMP, SNAKE_ORDER_BUMP, ORDER_BUMP].find(
@@ -188,41 +228,42 @@ export async function POST(request: Request) {
       let freeBonusCount = 0;
       let paidItemsCatalogTotal = 0;
 
+      const resolveItemUnitPrice = async (item: any, allowZeroFallback: boolean): Promise<number> => {
+        const identifier = String(item?.slug || item?.id || item?.productId || '').trim();
+        if (isEbookProductIdentifier(identifier)) {
+          const cfg = ebookConfig || (await fetchEbookLandingConfig());
+          return identifier.toLowerCase() === EBOOK_BUMP_PRODUCT_ID
+            ? Number(cfg.bumpPrice || 499)
+            : Number(cfg.price || 199);
+        }
+        let matchedProd = identifier ? await fetchCustomProductBySlug(identifier) : null;
+        if (!matchedProd) {
+          matchedProd =
+            BUNDLE_PRODUCTS.find(
+              (p) => p.id === item?.id || p.slug === item?.slug || p.id === item?.productId
+            ) || null;
+        }
+        if (matchedProd) {
+          return item?.license === 'reseller'
+            ? Number(matchedProd.resellerPrice)
+            : Number(matchedProd.personalPrice);
+        }
+        return allowZeroFallback ? Number(item?.price || 0) : Math.max(0, Number(item?.price || 0));
+      };
+
       if (Array.isArray(items) && items.length > 0) {
         // First pass: compute paid items catalog total
         for (const item of items) {
           if (item.isFreeBonus || item.price === 0) {
             continue;
           }
-          const identifier = String(item.slug || item.id || item.productId || '').trim();
-          let matchedProd = identifier ? await fetchCustomProductBySlug(identifier) : null;
-          if (!matchedProd) {
-            matchedProd = BUNDLE_PRODUCTS.find(
-              (p) => p.id === item.id || p.slug === item.slug || p.id === item.productId
-            ) || null;
-          }
-          if (matchedProd) {
-            const itemPrice = item.license === 'reseller'
-              ? Number(matchedProd.resellerPrice)
-              : Number(matchedProd.personalPrice);
-            paidItemsCatalogTotal += itemPrice;
-          } else {
-            paidItemsCatalogTotal += Math.max(0, Number(item.price || 0));
-          }
+          paidItemsCatalogTotal += await resolveItemUnitPrice(item, false);
         }
 
         // 149 2-free-bundle offer permanently disabled per user request
         for (const item of items) {
           if (item.isFreeBonus || item.price === 0) {
-            const identifier = String(item.slug || item.id || item.productId || '').trim();
-            let matchedProd = identifier ? await fetchCustomProductBySlug(identifier) : null;
-            if (!matchedProd) {
-              matchedProd = BUNDLE_PRODUCTS.find(
-                (p) => p.id === item.id || p.slug === item.slug || p.id === item.productId
-              ) || null;
-            }
-            const itemPrice = matchedProd ? Number(matchedProd.personalPrice) : Number(item.price || 0);
-            paidItemsCatalogTotal += itemPrice;
+            paidItemsCatalogTotal += await resolveItemUnitPrice(item, true);
           }
         }
       }
@@ -280,6 +321,7 @@ export async function POST(request: Request) {
       : (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop').replace(/\/+$/, '');
 
     const orderToken = generateOrderToken(orderNumber);
+    const funnelQuery = hasEbookReference ? '&funnel=ebook' : '';
 
     // 1. Generate Cashfree Order Session with secure returnUrl
     const cashfreeOrder = await createCashfreePgOrder({
@@ -290,7 +332,7 @@ export async function POST(request: Request) {
         email: cleanEmail,
         phone: cleanPhone || '9999999999',
       },
-      returnUrl: `${returnBaseUrl}/api/payment/cashfree/return?order_id={order_id}&token=${encodeURIComponent(orderToken)}`,
+      returnUrl: `${returnBaseUrl}/api/payment/cashfree/return?order_id={order_id}&token=${encodeURIComponent(orderToken)}${funnelQuery}`,
     });
 
     // 2. Persist Pending Order to Firestore (including Meta CAPI and traffic attribution metadata)
@@ -352,6 +394,7 @@ export async function POST(request: Request) {
           order_token: orderToken,
           applied_coupon: appliedCouponDetails || null,
           discount_amount: appliedCouponDetails?.discount_amount || 0,
+          ...(hasEbookReference ? { source_funnel: 'ebook' } : {}),
           meta_attribution: Object.keys(metaAttribution).length > 0 ? metaAttribution : null,
           ...resellerAttribution,
         });

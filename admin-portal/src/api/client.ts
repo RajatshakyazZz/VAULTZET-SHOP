@@ -52,6 +52,14 @@ import {
 } from './types';
 import { db, logAdminAction } from '../lib/firebase';
 import {
+  EBOOK_PRODUCT_ID,
+  EBOOK_BUMP_PRODUCT_ID,
+  DEFAULT_EBOOK_LANDING_CONFIG,
+  EbookLandingConfig,
+  parseEbookLandingFromDocs,
+  serializeEbookConfigDescription,
+} from '../lib/ebookLanding';
+import {
   collection,
   doc,
   getDocs,
@@ -2338,6 +2346,137 @@ class PortalApiClient {
 
   async purgeLiteSpeedCache(): Promise<{ success: boolean }> {
     return { success: true };
+  }
+
+  async getEbookLandingConfig(): Promise<EbookLandingConfig> {
+    if (db) {
+      try {
+        const [mainSnap, bumpSnap] = await Promise.all([
+          getDoc(doc(db, 'products', EBOOK_PRODUCT_ID)).catch(() => null),
+          getDoc(doc(db, 'products', EBOOK_BUMP_PRODUCT_ID)).catch(() => null),
+        ]);
+        const mainData = mainSnap && mainSnap.exists() ? mainSnap.data() : null;
+        const bumpData = bumpSnap && bumpSnap.exists() ? bumpSnap.data() : null;
+        if (mainData || bumpData) {
+          const parsed = parseEbookLandingFromDocs(mainData, bumpData);
+          this.saveSettingLocally('ebook_landing_config', parsed);
+          return parsed;
+        }
+      } catch (e) {
+        console.warn('Error loading Ebook landing config from Firestore:', e);
+      }
+    }
+    return this.getSavedSetting('ebook_landing_config', DEFAULT_EBOOK_LANDING_CONFIG);
+  }
+
+  async saveEbookLandingConfig(config: EbookLandingConfig): Promise<EbookLandingConfig> {
+    const cleanPrice = Math.max(1, Number(config.price || 199));
+    const cleanRegPrice = Math.max(cleanPrice, Number(config.regularPrice || 999));
+    const cleanBumpPrice = Math.max(1, Number(config.bumpPrice || 499));
+    const cleanBumpRegPrice = Math.max(cleanBumpPrice, Number(config.bumpRegularPrice || 999));
+
+    const normalized: EbookLandingConfig = {
+      ...config,
+      price: cleanPrice,
+      regularPrice: cleanRegPrice,
+      bumpPrice: cleanBumpPrice,
+      bumpRegularPrice: cleanBumpRegPrice,
+    };
+
+    const mainPayload = sanitizePayload({
+      id: EBOOK_PRODUCT_ID,
+      slug: EBOOK_PRODUCT_ID,
+      name: normalized.title.slice(0, 240) || DEFAULT_EBOOK_LANDING_CONFIG.title,
+      price: cleanPrice,
+      regular_price: cleanRegPrice,
+      sale_price: cleanPrice,
+      reseller_price: cleanPrice,
+      reseller_regular_price: cleanRegPrice,
+      status: 'private',
+      stock_status: normalized.enabled ? 'instock' : 'outofstock',
+      categories: ['Ebooks & Audiobooks'],
+      reel_count: 100,
+      format: 'Hindi PDF + English PDF + MP3 Audio',
+      resolution: String(normalized.totalSizeLabel || '3-in-1 Instant Download').slice(0, 95),
+      featured_image: normalized.featuredImage.slice(0, 990),
+      gallery_images: normalized.galleryImages.slice(0, 50),
+      google_drive_link: normalized.hindiPdfUrl.slice(0, 990),
+      short_description: normalized.heroSubheadline.slice(0, 4900),
+      description: serializeEbookConfigDescription(normalized),
+      features: normalized.heroBullets.slice(0, 50),
+      faqs: normalized.faqs.slice(0, 50),
+      downloadable: true,
+      rating: Number(normalized.ratingValue || 4.9),
+      files: [
+        normalized.hindiPdfUrl
+          ? {
+              id: 'ebook-hindi-pdf',
+              name: '📕 Hindi Edition PDF — 100 Non-Negotiable Rules For Men',
+              file_url: normalized.hindiPdfUrl,
+            }
+          : null,
+        normalized.englishPdfUrl
+          ? {
+              id: 'ebook-english-pdf',
+              name: '📘 English Edition PDF — 100 Non-Negotiable Rules For Men',
+              file_url: normalized.englishPdfUrl,
+            }
+          : null,
+        normalized.audiobookUrl
+          ? {
+              id: 'ebook-mp3-audiobook',
+              name: '🎧 Full MP3 Audiobook — 100 Non-Negotiable Rules For Men',
+              file_url: normalized.audiobookUrl,
+            }
+          : null,
+      ].filter(Boolean),
+    });
+
+    const bumpPayload = sanitizePayload({
+      id: EBOOK_BUMP_PRODUCT_ID,
+      slug: EBOOK_BUMP_PRODUCT_ID,
+      name: normalized.bumpTitle.slice(0, 240) || DEFAULT_EBOOK_LANDING_CONFIG.bumpTitle,
+      price: cleanBumpPrice,
+      regular_price: cleanBumpRegPrice,
+      sale_price: cleanBumpPrice,
+      reseller_price: cleanBumpPrice,
+      reseller_regular_price: cleanBumpRegPrice,
+      status: 'private',
+      stock_status: normalized.bumpEnabled ? 'instock' : 'outofstock',
+      categories: ['Ebooks & Audiobooks'],
+      featured_image: normalized.bumpImage.slice(0, 990),
+      google_drive_link: normalized.bumpDriveLink.slice(0, 990),
+      short_description: normalized.bumpSubtitle.slice(0, 4900),
+      features: normalized.bumpBullets.slice(0, 50),
+      downloadable: true,
+      files: normalized.bumpDriveLink
+        ? [
+            {
+              id: 'ebook-bump-library',
+              name: normalized.bumpTitle.slice(0, 200),
+              file_url: normalized.bumpDriveLink,
+            },
+          ]
+        : [],
+    });
+
+    this.saveSettingLocally('ebook_landing_config', normalized);
+
+    if (db) {
+      await Promise.all([
+        setDoc(doc(db, 'products', EBOOK_PRODUCT_ID), mainPayload, { merge: true }),
+        setDoc(doc(db, 'products', EBOOK_BUMP_PRODUCT_ID), bumpPayload, { merge: true }),
+      ]);
+    }
+
+    await logAdminAction({
+      adminEmail: 'admin@vaultzet.com',
+      action: 'UPDATE_EBOOK_LANDING',
+      module: 'Ebook Landing',
+      details: `Updated /ebook landing (${normalized.enabled ? 'LIVE' : 'PAUSED'}, ₹${cleanPrice}, Bump: ₹${cleanBumpPrice})`,
+    });
+
+    return normalized;
   }
 }
 

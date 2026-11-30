@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Activity,
   Play,
+  BookOpen,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -53,6 +54,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     {
       group: 'CONTENT & STORE',
       items: [
+        { name: 'Ebook Landing', href: '/ebook-landing', icon: BookOpen, badge: '/ebook' },
         { name: 'Content & Pages', href: '/content', icon: FileText },
         { name: 'Branding & Theme', href: '/branding', icon: Palette },
         { name: 'Site Mode', href: '/site-mode', icon: Power, badge: 'Control' },

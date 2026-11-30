@@ -55,11 +55,12 @@ export default function WhatsAppButton({
     return () => clearTimeout(timer);
   }, []);
 
-  // Hide while cookie banner is open or on checkout/order/cart drawer to prevent overlapping overlays on phone
+  // Hide while cookie banner is open or on checkout/order/ebook funnel/cart drawer to prevent overlapping overlays
   const isHidden =
     !mounted ||
     cookieBannerVisible ||
     isCartOpen ||
+    pathname?.startsWith('/ebook') ||
     (!isResellerPage && pathname?.startsWith('/r/')) ||
     pathname?.includes('/checkout') ||
     pathname?.includes('/order-success') ||

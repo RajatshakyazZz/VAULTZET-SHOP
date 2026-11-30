@@ -134,9 +134,10 @@ export default function Header() {
     { name: 'About Us', href: '/about-us' },
   ];
 
-  // Hide header on full-screen reels page or reseller landing / checkout / success pages
+  // Hide header on full-screen reels page, standalone ebook funnel, or reseller pages
   if (
     pathname?.startsWith('/reels') ||
+    pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     isResellerRoute

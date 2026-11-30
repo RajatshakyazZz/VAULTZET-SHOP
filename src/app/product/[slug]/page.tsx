@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { BUNDLE_PRODUCTS, isGta6Identifier } from '@/data/bundles';
 import { resolveBundleSlug } from '@/lib/bundleResolver';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
+import { isEbookProductIdentifier } from '@/lib/ebookLanding';
 import { getBundleContentDetails } from '@/lib/bundleContent';
 import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
 import { GTA6_SAMPLE_CLIPS } from '@/data/gtaCampaign';
@@ -24,6 +25,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
+  if (isEbookProductIdentifier(slug)) {
+    return {
+      title: '100 Non-Negotiable Rules For Men',
+      robots: { index: false, follow: false },
+    };
+  }
   const product = (await fetchCustomProductBySlug(slug, true)) || resolveBundleSlug(slug);
 
   if (!product) {
@@ -221,6 +228,9 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
+  if (isEbookProductIdentifier(slug)) {
+    permanentRedirect('/ebook');
+  }
   const product = (await fetchCustomProductBySlug(slug, true)) || resolveBundleSlug(slug);
 
   if (!product) {

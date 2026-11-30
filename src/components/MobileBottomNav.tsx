@@ -9,9 +9,10 @@ export default function MobileBottomNav() {
   const pathname = usePathname();
   const { cartCount, total, isCartOpen } = useCart();
 
-  // Hide on checkout, thankyou, reseller hub/landing pages, or when CartDrawer is open
+  // Hide on checkout, thankyou, standalone ebook funnel, reseller pages, or when CartDrawer is open
   if (
     isCartOpen ||
+    pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     pathname?.startsWith('/earn') ||

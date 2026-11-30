@@ -37,8 +37,9 @@ export default function TrendingPopupModal() {
   }, []);
 
   useEffect(() => {
-    // Avoid showing on checkout, order success, admin, or the product page itself
+    // Avoid showing on checkout, order success, admin, standalone ebook funnel, or the product page itself
     if (
+      pathname?.startsWith('/ebook') ||
       pathname?.includes('/product/2000-gta-6') ||
       pathname?.includes('/checkout') ||
       pathname?.includes('/order-') ||
@@ -108,7 +109,7 @@ export default function TrendingPopupModal() {
     } catch {}
   };
 
-  if (!isOpen || !gta6Product) return null;
+  if (!isOpen || !gta6Product || pathname?.startsWith('/ebook')) return null;
 
   return (
     <div

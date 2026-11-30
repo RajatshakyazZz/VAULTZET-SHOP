@@ -104,7 +104,7 @@ export default function CookieConsentBanner() {
     setShowPreferences(false);
   };
 
-  if (!isMounted || !isOpen) {
+  if (!isMounted || !isOpen || pathname?.startsWith('/ebook')) {
     return null;
   }
 

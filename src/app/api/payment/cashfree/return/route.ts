@@ -5,18 +5,22 @@ import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { sendAbandonedOrPendingTelegramAlert } from '@/lib/telegram';
 import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
 import { generateOrderToken } from '@/lib/orderToken';
+import { isEbookProductIdentifier } from '@/lib/ebookLanding';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const orderId = url.searchParams.get('order_id');
   const tokenParam = url.searchParams.get('token');
+  const funnelParam = url.searchParams.get('funnel');
   const isLocalhost = url.host.includes('localhost');
   const baseUrl = isLocalhost
     ? `${url.protocol}//${url.host}`
     : (url.origin && !url.origin.includes('0.0.0.0') ? url.origin : 'https://www.vaultzet.shop');
 
   if (!orderId) {
-    return NextResponse.redirect(`${baseUrl}/checkout?error=missing_order_id`);
+    return NextResponse.redirect(
+      `${baseUrl}${funnelParam === 'ebook' ? '/ebook/checkout' : '/checkout'}?error=missing_order_id`
+    );
   }
 
   const orderToken = tokenParam || generateOrderToken(orderId);
@@ -100,12 +104,18 @@ export async function GET(request: Request) {
         });
       }
 
+      const isEbookFunnel =
+        funnelParam === 'ebook' ||
+        storedOrder?.source_funnel === 'ebook' ||
+        (Array.isArray(storedOrder?.items) &&
+          storedOrder.items.some((it: any) => isEbookProductIdentifier(it?.id || it?.slug)));
+      const successPath = isEbookFunnel ? '/ebook/success' : '/order-success';
       const resellerQuery = storedOrder?.reseller_slug
         ? `&r=${encodeURIComponent(storedOrder.reseller_slug)}&reseller_slug=${encodeURIComponent(storedOrder.reseller_slug)}`
         : '';
 
       return NextResponse.redirect(
-        `${baseUrl}/order-success?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}${resellerQuery}`
+        `${baseUrl}${successPath}?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}${resellerQuery}`
       );
     } else {
       if (db && storedOrder?.status === 'pending') {
@@ -124,18 +134,24 @@ export async function GET(request: Request) {
         await sendAbandonedOrPendingTelegramAlert(alertPayload, 'payment_abandoned');
       }
 
+      const isEbookFunnel =
+        funnelParam === 'ebook' ||
+        storedOrder?.source_funnel === 'ebook' ||
+        (Array.isArray(storedOrder?.items) &&
+          storedOrder.items.some((it: any) => isEbookProductIdentifier(it?.id || it?.slug)));
+      const checkoutPath = isEbookFunnel ? '/ebook/checkout' : '/checkout';
       const resellerQuery = storedOrder?.reseller_slug
         ? `&r=${encodeURIComponent(storedOrder.reseller_slug)}&reseller_slug=${encodeURIComponent(storedOrder.reseller_slug)}`
         : '';
 
       return NextResponse.redirect(
-        `${baseUrl}/checkout?error=payment_${verification.order_status?.toLowerCase() || 'incomplete'}&orderId=${encodeURIComponent(orderId)}${resellerQuery}`
+        `${baseUrl}${checkoutPath}?error=payment_${verification.order_status?.toLowerCase() || 'incomplete'}&orderId=${encodeURIComponent(orderId)}${resellerQuery}`
       );
     }
   } catch (err: any) {
     console.error('Error handling Cashfree return redirect:', err);
     return NextResponse.redirect(
-      `${baseUrl}/order-success?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}`
+      `${baseUrl}${funnelParam === 'ebook' ? '/ebook/success' : '/order-success'}?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}`
     );
   }
 }

@@ -40,9 +40,10 @@ export default function Footer() {
     }
   }, [pathname]);
 
-  // Hide footer on reels page and reseller landing / checkout / success pages
+  // Hide footer on reels page, standalone ebook funnel, and reseller pages
   if (
     pathname?.startsWith('/reels') ||
+    pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     isResellerRoute

@@ -25,7 +25,7 @@ export default function CartDrawer() {
     isQualifiedForFreeOffer,
   } = useCart();
 
-  if (pathname?.startsWith('/r/') || pathname === '/r') return null;
+  if (pathname?.startsWith('/r/') || pathname === '/r' || pathname?.startsWith('/ebook')) return null;
   if (!isCartOpen) return null;
 
   return (
