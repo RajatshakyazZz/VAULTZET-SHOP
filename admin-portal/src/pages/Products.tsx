@@ -32,6 +32,7 @@ import { Product, CategoryItem } from '../api/types';
 import { formatCurrency } from '../lib/utils';
 import { useToast } from '../context/ToastContext';
 import DataTable, { Column } from '../components/common/DataTable';
+import ProductMediaFields from '../components/common/ProductMediaFields';
 
 export default function Products() {
   const queryClient = useQueryClient();
@@ -1573,73 +1574,23 @@ export default function Products() {
 
               {/* TAB B: MEDIA & PREVIEW VIDEO */}
               {editTab === 'media' && (
-                <div className="space-y-4">
-                  {/* Featured Image */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                      Cover Thumbnail Image URL *
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 flex items-center rounded-xl bg-slate-950 border border-slate-800 focus-within:border-purple-500 px-3 py-2.5">
-                        <ImageIcon className="w-4 h-4 text-purple-400 mr-2 shrink-0" />
-                        <input
-                          type="url"
-                          required
-                          value={editForm.featured_image}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, featured_image: e.target.value }))}
-                          placeholder="https://images.unsplash.com/... or https://..."
-                          className="w-full bg-transparent text-xs text-white placeholder-slate-600 focus:outline-none"
-                        />
-                      </div>
-                      {editForm.featured_image && (
-                        <img
-                          src={editForm.featured_image}
-                          alt="Cover Preview"
-                          className="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = 'none';
-                          }}
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Preview Video URL */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
-                      <span className="flex items-center gap-1.5">
-                        <Video className="w-3.5 h-3.5 text-rose-400" />
-                        <span>Video Preview URLs (Google Drive Link, YouTube Shorts, or MP4)</span>
-                      </span>
-                      <span className="text-[10px] text-purple-400 font-semibold">Multiple URLs allowed (1 per line)</span>
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={editForm.preview_video_url}
-                      onChange={(e) => setEditForm((prev) => ({ ...prev, preview_video_url: e.target.value }))}
-                      placeholder="Paste Google Drive share links (e.g. https://drive.google.com/file/d/.../view) or YouTube Shorts.&#10;For multiple clips, paste each URL on a new line."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-mono text-slate-200 focus:outline-none"
-                    />
-                    <p className="text-[10px] text-slate-400 mt-1">
-                      💡 Tip: Google Drive links will automatically convert into an embedded high-speed interactive preview stream on the store!
-                    </p>
-                  </div>
-
-                  {/* Gallery Images (One per line) */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
-                      <span>Gallery Images (One URL per line)</span>
-                      <span className="text-[10px] text-slate-500">Additional preview screenshots</span>
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={editForm.gallery_images_text}
-                      onChange={(e) => setEditForm((prev) => ({ ...prev, gallery_images_text: e.target.value }))}
-                      placeholder="https://images.unsplash.com/...&#10;https://images.unsplash.com/..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-mono text-slate-200 focus:outline-none"
-                    />
-                  </div>
-                </div>
+                <ProductMediaFields
+                  featuredImage={editForm.featured_image}
+                  previewVideoUrl={editForm.preview_video_url}
+                  galleryImagesText={editForm.gallery_images_text}
+                  requireFeaturedImage
+                  onChangeFeaturedImage={(url) =>
+                    setEditForm((prev) => ({ ...prev, featured_image: url }))
+                  }
+                  onChangePreviewVideoUrl={(url) =>
+                    setEditForm((prev) => ({ ...prev, preview_video_url: url }))
+                  }
+                  onChangeGalleryImagesText={(text) =>
+                    setEditForm((prev) => ({ ...prev, gallery_images_text: text }))
+                  }
+                  onNotifySuccess={success}
+                  onNotifyError={error}
+                />
               )}
 
               {/* TAB C: CONTENT & DESCRIPTIONS */}
@@ -2372,72 +2323,22 @@ export default function Products() {
 
               {/* TAB 2: MEDIA & PREVIEW VIDEO */}
               {addTab === 'media' && (
-                <div className="space-y-4">
-                  {/* Featured Image */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                      Cover Thumbnail Image URL *
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 flex items-center rounded-xl bg-slate-950 border border-slate-800 focus-within:border-purple-500 px-3 py-2.5">
-                        <ImageIcon className="w-4 h-4 text-purple-400 mr-2 shrink-0" />
-                        <input
-                          type="url"
-                          value={createForm.featured_image}
-                          onChange={(e) => setCreateForm((prev) => ({ ...prev, featured_image: e.target.value }))}
-                          placeholder="https://images.unsplash.com/... or https://..."
-                          className="w-full bg-transparent text-xs text-white placeholder-slate-600 focus:outline-none"
-                        />
-                      </div>
-                      {createForm.featured_image && (
-                        <img
-                          src={createForm.featured_image}
-                          alt="Cover Preview"
-                          className="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = 'none';
-                          }}
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Preview Video URL */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
-                      <span className="flex items-center gap-1.5">
-                        <Video className="w-3.5 h-3.5 text-rose-400" />
-                        <span>Video Preview URLs (Google Drive Link, YouTube Shorts, or MP4)</span>
-                      </span>
-                      <span className="text-[10px] text-purple-400 font-semibold">Multiple URLs allowed (1 per line)</span>
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={createForm.preview_video_url}
-                      onChange={(e) => setCreateForm((prev) => ({ ...prev, preview_video_url: e.target.value }))}
-                      placeholder="Paste Google Drive share links (e.g. https://drive.google.com/file/d/.../view) or YouTube Shorts.&#10;For multiple clips, paste each URL on a new line."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-mono text-slate-200 focus:outline-none"
-                    />
-                    <p className="text-[10px] text-slate-400 mt-1">
-                      💡 Tip: Google Drive links will automatically convert into an embedded high-speed interactive preview stream on the store!
-                    </p>
-                  </div>
-
-                  {/* Gallery Images (One per line) */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
-                      <span>Gallery Images (One URL per line)</span>
-                      <span className="text-[10px] text-slate-500">Additional preview screenshots</span>
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={createForm.gallery_images_text}
-                      onChange={(e) => setCreateForm((prev) => ({ ...prev, gallery_images_text: e.target.value }))}
-                      placeholder="https://images.unsplash.com/...&#10;https://images.unsplash.com/..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-mono text-slate-200 focus:outline-none"
-                    />
-                  </div>
-                </div>
+                <ProductMediaFields
+                  featuredImage={createForm.featured_image}
+                  previewVideoUrl={createForm.preview_video_url}
+                  galleryImagesText={createForm.gallery_images_text}
+                  onChangeFeaturedImage={(url) =>
+                    setCreateForm((prev) => ({ ...prev, featured_image: url }))
+                  }
+                  onChangePreviewVideoUrl={(url) =>
+                    setCreateForm((prev) => ({ ...prev, preview_video_url: url }))
+                  }
+                  onChangeGalleryImagesText={(text) =>
+                    setCreateForm((prev) => ({ ...prev, gallery_images_text: text }))
+                  }
+                  onNotifySuccess={success}
+                  onNotifyError={error}
+                />
               )}
 
               {/* TAB 3: CONTENT & DESCRIPTIONS */}
