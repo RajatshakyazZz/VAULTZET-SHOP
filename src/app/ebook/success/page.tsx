@@ -10,7 +10,6 @@ import {
   Download,
   ExternalLink,
   Loader2,
-  Mail,
   MessageCircle,
   RefreshCw,
   ShieldCheck,
@@ -259,10 +258,6 @@ function EbookSuccessInner() {
                 <span>Need help opening either PDF?</span>
               </div>
               <div className="flex items-center gap-3">
-                <Link href="/my-order" className="inline-flex items-center gap-1.5 font-extrabold text-[#0284C7] hover:underline">
-                  <Mail className="w-3.5 h-3.5" /> Order Lookup
-                </Link>
-                <span className="text-sky-200">|</span>
                 <a
                   href="https://wa.me/917895317940?text=Hi%20I%20purchased%20100%20Non-Negotiable%20Rules%20Ebook%20and%20need%20help."
                   target="_blank"
