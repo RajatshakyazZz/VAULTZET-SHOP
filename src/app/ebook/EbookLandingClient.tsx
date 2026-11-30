@@ -21,6 +21,10 @@ import {
 } from 'lucide-react';
 import { EBOOK_PRODUCT_ID, EbookLandingConfig } from '@/lib/ebookLanding';
 import { track } from '@/lib/analytics';
+import EbookUrgencyCountdown, {
+  formatMinutesSeconds,
+  useEbookCountdown,
+} from './EbookUrgencyCountdown';
 import './ebook.css';
 
 function CtaPriceTag({ regularPrice, salePrice }: { regularPrice: number; salePrice: number }) {
@@ -39,8 +43,7 @@ interface Props {
 export default function EbookLandingClient({ config }: Props) {
   const router = useRouter();
 
-  const initialSeconds = Math.max(300, (config.timerMinutes || 15) * 60);
-  const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
+  const secondsLeft = useEbookCountdown(config.timerMinutes || 15);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isHeaderCondensed, setIsHeaderCondensed] = useState(false);
 
@@ -62,16 +65,9 @@ export default function EbookLandingClient({ config }: Props) {
   }, [config.featuredImage, config.galleryImages]);
 
   const discountPercent = useMemo(() => {
-    if (!config.regularPrice || config.regularPrice <= config.price) return 80;
+    if (!config.regularPrice || config.regularPrice <= config.price) return 50;
     return Math.round(((config.regularPrice - config.price) / config.regularPrice) * 100);
   }, [config.price, config.regularPrice]);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setSecondsLeft((prev) => (prev <= 1 ? initialSeconds : prev - 1));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [initialSeconds]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -102,9 +98,8 @@ export default function EbookLandingClient({ config }: Props) {
   }, [config.price, config.title]);
 
   const formatClock = (totalSec: number) => {
-    const m = Math.floor(totalSec / 60);
-    const s = totalSec % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    const { mins, secs } = formatMinutesSeconds(totalSec);
+    return `${mins.padStart(2, '0')}:${secs}`;
   };
 
   const handleCheckout = (sourceLabel: string) => {
@@ -506,8 +501,10 @@ export default function EbookLandingClient({ config }: Props) {
           </div>
         </section>
 
-        {/* 6. COMPACT OFFER CARD + CTA #3 */}
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 pb-10 sm:pb-14">
+        {/* 6. 15-MINUTE URGENCY COUNTDOWN + COMPACT OFFER CARD + CTA #3 */}
+        <section className="max-w-4xl mx-auto px-4 sm:px-6 pb-10 sm:pb-14 space-y-6">
+          <EbookUrgencyCountdown secondsLeft={secondsLeft} />
+
           <div className="bg-white border-2 border-[#0284C7] rounded-2xl p-6 sm:p-8 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-7 space-y-3">
               <span className="inline-block px-3 py-1 rounded-lg bg-sky-100 text-[#0369A1] text-xs font-extrabold uppercase">

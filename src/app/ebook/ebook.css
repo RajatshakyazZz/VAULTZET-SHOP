@@ -147,12 +147,27 @@
   transform: translateY(1px) scale(0.99);
 }
 
+@keyframes vzChevronPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.ebook-chevron-pulse {
+  animation: vzChevronPulse 1.1s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ebook-sky-dots,
   .ebook-paper-grain,
   .ebook-ticker-track,
   .ebook-headline-anim,
-  .ebook-underline-anim {
+  .ebook-underline-anim,
+  .ebook-chevron-pulse {
     animation: none !important;
   }
 }

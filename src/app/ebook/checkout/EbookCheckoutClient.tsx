@@ -25,6 +25,10 @@ import {
   validatePhone,
 } from '@/lib/checkoutValidation';
 import { getMetaAttributionData, track } from '@/lib/analytics';
+import EbookUrgencyCountdown, {
+  formatMinutesSeconds,
+  useEbookCountdown,
+} from '../EbookUrgencyCountdown';
 import '../ebook.css';
 
 interface CashfreeCtaProps {
@@ -88,8 +92,7 @@ function EbookCheckoutInner({ config }: ClientProps) {
       : null
   );
 
-  const initialSeconds = Math.max(300, (config.timerMinutes || 15) * 60);
-  const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
+  const secondsLeft = useEbookCountdown(config.timerMinutes || 15);
   const lastTrackedLeadRef = useRef('');
 
   const nameError = validateFullName(fullName);
@@ -99,13 +102,6 @@ function EbookCheckoutInner({ config }: ClientProps) {
   const checkoutTotal = Math.max(1, Number(config.price || 199));
   const strikePrice =
     Number(config.regularPrice || 0) > checkoutTotal ? Number(config.regularPrice) : 399;
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setSecondsLeft((prev) => (prev <= 1 ? initialSeconds : prev - 1));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [initialSeconds]);
 
   useEffect(() => {
     track('begin_checkout', {
@@ -163,9 +159,8 @@ function EbookCheckoutInner({ config }: ClientProps) {
   }, [phone, phoneError, email, emailError, fullName, checkoutTotal, config.title]);
 
   const formatClock = (totalSec: number) => {
-    const m = Math.floor(totalSec / 60);
-    const s = totalSec % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    const { mins, secs } = formatMinutesSeconds(totalSec);
+    return `${mins.padStart(2, '0')}:${secs}`;
   };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
@@ -321,7 +316,10 @@ function EbookCheckoutInner({ config }: ClientProps) {
         </div>
       </header>
 
-      <main className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10">
+      <main className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 space-y-6">
+        <div className="max-w-xl mx-auto">
+          <EbookUrgencyCountdown secondsLeft={secondsLeft} compact />
+        </div>
         <form onSubmit={handlePlaceOrder} noValidate className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
           {/* LEFT: Customer Details Only (No Bump, Clean Flow) */}
           <div className="lg:col-span-7">
