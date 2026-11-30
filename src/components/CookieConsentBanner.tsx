@@ -104,7 +104,7 @@ export default function CookieConsentBanner() {
     setShowPreferences(false);
   };
 
-  if (!isMounted || !isOpen || pathname?.startsWith('/ebook')) {
+  if (!isMounted || !isOpen || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men')) {
     return null;
   }
 

@@ -302,7 +302,7 @@ function EbookCheckoutInner({ config }: ClientProps) {
         <div className="ebook-paper-grain" />
         <div className="relative z-10 max-w-md w-full bg-white border border-sky-200 rounded-2xl p-8 text-center space-y-4">
           <h1 className="text-xl font-black text-[#0C2340]">Checkout Paused</h1>
-          <Link href="/ebook" className="inline-flex items-center gap-2 text-sm font-bold text-[#0284C7] hover:underline">
+          <Link href="/100-non-negotiable-rules-for-men" className="inline-flex items-center gap-2 text-sm font-bold text-[#0284C7] hover:underline">
             <ArrowLeft className="w-4 h-4" /> Back to Book Page
           </Link>
         </div>
@@ -320,7 +320,7 @@ function EbookCheckoutInner({ config }: ClientProps) {
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-sky-200 py-3">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
           <Link
-            href="/ebook"
+            href="/100-non-negotiable-rules-for-men"
             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#0369A1] hover:text-[#0C2340]"
           >
             <ArrowLeft className="w-4 h-4" />

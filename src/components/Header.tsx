@@ -138,6 +138,7 @@ export default function Header() {
   if (
     pathname?.startsWith('/reels') ||
     pathname?.startsWith('/ebook') ||
+    pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     isResellerRoute

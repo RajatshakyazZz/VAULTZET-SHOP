@@ -13,6 +13,7 @@ export default function MobileBottomNav() {
   if (
     isCartOpen ||
     pathname?.startsWith('/ebook') ||
+    pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     pathname?.startsWith('/earn') ||

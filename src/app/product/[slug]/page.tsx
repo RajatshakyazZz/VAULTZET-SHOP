@@ -229,7 +229,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
   if (isEbookProductIdentifier(slug)) {
-    permanentRedirect('/ebook');
+    permanentRedirect('/100-non-negotiable-rules-for-men');
   }
   const product = (await fetchCustomProductBySlug(slug, true)) || resolveBundleSlug(slug);
 

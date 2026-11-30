@@ -13,6 +13,7 @@ export default function FloatingSheruButton() {
   const isHidden =
     isCartOpen ||
     pathname?.startsWith('/ebook') ||
+    pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.includes('/product/2000-gta-6') ||
     pathname?.includes('/checkout') ||
     pathname?.includes('/order-success') ||

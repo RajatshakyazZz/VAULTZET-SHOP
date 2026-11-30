@@ -121,13 +121,13 @@ export default function EbookLanding() {
           </label>
 
           <a
-            href="https://www.vaultzet.shop/ebook"
+            href="https://www.vaultzet.shop/100-non-negotiable-rules-for-men"
             target="_blank"
             rel="noopener noreferrer"
             className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span>Open /ebook</span>
+            <span>Open Live Page</span>
           </a>
 
           <button

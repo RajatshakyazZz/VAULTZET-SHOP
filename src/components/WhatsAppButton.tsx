@@ -61,6 +61,7 @@ export default function WhatsAppButton({
     cookieBannerVisible ||
     isCartOpen ||
     pathname?.startsWith('/ebook') ||
+    pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     (!isResellerPage && pathname?.startsWith('/r/')) ||
     pathname?.includes('/checkout') ||
     pathname?.includes('/order-success') ||
