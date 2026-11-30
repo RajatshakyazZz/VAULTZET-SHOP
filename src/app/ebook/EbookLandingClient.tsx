@@ -215,8 +215,13 @@ export default function EbookLandingClient({ config }: Props) {
       </header>
 
       <main className="relative z-10">
+        {/* TOP 15-MINUTE URGENCY COUNTDOWN BLOCK */}
+        <section className="max-w-3xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
+          <EbookUrgencyCountdown secondsLeft={secondsLeft} compact />
+        </section>
+
         {/* 3. CRISP HERO SECTION (ANIMATED BOLD HEADLINE + CLEAR-CUT TRANSCRIPT POINTS) */}
-        <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-7 pb-10 sm:pt-10 sm:pb-14">
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-10 sm:pt-7 sm:pb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
             {/* Hero Left: Bold Animated Headline + Crisp Short Bullet List */}
             <div className="lg:col-span-7 space-y-5">
@@ -501,10 +506,8 @@ export default function EbookLandingClient({ config }: Props) {
           </div>
         </section>
 
-        {/* 6. 15-MINUTE URGENCY COUNTDOWN + COMPACT OFFER CARD + CTA #3 */}
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 pb-10 sm:pb-14 space-y-6">
-          <EbookUrgencyCountdown secondsLeft={secondsLeft} />
-
+        {/* 6. COMPACT OFFER CARD + CTA #3 */}
+        <section className="max-w-4xl mx-auto px-4 sm:px-6 pb-10 sm:pb-14">
           <div className="bg-white border-2 border-[#0284C7] rounded-2xl p-6 sm:p-8 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-7 space-y-3">
               <span className="inline-block px-3 py-1 rounded-lg bg-sky-100 text-[#0369A1] text-xs font-extrabold uppercase">
