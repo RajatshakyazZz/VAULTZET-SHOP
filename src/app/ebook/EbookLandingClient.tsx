@@ -221,16 +221,11 @@ export default function EbookLandingClient({ config }: Props) {
       </header>
 
       <main className="relative z-10">
-        {/* TOP 15-MINUTE URGENCY COUNTDOWN BLOCK */}
-        <section className="max-w-3xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
-          <EbookUrgencyCountdown secondsLeft={secondsLeft} compact />
-        </section>
-
-        {/* 3. CRISP HERO SECTION (ANIMATED BOLD HEADLINE + CLEAR-CUT TRANSCRIPT POINTS) */}
-        <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-10 sm:pt-7 sm:pb-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
-            {/* Hero Left: Bold Animated Headline + Crisp Short Bullet List */}
-            <div className="lg:col-span-7 space-y-5">
+        {/* 3. CRISP HERO SECTION (MOBILE: PRODUCT IMAGES FIRST, DESKTOP: LEFT COPY + RIGHT MOCKUP) */}
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-8 sm:pt-9 sm:pb-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+            {/* Hero Left (order-2 on mobile, order-1 on desktop) */}
+            <div className="lg:col-span-7 space-y-5 order-2 lg:order-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-sky-200 text-[#0369A1] text-[11px] font-extrabold uppercase tracking-wider shadow-2xs">
                   <Sparkles className="w-3.5 h-3.5 text-[#0284C7]" />
@@ -310,8 +305,8 @@ export default function EbookLandingClient({ config }: Props) {
               </div>
             </div>
 
-            {/* Hero Right: Clean Mockup / ImgBB Gallery Viewer (Zero Audio Clutter) */}
-            <div className="lg:col-span-5">
+            {/* Hero Right: Clean Mockup / ImgBB Gallery Viewer (order-1 on mobile so product image appears at top) */}
+            <div className="lg:col-span-5 order-1 lg:order-2">
               <div className="bg-white border border-sky-200 rounded-2xl p-4 shadow-sm space-y-3.5">
                 {allMedia.length > 0 ? (
                   <>
@@ -405,6 +400,11 @@ export default function EbookLandingClient({ config }: Props) {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* 15-MINUTE URGENCY COUNTDOWN BLOCK */}
+        <section className="max-w-3xl mx-auto px-4 sm:px-6 pb-8 sm:pb-10">
+          <EbookUrgencyCountdown secondsLeft={secondsLeft} compact />
         </section>
 
         {/* 4. CLEAR-CUT TRANSCRIPT POINTS SECTION (ZERO BIG PARAGRAPHS) */}
