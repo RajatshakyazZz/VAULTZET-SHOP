@@ -48,9 +48,15 @@ function EbookSuccessInner() {
     let cancelled = false;
     setStatus('verifying');
 
-    const testCode =
-      searchParams.get('test_event_code') ||
-      (typeof window !== 'undefined' ? sessionStorage.getItem('vaultzet_meta_test_event_code') : null);
+    let storedTestCode: string | null = null;
+    if (typeof window !== 'undefined') {
+      try {
+        storedTestCode =
+          sessionStorage.getItem('vaultzet_meta_test_event_code') ||
+          localStorage.getItem('vaultzet_meta_test_event_code');
+      } catch {}
+    }
+    const testCode = searchParams.get('test_event_code') || storedTestCode;
     const testParam = testCode ? `&test_event_code=${encodeURIComponent(testCode)}` : '';
     const verifyUrl = `/api/payment/cashfree/verify-order?order_id=${encodeURIComponent(targetId)}${
       rawToken ? `&token=${encodeURIComponent(rawToken)}` : ''
