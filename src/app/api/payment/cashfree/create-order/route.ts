@@ -314,11 +314,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const hostHeader = request.headers.get('host') || '';
+    const hostHeader = (request.headers.get('host') || '').toLowerCase();
     const isLocalhost = hostHeader.includes('localhost');
+    const isPrimaryVaultzetHost = hostHeader === 'www.vaultzet.shop' || hostHeader === 'vaultzet.shop';
     const returnBaseUrl = isLocalhost
       ? `http://${hostHeader}`
-      : (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop').replace(/\/+$/, '');
+      : isPrimaryVaultzetHost
+        ? `https://${hostHeader}`
+        : (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop').replace(/\/+$/, '');
 
     const orderToken = generateOrderToken(orderNumber);
     const funnelQuery = hasEbookReference ? '&funnel=ebook' : '';
@@ -353,7 +356,12 @@ export async function POST(request: Request) {
     if (clientAttr.utmSource) metaAttribution.utmSource = String(clientAttr.utmSource).trim();
     if (clientAttr.utmMedium) metaAttribution.utmMedium = String(clientAttr.utmMedium).trim();
     if (clientAttr.utmCampaign) metaAttribution.utmCampaign = String(clientAttr.utmCampaign).trim();
+    if (clientAttr.utmTerm) metaAttribution.utmTerm = String(clientAttr.utmTerm).trim();
     if (clientAttr.utmContent) metaAttribution.utmContent = String(clientAttr.utmContent).trim();
+    if (clientAttr.utmId) metaAttribution.utmId = String(clientAttr.utmId).trim();
+    if (clientAttr.campaignId) metaAttribution.campaignId = String(clientAttr.campaignId).trim();
+    if (clientAttr.adsetId) metaAttribution.adsetId = String(clientAttr.adsetId).trim();
+    if (clientAttr.adId) metaAttribution.adId = String(clientAttr.adId).trim();
     if (clientAttr.testEventCode) metaAttribution.testEventCode = String(clientAttr.testEventCode).trim();
 
     if (db) {

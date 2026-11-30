@@ -87,8 +87,9 @@ function OrderSuccessContent() {
 
     const rawToken = searchParams.get('token') || '';
 
-    // Call server-side payment verification endpoint
+    // Call server-side payment verification endpoint (with auto-poll during UPI settlement lag)
     let isCancelled = false;
+    let pollTimer: ReturnType<typeof setTimeout> | null = null;
     setStatus('verifying');
 
     let storedTestCode: string | null = null;
@@ -103,117 +104,131 @@ function OrderSuccessContent() {
     const testParam = testCode ? `&test_event_code=${encodeURIComponent(testCode)}` : '';
     const verifyUrl = `/api/payment/cashfree/verify-order?order_id=${encodeURIComponent(targetId)}${rawToken ? `&token=${encodeURIComponent(rawToken)}` : ''}${testParam}`;
 
-    fetch(verifyUrl)
-      .then((res) => res.json())
-      .then((data) => {
-        if (isCancelled) return;
-        if (data.success && data.paid) {
-          setVerifiedData(data);
-          setStatus('paid');
-          const orderNum = data.orderNumber || targetId;
+    const runVerification = (attempt = 0) => {
+      fetch(verifyUrl, { cache: 'no-store' })
+        .then((res) => res.json())
+        .then((data) => {
+          if (isCancelled) return;
+          if (data.success && data.paid) {
+            setVerifiedData(data);
+            setStatus('paid');
+            const orderNum = data.orderNumber || targetId;
 
-          try {
-            localStorage.removeItem('vaultzet_latest_order');
-            const existingRaw = localStorage.getItem('vaultzet_purchased_orders');
-            const list = existingRaw ? JSON.parse(existingRaw) : [];
-            const alreadyInLocal = list.some((o: any) => (o.orderNumber || o.order_id || o.orderId) === orderNum);
-            if (!alreadyInLocal) {
-              list.unshift({
-                orderNumber: orderNum,
-                order_id: targetId,
-                order_amount: data.order_amount,
-                date_created: new Date().toISOString(),
-                customer: data.customer,
-                items: data.items,
-                hasBump: data.hasBump,
+            try {
+              localStorage.removeItem('vaultzet_latest_order');
+              const existingRaw = localStorage.getItem('vaultzet_purchased_orders');
+              const list = existingRaw ? JSON.parse(existingRaw) : [];
+              const alreadyInLocal = list.some((o: any) => (o.orderNumber || o.order_id || o.orderId) === orderNum);
+              if (!alreadyInLocal) {
+                list.unshift({
+                  orderNumber: orderNum,
+                  order_id: targetId,
+                  order_amount: data.order_amount,
+                  date_created: new Date().toISOString(),
+                  customer: data.customer,
+                  items: data.items,
+                  hasBump: data.hasBump,
+                });
+                localStorage.setItem('vaultzet_purchased_orders', JSON.stringify(list));
+              }
+            } catch (e) {
+              console.warn('Could not store order locally:', e);
+            }
+
+            // Build commerce items
+            const purchaseItems = Array.isArray(data.items) && data.items.length > 0
+              ? data.items.map((item: any, idx: number) => ({
+                  item_id: String(item.id || item.slug || `bundle-${idx + 1}`),
+                  item_name: String(item.title || item.name || 'Reels Bundle'),
+                  item_category: item.category || 'Reels Bundle',
+                  price: Number(item.price || data.order_amount || 0),
+                  quantity: Number(item.quantity || 1),
+                  item_variant: item.license || 'personal',
+                  index: idx,
+                }))
+              : [
+                  {
+                    item_id: String(orderNum),
+                    item_name: 'Reels Bundle Order',
+                    item_category: 'Reels Bundle',
+                    price: Number(data.order_amount || 0),
+                    quantity: 1,
+                  },
+                ];
+
+            if (data.hasBump) {
+              purchaseItems.push({
+                item_id: 'order-bump-course',
+                item_name: 'Viral Reels Masterclass & Canva Templates',
+                item_category: 'Order Bump',
+                price: 99,
+                quantity: 1,
+                item_variant: 'bump',
+                index: purchaseItems.length,
               });
-              localStorage.setItem('vaultzet_purchased_orders', JSON.stringify(list));
-            }
-          } catch (e) {
-            console.warn('Could not store order locally:', e);
-          }
-
-          // Build commerce items
-          const purchaseItems = Array.isArray(data.items) && data.items.length > 0
-            ? data.items.map((item: any, idx: number) => ({
-                item_id: String(item.id || item.slug || `bundle-${idx + 1}`),
-                item_name: String(item.title || item.name || 'Reels Bundle'),
-                item_category: item.category || 'Reels Bundle',
-                price: Number(item.price || data.order_amount || 0),
-                quantity: Number(item.quantity || 1),
-                item_variant: item.license || 'personal',
-                index: idx,
-              }))
-            : [
-                {
-                  item_id: String(orderNum),
-                  item_name: 'Reels Bundle Order',
-                  item_category: 'Reels Bundle',
-                  price: Number(data.order_amount || 0),
-                  quantity: 1,
-                },
-              ];
-
-          if (data.hasBump) {
-            purchaseItems.push({
-              item_id: 'order-bump-course',
-              item_name: 'Viral Reels Masterclass & Canva Templates',
-              item_category: 'Order Bump',
-              price: 99,
-              quantity: 1,
-              item_variant: 'bump',
-              index: purchaseItems.length,
-            });
-          }
-
-          // Single-fire per order in browser session: guarantees Purchase ALWAYS fires
-          // on initial view without depending on server-side flags that can be false
-          // due to webhook/redirect timing! Meta deduplicates with CAPI via identical event_id.
-          const sessionTrackKey = `vaultzet_purchase_tracked_${orderNum}`;
-          const alreadyTrackedInSession = typeof window !== 'undefined' && sessionStorage.getItem(sessionTrackKey);
-
-          if (!alreadyTrackedInSession) {
-            if (typeof window !== 'undefined') {
-              try {
-                sessionStorage.setItem(sessionTrackKey, 'true');
-              } catch {}
             }
 
-            // Fire GA4 and Meta Pixel with deterministic event ID identical to CAPI
-            track('purchase', {
-              transaction_id: String(orderNum),
-              event_id: data.purchase_event_id || `purchase_${orderNum}`,
-              value: Number(data.order_amount || 0),
-              currency: 'INR',
-              tax: 0,
-              shipping: 0,
-              items: purchaseItems,
-              customer: data.customer,
-            });
+            // Single-fire per order in browser session: guarantees Purchase ALWAYS fires
+            // on initial view without depending on server-side flags that can be false
+            // due to webhook/redirect timing! Meta deduplicates with CAPI via identical event_id.
+            const sessionTrackKey = `vaultzet_purchase_tracked_${orderNum}`;
+            const alreadyTrackedInSession = typeof window !== 'undefined' && sessionStorage.getItem(sessionTrackKey);
 
-            // Notify server to mark client fired
-            fetch('/api/payment/cashfree/verify-order', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                action: 'mark_client_fired',
-                orderId: orderNum,
-                token: data.order_token || rawToken,
-              }),
-            }).catch(() => {});
+            if (!alreadyTrackedInSession) {
+              if (typeof window !== 'undefined') {
+                try {
+                  sessionStorage.setItem(sessionTrackKey, 'true');
+                } catch {}
+              }
+
+              // Fire GA4 and Meta Pixel with deterministic event ID identical to CAPI
+              track('purchase', {
+                transaction_id: String(orderNum),
+                event_id: data.purchase_event_id || `purchase_${orderNum}`,
+                value: Number(data.order_amount || 0),
+                currency: 'INR',
+                tax: 0,
+                shipping: 0,
+                items: purchaseItems,
+                customer: data.customer,
+              });
+
+              // Notify server to mark client fired
+              fetch('/api/payment/cashfree/verify-order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'mark_client_fired',
+                  orderId: orderNum,
+                  token: data.order_token || rawToken,
+                }),
+              }).catch(() => {});
+            }
+          } else {
+            const gatewayStatus = String(data?.order_status || '').toUpperCase();
+            if ((gatewayStatus === 'ACTIVE' || gatewayStatus === 'PENDING') && attempt < 6) {
+              pollTimer = setTimeout(() => runVerification(attempt + 1), 1200);
+              return;
+            }
+            setStatus('unpaid');
           }
-        } else {
+        })
+        .catch((err) => {
+          if (isCancelled) return;
+          if (attempt < 2) {
+            pollTimer = setTimeout(() => runVerification(attempt + 1), 1200);
+            return;
+          }
+          console.warn('Order verification failed:', err);
           setStatus('unpaid');
-        }
-      })
-      .catch((err) => {
-        if (isCancelled) return;
-        console.warn('Order verification failed:', err);
-        setStatus('unpaid');
-      });
+        });
+    };
+
+    runVerification(0);
 
     return () => {
       isCancelled = true;
+      if (pollTimer) clearTimeout(pollTimer);
     };
   }, [rawOrderId, retryCount]);
 

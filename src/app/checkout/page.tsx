@@ -35,6 +35,10 @@ import {
 } from '@/data/bundles';
 import type { OrderBumpItem } from '@/types';
 import { track, getMetaAttributionData } from '@/lib/analytics';
+import {
+  attachCashfreePendingRecovery,
+  launchCashfreeCheckout,
+} from '@/lib/cashfreeClientRecovery';
 import { resolveBundleSlug, isEligibleForFreeBundleGift } from '@/lib/bundleResolver';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
 import { SUPPORTED_PAYMENT_METHODS, UPI_APPS_LIST_TEXT } from '@/data/paymentMethods';
@@ -51,6 +55,17 @@ function CheckoutContent() {
   const productParam = searchParams.get('product') || searchParams.get('slug') || searchParams.get('id');
   const isBuyNowMode = searchParams.get('mode') === 'buynow' || Boolean(productParam);
   const resellerSlug = searchParams.get('r') || (typeof window !== 'undefined' ? sessionStorage.getItem('vaultzet_reseller_slug') : null);
+  const urlOrderId = searchParams.get('orderId') || searchParams.get('order_id');
+  const urlError = searchParams.get('error');
+
+  useEffect(() => {
+    return attachCashfreePendingRecovery({
+      successPath: '/order-success',
+      expectedFunnel: 'store',
+      urlOrderId,
+      urlError,
+    });
+  }, [urlOrderId, urlError]);
 
   const {
     items,
@@ -700,55 +715,34 @@ function CheckoutContent() {
         paymentSessionId: data.payment_session_id,
         orderToken: data.order_token,
         status: 'pending',
+        createdAtMs: Date.now(),
       }));
 
-      // 2. Open Cashfree v3 Checkout
-      let cashfreeInstance: any = null;
-      if (typeof window !== 'undefined') {
-        if (window.Cashfree) {
-          cashfreeInstance = window.Cashfree({
-            mode: data.environment === 'SANDBOX' ? 'sandbox' : 'production',
-          });
-        } else {
-          // If SDK script is still in transit, wait up to 1.5s
-          for (let i = 0; i < 15; i++) {
-            await new Promise((r) => setTimeout(r, 100));
-            if (window.Cashfree) {
-              cashfreeInstance = window.Cashfree({
-                mode: data.environment === 'SANDBOX' ? 'sandbox' : 'production',
-              });
-              break;
-            }
-          }
-        }
-      }
+      // 2. Open Cashfree v3 Checkout (_modal on desktop for instant JS return, _self on mobile UPI)
+      const launchResult = await launchCashfreeCheckout({
+        paymentSessionId: data.payment_session_id,
+        environment: data.environment,
+        orderId: data.order_id || orderNumber,
+        orderToken: data.order_token,
+        successPath: '/order-success',
+      });
 
-      if (cashfreeInstance) {
-        const result = await cashfreeInstance.checkout({
-          paymentSessionId: data.payment_session_id,
-          redirectTarget: '_self',
-        });
-
-        if (result?.error) {
-          fetch('/api/telegram/notify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              type: 'payment_abandoned',
-              orderNumber,
-              customer: orderPayload.customer,
-              items: orderPayload.items,
-              orderBump: orderPayload.orderBump,
-              totalAmount: orderPayload.totalAmount,
-              reason: result.error.message || 'Customer closed payment modal before completing payment',
-            }),
-          }).catch(() => {});
-          setIsProcessing(false);
-          setErrorMessage(result.error.message || 'Payment was cancelled. You can retry anytime.');
-        }
-      } else {
-        // Direct hosted fallback if SDK is blocked by client adblocker
-        window.location.href = `https://payments.cashfree.com/order/#${encodeURIComponent(data.payment_session_id)}`;
+      if (!launchResult.redirected && launchResult.errorMessage) {
+        fetch('/api/telegram/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'payment_abandoned',
+            orderNumber,
+            customer: orderPayload.customer,
+            items: orderPayload.items,
+            orderBump: orderPayload.orderBump,
+            totalAmount: orderPayload.totalAmount,
+            reason: launchResult.errorMessage || 'Customer closed payment modal before completing payment',
+          }),
+        }).catch(() => {});
+        setIsProcessing(false);
+        setErrorMessage(launchResult.errorMessage || 'Payment was cancelled. You can retry anytime.');
       }
     } catch (err: any) {
       console.error('Cashfree order error:', err);

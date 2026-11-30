@@ -46,6 +46,7 @@ function EbookSuccessInner() {
 
     setOrderId(targetId);
     let cancelled = false;
+    let pollTimer: ReturnType<typeof setTimeout> | null = null;
     setStatus('verifying');
 
     let storedTestCode: string | null = null;
@@ -62,81 +63,96 @@ function EbookSuccessInner() {
       rawToken ? `&token=${encodeURIComponent(rawToken)}` : ''
     }${testParam}`;
 
-    fetch(verifyUrl)
-      .then((r) => r.json())
-      .then((data) => {
-        if (cancelled) return;
-        if (data.success && data.paid) {
-          setVerifiedData(data);
-          setStatus('paid');
-          const orderNum = data.orderNumber || targetId;
+    const runVerification = (attempt = 0) => {
+      fetch(verifyUrl, { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((data) => {
+          if (cancelled) return;
+          if (data.success && data.paid) {
+            setVerifiedData(data);
+            setStatus('paid');
+            const orderNum = data.orderNumber || targetId;
 
-          try {
-            localStorage.removeItem('vaultzet_latest_order');
-          } catch {}
+            try {
+              localStorage.removeItem('vaultzet_latest_order');
+            } catch {}
 
-          const sessionTrackKey = `vaultzet_purchase_tracked_${orderNum}`;
-          const alreadyTracked =
-            typeof window !== 'undefined' && sessionStorage.getItem(sessionTrackKey);
+            const sessionTrackKey = `vaultzet_purchase_tracked_${orderNum}`;
+            const alreadyTracked =
+              typeof window !== 'undefined' && sessionStorage.getItem(sessionTrackKey);
 
-          if (!alreadyTracked) {
-            if (typeof window !== 'undefined') {
-              try {
-                sessionStorage.setItem(sessionTrackKey, 'true');
-              } catch {}
-            }
+            if (!alreadyTracked) {
+              if (typeof window !== 'undefined') {
+                try {
+                  sessionStorage.setItem(sessionTrackKey, 'true');
+                } catch {}
+              }
 
-            const purchaseItems =
-              Array.isArray(data.items) && data.items.length > 0
-                ? data.items.map((item: any, idx: number) => ({
-                    item_id: String(item.id || item.slug || `ebook-${idx + 1}`),
-                    item_name: String(item.title || item.name || '100 Non-Negotiable Rules For Men'),
-                    item_category: 'Ebooks',
-                    price: Number(item.price || data.order_amount || 199),
-                    quantity: 1,
-                    index: idx,
-                  }))
-                : [
-                    {
-                      item_id: String(orderNum),
-                      item_name: '100 Non-Negotiable Rules For Men',
+              const purchaseItems =
+                Array.isArray(data.items) && data.items.length > 0
+                  ? data.items.map((item: any, idx: number) => ({
+                      item_id: String(item.id || item.slug || `ebook-${idx + 1}`),
+                      item_name: String(item.title || item.name || '100 Non-Negotiable Rules For Men'),
                       item_category: 'Ebooks',
-                      price: Number(data.order_amount || 199),
+                      price: Number(item.price || data.order_amount || 199),
                       quantity: 1,
-                    },
-                  ];
+                      index: idx,
+                    }))
+                  : [
+                      {
+                        item_id: String(orderNum),
+                        item_name: '100 Non-Negotiable Rules For Men',
+                        item_category: 'Ebooks',
+                        price: Number(data.order_amount || 199),
+                        quantity: 1,
+                      },
+                    ];
 
-            track('purchase', {
-              transaction_id: String(orderNum),
-              event_id: data.purchase_event_id || `purchase_${orderNum}`,
-              value: Number(data.order_amount || 0),
-              currency: 'INR',
-              tax: 0,
-              shipping: 0,
-              items: purchaseItems,
-              customer: data.customer,
-            });
+              track('purchase', {
+                transaction_id: String(orderNum),
+                event_id: data.purchase_event_id || `purchase_${orderNum}`,
+                value: Number(data.order_amount || 0),
+                currency: 'INR',
+                tax: 0,
+                shipping: 0,
+                items: purchaseItems,
+                customer: data.customer,
+              });
 
-            fetch('/api/payment/cashfree/verify-order', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                action: 'mark_client_fired',
-                orderId: orderNum,
-                token: data.order_token || rawToken,
-              }),
-            }).catch(() => {});
+              fetch('/api/payment/cashfree/verify-order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'mark_client_fired',
+                  orderId: orderNum,
+                  token: data.order_token || rawToken,
+                }),
+              }).catch(() => {});
+            }
+          } else {
+            const gatewayStatus = String(data?.order_status || '').toUpperCase();
+            if ((gatewayStatus === 'ACTIVE' || gatewayStatus === 'PENDING') && attempt < 6) {
+              pollTimer = setTimeout(() => runVerification(attempt + 1), 1200);
+              return;
+            }
+            setStatus('unpaid');
           }
-        } else {
+        })
+        .catch(() => {
+          if (cancelled) return;
+          if (attempt < 2) {
+            pollTimer = setTimeout(() => runVerification(attempt + 1), 1200);
+            return;
+          }
           setStatus('unpaid');
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setStatus('unpaid');
-      });
+        });
+    };
+
+    runVerification(0);
 
     return () => {
       cancelled = true;
+      if (pollTimer) clearTimeout(pollTimer);
     };
   }, [rawOrderId, rawToken, retryCount, searchParams]);
 

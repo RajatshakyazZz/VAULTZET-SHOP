@@ -25,6 +25,10 @@ import {
   validatePhone,
 } from '@/lib/checkoutValidation';
 import { getMetaAttributionData, track } from '@/lib/analytics';
+import {
+  attachCashfreePendingRecovery,
+  launchCashfreeCheckout,
+} from '@/lib/cashfreeClientRecovery';
 import EbookUrgencyCountdown, {
   formatMinutesSeconds,
   useEbookCountdown,
@@ -58,7 +62,7 @@ function CashfreePayButton({ isProcessing, total, regularPrice, compact = false 
           <span className="inline-flex items-baseline gap-1.5 tabular-nums">
             <span>Pay</span>
             <span className="line-through text-sky-200/95 font-bold text-[0.86em]">₹{regularPrice}</span>
-            <span>₹{total} with</span>
+            <span>₹{total} · Get PDFs</span>
           </span>
           <span className="bg-white px-2 py-0.5 rounded-md inline-flex items-center shrink-0">
             <img
@@ -80,6 +84,7 @@ interface ClientProps {
 function EbookCheckoutInner({ config }: ClientProps) {
   const searchParams = useSearchParams();
   const urlError = searchParams.get('error');
+  const urlOrderId = searchParams.get('orderId') || searchParams.get('order_id');
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -91,6 +96,15 @@ function EbookCheckoutInner({ config }: ClientProps) {
       ? 'Payment was incomplete. Please verify your details and tap Pay to retry.'
       : null
   );
+
+  useEffect(() => {
+    return attachCashfreePendingRecovery({
+      successPath: '/ebook/success',
+      expectedFunnel: 'ebook',
+      urlOrderId,
+      urlError,
+    });
+  }, [urlOrderId, urlError]);
 
   const secondsLeft = useEbookCountdown(config.timerMinutes || 15);
   const lastTrackedLeadRef = useRef('');
@@ -272,22 +286,24 @@ function EbookCheckoutInner({ config }: ClientProps) {
             paymentSessionId: data.payment_session_id,
             orderToken: data.order_token,
             status: 'pending',
+            createdAtMs: Date.now(),
           })
         );
       } catch {}
 
-      if (typeof window !== 'undefined' && (window as any).Cashfree) {
-        const cashfreeInstance = (window as any).Cashfree({
-          mode: data.environment === 'SANDBOX' ? 'sandbox' : 'production',
-        });
-        await cashfreeInstance.checkout({
-          paymentSessionId: data.payment_session_id,
-          redirectTarget: '_self',
-        });
-        return;
-      }
+      const launchResult = await launchCashfreeCheckout({
+        paymentSessionId: data.payment_session_id,
+        environment: data.environment,
+        orderId: data.order_id || orderNumber,
+        orderToken: data.order_token,
+        successPath: '/ebook/success',
+      });
 
-      throw new Error('Cashfree script is still loading. Please tap Pay again in a moment.');
+      if (!launchResult.redirected && launchResult.errorMessage) {
+        setErrorMessage(launchResult.errorMessage);
+        setIsProcessing(false);
+      }
+      return;
     } catch (err: any) {
       setErrorMessage(err?.message || 'Unable to start Cashfree payment.');
       setIsProcessing(false);
@@ -593,6 +609,8 @@ export default function EbookCheckoutClient({ config }: ClientProps) {
       <link rel="dns-prefetch" href="https://sdk.cashfree.com" />
       <link rel="preconnect" href="https://api.cashfree.com" />
       <link rel="dns-prefetch" href="https://api.cashfree.com" />
+      <link rel="preconnect" href="https://payments.cashfree.com" />
+      <link rel="dns-prefetch" href="https://payments.cashfree.com" />
       <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="afterInteractive" />
       <Suspense
         fallback={

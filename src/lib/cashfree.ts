@@ -175,6 +175,14 @@ export async function createCashfreePgOrder(
     ? rawReturnUrl
     : `${rawReturnUrl}${rawReturnUrl.includes('?') ? '&' : '?'}order_id={order_id}`;
 
+  let notifyUrl: string | undefined;
+  try {
+    const parsedRet = new URL(finalReturnUrl.replace('{order_id}', 'ORDER_ID'));
+    if (parsedRet.protocol === 'https:') {
+      notifyUrl = `${parsedRet.origin}/api/payment/cashfree/webhook`;
+    }
+  } catch {}
+
   const payload = {
     order_id: cleanOrderId,
     order_amount: Number(params.orderAmount.toFixed(2)),
@@ -187,6 +195,7 @@ export async function createCashfreePgOrder(
     },
     order_meta: {
       return_url: finalReturnUrl,
+      ...(notifyUrl ? { notify_url: notifyUrl } : {}),
     },
     order_note: params.orderNote || 'Vaultzet Digital Assets Bundle',
   };

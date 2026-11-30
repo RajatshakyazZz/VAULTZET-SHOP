@@ -5,6 +5,7 @@ import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { expandAndResolveOrderItems } from '@/lib/driveResolver';
+import { resolveMetaAttributionNames } from '@/lib/metaAttributionResolver';
 
 export const TELEGRAM_BOT_TOKEN =
   process.env.TELEGRAM_BOT_TOKEN || '8995964034:AAHo5Sy8ziH00VzNvY8G33oAAc2m9ZT77jQ';
@@ -241,10 +242,32 @@ export function formatTrafficAttributionHtml(metaAttribution?: any, resellerSlug
   } catch {}
 
   const utmSource = String(meta.utmSource || urlObj?.searchParams.get('utm_source') || '').toLowerCase().trim();
-  const utmCampaign = String(meta.utmCampaign || urlObj?.searchParams.get('utm_campaign') || '').trim();
-  const utmContent = String(meta.utmContent || urlObj?.searchParams.get('utm_content') || '').trim();
-  const utmTerm = String(meta.utmTerm || urlObj?.searchParams.get('utm_term') || '').trim();
-  const utmMedium = String(meta.utmMedium || urlObj?.searchParams.get('utm_medium') || '').toLowerCase().trim();
+  const utmCampaign = String(
+    meta.resolvedCampaignName ||
+      meta.utmCampaign ||
+      urlObj?.searchParams.get('utm_campaign') ||
+      meta.campaignId ||
+      urlObj?.searchParams.get('campaign_id') ||
+      ''
+  ).trim();
+  const utmAdset = String(
+    meta.resolvedAdsetName ||
+      meta.utmTerm ||
+      urlObj?.searchParams.get('utm_term') ||
+      meta.adsetId ||
+      urlObj?.searchParams.get('adset_id') ||
+      ''
+  ).trim();
+  const utmAd = String(
+    meta.resolvedAdName ||
+      meta.utmContent ||
+      urlObj?.searchParams.get('utm_content') ||
+      meta.adId ||
+      urlObj?.searchParams.get('ad_id') ||
+      ''
+  ).trim();
+  const utmMedium = String(meta.utmMedium || urlObj?.searchParams.get('utm_medium') || '').trim();
+  const utmMediumLower = utmMedium.toLowerCase();
 
   let channel = '🌐 Direct Website / Bio Link';
   let badge = 'Direct Visit';
@@ -252,6 +275,17 @@ export function formatTrafficAttributionHtml(metaAttribution?: any, resellerSlug
 
   const lowerUrl = rawUrl.toLowerCase();
   const lowerRef = rawReferrer.toLowerCase();
+
+  const formatFieldWithOptionalId = (displayVal: string, rawVal?: string) => {
+    const cleanRaw = String(rawVal || '').trim();
+    if (/^\d{10,}$/.test(cleanRaw) && displayVal !== cleanRaw) {
+      return `${escapeHtml(displayVal)} <code>(${escapeHtml(cleanRaw)})</code>`;
+    }
+    if (/^\d{10,}$/.test(displayVal)) {
+      return `<code>${escapeHtml(displayVal)}</code>`;
+    }
+    return escapeHtml(displayVal);
+  };
 
   if (utmSource.includes('chatgpt') || lowerUrl.includes('chatgpt.com') || lowerRef.includes('chatgpt')) {
     channel = '🤖 <b>ChatGPT AI Search</b> (100% Free Organic Viral Sale!)';
@@ -264,20 +298,23 @@ export function formatTrafficAttributionHtml(metaAttribution?: any, resellerSlug
     utmSource.includes('instagram') ||
     utmSource === 'ig' ||
     utmSource === 'fb' ||
-    utmMedium === 'paid_social' ||
+    utmMediumLower === 'paid_social' ||
     lowerUrl.includes('paid_social')
   ) {
     const platformLabel = utmSource === 'ig' ? 'Instagram' : utmSource === 'fb' ? 'Facebook' : 'Instagram / Facebook';
     channel = `🎯 <b>Meta Ads</b> (${platformLabel} Paid Social)`;
     badge = fbc ? '✅ Meta Click ID (fbc) Captured' : '⚠️ Ad Traffic (CAPI Matched)';
     if (utmCampaign) {
-      details.push(`• <b>Campaign:</b> ${escapeHtml(utmCampaign)}`);
+      details.push(`• <b>Campaign:</b> ${formatFieldWithOptionalId(utmCampaign, meta.utmCampaign || meta.campaignId)}`);
     }
-    if (utmContent) {
-      details.push(`• <b>Ad Creative:</b> ${escapeHtml(utmContent)}`);
+    if (utmAdset) {
+      details.push(`• <b>Ad Set:</b> ${formatFieldWithOptionalId(utmAdset, meta.utmTerm || meta.adsetId)}`);
     }
-    if (utmTerm) {
-      details.push(`• <b>Placement:</b> ${escapeHtml(utmTerm)}`);
+    if (utmAd) {
+      details.push(`• <b>Ad:</b> ${formatFieldWithOptionalId(utmAd, meta.utmContent || meta.adId)}`);
+    }
+    if (utmMedium && utmMediumLower !== 'paid_social' && utmMediumLower !== 'cpc') {
+      details.push(`• <b>Placement:</b> ${escapeHtml(utmMedium.replace(/_/g, ' '))}`);
     }
   } else if (utmSource.includes('google') || lowerRef.includes('google.') || lowerUrl.includes('google')) {
     channel = '🔍 <b>Google Organic Search</b> (Free SEO Sale)';
@@ -388,7 +425,8 @@ export async function sendAbandonedOrPendingTelegramAlert(
       ? `❌ <b>ABANDONED / NOT PAID (${escapeHtml(data.paymentStatus || 'INCOMPLETE')})</b>`
       : `⏳ <b>AWAITING PAYMENT (Checkout Opened)</b>`;
 
-  const attributionBlock = formatTrafficAttributionHtml(data.metaAttribution, data.resellerSlug);
+  const enrichedMeta = await resolveMetaAttributionNames(data.metaAttribution);
+  const attributionBlock = formatTrafficAttributionHtml(enrichedMeta, data.resellerSlug);
 
   const text = `${header}
 
@@ -531,7 +569,8 @@ export async function buildSaleSuccessTelegramPayload(
     ? `\n🎁 <b>Order Bump Included:</b> ${escapeHtml(data.orderBump.title)} (+₹${data.orderBump.price})`
     : '';
 
-  const attributionBlock = formatTrafficAttributionHtml(data.metaAttribution, data.resellerSlug);
+  const enrichedMeta = await resolveMetaAttributionNames(data.metaAttribution);
+  const attributionBlock = formatTrafficAttributionHtml(enrichedMeta, data.resellerSlug);
 
   const text = `🎉💰 <b>NEW SALE CONFIRMED — VAULTZET!</b> 🚀🔥
 ━━━━━━━━━━━━━━━━━━━━━━
@@ -631,7 +670,8 @@ export async function sendLeadCapturedTelegramAlert(data: OrderAlertData): Promi
           .join('\n')
       : '   • Viral Reels Bundle';
 
-  const attributionBlock = formatTrafficAttributionHtml(data.metaAttribution, data.resellerSlug);
+  const enrichedMeta = await resolveMetaAttributionNames(data.metaAttribution);
+  const attributionBlock = formatTrafficAttributionHtml(enrichedMeta, data.resellerSlug);
 
   const text = `🔥👀 <b>LIVE HIGH-INTENT BUYER ON CHECKOUT!</b> 👀🔥
 ━━━━━━━━━━━━━━━━━━━━━━

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { verifyCashfreePgOrder } from '@/lib/cashfree';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, updateDoc, collection, getDocs } from 'firebase/firestore';
@@ -83,71 +83,14 @@ async function handleVerify(
     }
 
     const isFirstPaidTransition = storedOrder?.status !== 'completed';
-    const isCapiDelivered = storedOrder?.purchase_event_status === 'delivered';
     const isClientFired = storedOrder?.purchase_client_fired === true;
 
-    let capiStatus = storedOrder?.purchase_event_status || 'pending';
-    let capiSentAt = storedOrder?.purchase_event_sent_at || null;
-
-    // Send server-side Meta Conversions API (CAPI) purchase event once
-    if (!isCapiDelivered) {
-      try {
-        const storedMeta = storedOrder?.meta_attribution || {};
-        const capiResult = await sendMetaCapiPurchase({
-          orderId,
-          totalAmount: Number(storedOrder?.totalAmount || verification.order_amount || 0),
-          currency: 'INR',
-          items: storedOrder?.items || [],
-          customer: storedOrder?.customer,
-          clientIp: clientMeta?.clientIp || storedMeta.clientIp || undefined,
-          clientUserAgent: clientMeta?.clientUserAgent || storedMeta.clientUserAgent || undefined,
-          fbp: clientMeta?.fbp || storedMeta.fbp || undefined,
-          fbc: clientMeta?.fbc || storedMeta.fbc || undefined,
-          eventSourceUrl: storedMeta.eventSourceUrl || undefined,
-          testEventCode: clientMeta?.testEventCode || storedMeta.testEventCode || undefined,
-        });
-
-        if (capiResult.success) {
-          capiStatus = 'delivered';
-          capiSentAt = new Date().toISOString();
-        } else if (!capiResult.skipped) {
-          capiStatus = 'failed';
-        }
-      } catch (capiErr) {
-        console.error('[Meta CAPI] Error dispatching event during verification:', capiErr);
-      }
-    }
-
-    // Send server-side Google Analytics 4 (Measurement Protocol) purchase event once
-    const isGa4Delivered = storedOrder?.ga4_purchase_status === 'delivered';
-    let ga4Status = storedOrder?.ga4_purchase_status || 'pending';
-    let ga4SentAt = storedOrder?.ga4_purchase_sent_at || null;
-
-    if (!isGa4Delivered) {
-      try {
-        const storedMeta = storedOrder?.meta_attribution || {};
-        const ga4Result = await sendGa4ServerPurchase({
-          orderId,
-          totalAmount: Number(storedOrder?.totalAmount || verification.order_amount || 0),
-          currency: 'INR',
-          items: storedOrder?.items || [],
-          customer: storedOrder?.customer,
-          gaClientId: (clientMeta as any)?.gaClientId || storedMeta.gaClientId || undefined,
-          clientIp: clientMeta?.clientIp || storedMeta.clientIp || undefined,
-          clientUserAgent: clientMeta?.clientUserAgent || storedMeta.clientUserAgent || undefined,
-          eventSourceUrl: storedMeta.eventSourceUrl || undefined,
-        });
-
-        if (ga4Result.success) {
-          ga4Status = 'delivered';
-          ga4SentAt = new Date().toISOString();
-        } else if (!ga4Result.skipped) {
-          ga4Status = 'failed';
-        }
-      } catch (ga4Err) {
-        console.error('[GA4 Server] Error dispatching event during verification:', ga4Err);
-      }
-    }
+    // Resolve download links & persist completed status first so success page unlocks immediately
+    const verifiedItems = await expandAndResolveOrderItems(
+      storedOrder?.items || [],
+      storedOrder?.orderBump || null,
+      storedOrder?.orderBumps || null
+    );
 
     if (db) {
       try {
@@ -155,16 +98,8 @@ async function handleVerify(
         const updatePayload: Record<string, any> = {
           status: 'completed',
           purchase_event_id: `purchase_${orderId}`,
-          purchase_event_status: capiStatus,
           purchase_event_attempts: (storedOrder?.purchase_event_attempts || 0) + 1,
-          ga4_purchase_status: ga4Status,
         };
-        if (capiSentAt) {
-          updatePayload.purchase_event_sent_at = capiSentAt;
-        }
-        if (ga4SentAt) {
-          updatePayload.ga4_purchase_sent_at = ga4SentAt;
-        }
         if (storedOrder?.reseller_id) {
           updatePayload.earning_status = 'recorded';
         }
@@ -174,69 +109,148 @@ async function handleVerify(
       }
     }
 
-    // Server-authoritative recording of reseller earning (idempotent & margin-capped)
-    if (storedOrder?.reseller_id) {
-      const baseSnapshot = Number(storedOrder.base_price_snapshot || 0);
-      const resaleSnapshot = Number(storedOrder.resale_price_snapshot || storedOrder.totalAmount || 0);
-      const maxPossibleEarning = Math.max(0, resaleSnapshot - baseSnapshot);
-      const safeEarning = Math.min(Number(storedOrder.reseller_earning || 0), maxPossibleEarning);
-
-      if (safeEarning > 0) {
+    // Dispatch CAPI, GA4, Telegram, Reseller Settlement & Delivery Email asynchronously after response
+    after(async () => {
+      let latestOrder = storedOrder;
+      if (db) {
         try {
-          await recordSaleEarning({
+          const freshSnap = await getDoc(doc(db, 'orders', orderId));
+          if (freshSnap.exists()) {
+            latestOrder = freshSnap.data();
+          }
+        } catch {}
+      }
+
+      const storedMeta = latestOrder?.meta_attribution || storedOrder?.meta_attribution || {};
+      const finalOrderAmount = Number(
+        latestOrder?.totalAmount || storedOrder?.totalAmount || verification.order_amount || 0
+      );
+
+      let capiStatus = latestOrder?.purchase_event_status || 'pending';
+      let capiSentAt = latestOrder?.purchase_event_sent_at || null;
+      if (capiStatus !== 'delivered') {
+        try {
+          const capiResult = await sendMetaCapiPurchase({
             orderId,
-            resellerId: storedOrder.reseller_id,
-            listingId: storedOrder.reseller_listing_id || '',
-            amount: safeEarning,
-            productTitle: storedOrder.items?.[0]?.title || 'Viral Reels Bundle',
-            settleImmediately: true,
+            totalAmount: finalOrderAmount,
+            currency: 'INR',
+            items: latestOrder?.items || storedOrder?.items || [],
+            customer: latestOrder?.customer || storedOrder?.customer,
+            clientIp: clientMeta?.clientIp || storedMeta.clientIp || undefined,
+            clientUserAgent: clientMeta?.clientUserAgent || storedMeta.clientUserAgent || undefined,
+            fbp: clientMeta?.fbp || storedMeta.fbp || undefined,
+            fbc: clientMeta?.fbc || storedMeta.fbc || undefined,
+            eventSourceUrl: storedMeta.eventSourceUrl || undefined,
+            testEventCode: clientMeta?.testEventCode || storedMeta.testEventCode || undefined,
           });
-        } catch (resellerErr) {
-          console.error('[Reseller Attribution] Error recording earning in verify-order:', resellerErr);
+          if (capiResult.success) {
+            capiStatus = 'delivered';
+            capiSentAt = new Date().toISOString();
+          } else if (!capiResult.skipped) {
+            capiStatus = 'failed';
+          }
+        } catch (capiErr) {
+          console.error('[Meta CAPI] Error dispatching event during verification:', capiErr);
         }
       }
-    }
 
-    // Resolve secure download links (main items + attached order bumps) before dispatching alerts & email
-    const verifiedItems = await expandAndResolveOrderItems(
-      storedOrder?.items || [],
-      storedOrder?.orderBump || null,
-      storedOrder?.orderBumps || null
-    );
-
-    if (isFirstPaidTransition) {
-      await dispatchVerifiedSaleTelegramAlerts({
-        orderId,
-        storedOrder,
-        paidAmount: Number(storedOrder?.totalAmount || verification.order_amount || 0),
-        paymentStatus: verification.order_status || 'PAID',
-        paymentMethod: 'Cashfree UPI / Card',
-        resolvedItems: verifiedItems,
-      });
-    }
-
-    // Dispatch automated delivery email to customer if not already sent
-    if (storedOrder?.email_delivery_status !== 'delivered' && storedOrder?.customer?.email) {
-      try {
-        const emailRes = await sendOrderDeliveryEmail({
-          orderId,
-          customerName: storedOrder.customer.fullName || 'Valued Customer',
-          customerEmail: storedOrder.customer.email,
-          customerPhone: storedOrder.customer.phone,
-          totalAmount: Number(verification.order_amount || storedOrder.totalAmount || 0),
-          items: verifiedItems,
-        });
-        if (emailRes.success && db) {
-          await updateDoc(doc(db, 'orders', orderId), {
-            email_delivery_status: 'delivered',
-            email_delivery_provider: emailRes.provider,
-            email_delivery_sent_at: new Date().toISOString(),
-          }).catch(() => {});
+      let ga4Status = latestOrder?.ga4_purchase_status || 'pending';
+      let ga4SentAt = latestOrder?.ga4_purchase_sent_at || null;
+      if (ga4Status !== 'delivered') {
+        try {
+          const ga4Result = await sendGa4ServerPurchase({
+            orderId,
+            totalAmount: finalOrderAmount,
+            currency: 'INR',
+            items: latestOrder?.items || storedOrder?.items || [],
+            customer: latestOrder?.customer || storedOrder?.customer,
+            gaClientId: (clientMeta as any)?.gaClientId || storedMeta.gaClientId || undefined,
+            clientIp: clientMeta?.clientIp || storedMeta.clientIp || undefined,
+            clientUserAgent: clientMeta?.clientUserAgent || storedMeta.clientUserAgent || undefined,
+            eventSourceUrl: storedMeta.eventSourceUrl || undefined,
+          });
+          if (ga4Result.success) {
+            ga4Status = 'delivered';
+            ga4SentAt = new Date().toISOString();
+          } else if (!ga4Result.skipped) {
+            ga4Status = 'failed';
+          }
+        } catch (ga4Err) {
+          console.error('[GA4 Server] Error dispatching event during verification:', ga4Err);
         }
-      } catch (emailErr) {
-        console.error('[Order Delivery Email] Error dispatching in verify-order:', emailErr);
       }
-    }
+
+      if (db) {
+        try {
+          const telemetryUpdate: Record<string, any> = {
+            purchase_event_status: capiStatus,
+            ga4_purchase_status: ga4Status,
+          };
+          if (capiSentAt) telemetryUpdate.purchase_event_sent_at = capiSentAt;
+          if (ga4SentAt) telemetryUpdate.ga4_purchase_sent_at = ga4SentAt;
+          await updateDoc(doc(db, 'orders', orderId), telemetryUpdate);
+        } catch {}
+      }
+
+      if (storedOrder?.reseller_id) {
+        const baseSnapshot = Number(storedOrder.base_price_snapshot || 0);
+        const resaleSnapshot = Number(storedOrder.resale_price_snapshot || storedOrder.totalAmount || 0);
+        const maxPossibleEarning = Math.max(0, resaleSnapshot - baseSnapshot);
+        const safeEarning = Math.min(Number(storedOrder.reseller_earning || 0), maxPossibleEarning);
+        if (safeEarning > 0) {
+          try {
+            await recordSaleEarning({
+              orderId,
+              resellerId: storedOrder.reseller_id,
+              listingId: storedOrder.reseller_listing_id || '',
+              amount: safeEarning,
+              productTitle: storedOrder.items?.[0]?.title || 'Viral Reels Bundle',
+              settleImmediately: true,
+            });
+          } catch (resellerErr) {
+            console.error('[Reseller Attribution] Error recording earning in verify-order:', resellerErr);
+          }
+        }
+      }
+
+      if (isFirstPaidTransition) {
+        try {
+          await dispatchVerifiedSaleTelegramAlerts({
+            orderId,
+            storedOrder: latestOrder || storedOrder,
+            paidAmount: finalOrderAmount,
+            paymentStatus: verification.order_status || 'PAID',
+            paymentMethod: 'Cashfree UPI / Card',
+            resolvedItems: verifiedItems,
+          });
+        } catch (tgErr) {
+          console.warn('[Verify Order] Background Telegram warning:', tgErr);
+        }
+      }
+
+      if (latestOrder?.email_delivery_status !== 'delivered' && (latestOrder?.customer?.email || storedOrder?.customer?.email)) {
+        try {
+          const emailTarget = latestOrder?.customer || storedOrder?.customer;
+          const emailRes = await sendOrderDeliveryEmail({
+            orderId,
+            customerName: emailTarget.fullName || 'Valued Customer',
+            customerEmail: emailTarget.email,
+            customerPhone: emailTarget.phone,
+            totalAmount: finalOrderAmount,
+            items: verifiedItems,
+          });
+          if (emailRes.success && db) {
+            await updateDoc(doc(db, 'orders', orderId), {
+              email_delivery_status: 'delivered',
+              email_delivery_provider: emailRes.provider,
+              email_delivery_sent_at: new Date().toISOString(),
+            }).catch(() => {});
+          }
+        } catch (emailErr) {
+          console.error('[Order Delivery Email] Error dispatching in verify-order:', emailErr);
+        }
+      }
+    });
 
     // Browser is only eligible to fire Pixel if it has never fired before for this order
     const eligibleForBrowserEvent = !isClientFired;
@@ -255,8 +269,20 @@ async function handleVerify(
       reseller_name: storedOrder?.reseller_name || null,
     };
   } else {
-    if (storedOrder?.status === 'pending') {
-      await sendAbandonedOrPendingTelegramAlert(alertPayload, 'payment_abandoned');
+    const statusUpper = String(verification.order_status || '').toUpperCase();
+    const isTerminalFailure =
+      statusUpper === 'FAILED' ||
+      statusUpper === 'CANCELLED' ||
+      statusUpper === 'EXPIRED' ||
+      statusUpper === 'TERMINATED' ||
+      statusUpper === 'USER_DROPPED';
+
+    if (isTerminalFailure && storedOrder?.status === 'pending') {
+      after(async () => {
+        try {
+          await sendAbandonedOrPendingTelegramAlert(alertPayload, 'payment_abandoned');
+        } catch {}
+      });
     }
     return {
       ...verification,

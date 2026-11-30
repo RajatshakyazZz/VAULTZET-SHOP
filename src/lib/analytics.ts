@@ -72,7 +72,19 @@ export function sanitizePagePath(urlStr: string): { cleanPath: string; trackingP
   try {
     const url = new URL(urlStr, 'https://www.vaultzet.shop');
     const trackingParams: Record<string, string> = {};
-    const trackingKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid', 'gclid'];
+    const trackingKeys = [
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'utm_term',
+      'utm_content',
+      'utm_id',
+      'campaign_id',
+      'adset_id',
+      'ad_id',
+      'fbclid',
+      'gclid',
+    ];
 
     trackingKeys.forEach((key) => {
       const val = url.searchParams.get(key);
@@ -191,8 +203,18 @@ export function captureMetaAttributionParams(): void {
       } catch {}
     }
 
-    // Capture UTM tracking parameters across site navigation & external payment browser shifts
-    const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+    // Capture UTM & Meta ad tracking parameters across site navigation & external payment browser shifts
+    const utmKeys = [
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'utm_term',
+      'utm_content',
+      'utm_id',
+      'campaign_id',
+      'adset_id',
+      'ad_id',
+    ];
     utmKeys.forEach((key) => {
       const val = params.get(key)?.trim();
       if (val) {
@@ -206,12 +228,21 @@ export function captureMetaAttributionParams(): void {
 
     // Persist landing URL in both sessionStorage and persistent localStorage
     const currentUrl = window.location.href;
-    if (!sessionStorage.getItem('vaultzet_landing_url')) {
+    const hasExplicitCampaignParams = Boolean(
+      fbclid ||
+        params.get('utm_source') ||
+        params.get('utm_campaign') ||
+        params.get('utm_term') ||
+        params.get('utm_content') ||
+        params.get('ad_id') ||
+        params.get('adset_id')
+    );
+    if (!sessionStorage.getItem('vaultzet_landing_url') || hasExplicitCampaignParams) {
       sessionStorage.setItem('vaultzet_landing_url', currentUrl);
     }
     // Update landing URL if explicit campaign, click ID, external referrer, or new session
     const hasExternalRef = document.referrer && !document.referrer.includes(window.location.hostname);
-    if (!localStorage.getItem('vaultzet_landing_url') || fbclid || params.get('utm_source') || hasExternalRef) {
+    if (!localStorage.getItem('vaultzet_landing_url') || hasExplicitCampaignParams || hasExternalRef) {
       localStorage.setItem('vaultzet_landing_url', currentUrl);
       localStorage.setItem('vaultzet_landing_url_ts', String(Date.now()));
     }
@@ -236,7 +267,12 @@ export function getMetaAttributionData(): {
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
+  utmTerm?: string;
   utmContent?: string;
+  utmId?: string;
+  campaignId?: string;
+  adsetId?: string;
+  adId?: string;
   testEventCode?: string;
 } {
   if (typeof window === 'undefined') return {};
@@ -248,7 +284,12 @@ export function getMetaAttributionData(): {
   let utmSource: string | undefined;
   let utmMedium: string | undefined;
   let utmCampaign: string | undefined;
+  let utmTerm: string | undefined;
   let utmContent: string | undefined;
+  let utmId: string | undefined;
+  let campaignId: string | undefined;
+  let adsetId: string | undefined;
+  let adId: string | undefined;
   let testEventCode: string | undefined;
 
   try {
@@ -295,9 +336,29 @@ export function getMetaAttributionData(): {
       sessionStorage.getItem('vaultzet_utm_campaign') ||
       localStorage.getItem('vaultzet_utm_campaign') ||
       undefined;
+    utmTerm =
+      sessionStorage.getItem('vaultzet_utm_term') ||
+      localStorage.getItem('vaultzet_utm_term') ||
+      undefined;
     utmContent =
       sessionStorage.getItem('vaultzet_utm_content') ||
       localStorage.getItem('vaultzet_utm_content') ||
+      undefined;
+    utmId =
+      sessionStorage.getItem('vaultzet_utm_id') ||
+      localStorage.getItem('vaultzet_utm_id') ||
+      undefined;
+    campaignId =
+      sessionStorage.getItem('vaultzet_campaign_id') ||
+      localStorage.getItem('vaultzet_campaign_id') ||
+      undefined;
+    adsetId =
+      sessionStorage.getItem('vaultzet_adset_id') ||
+      localStorage.getItem('vaultzet_adset_id') ||
+      undefined;
+    adId =
+      sessionStorage.getItem('vaultzet_ad_id') ||
+      localStorage.getItem('vaultzet_ad_id') ||
       undefined;
   } catch {}
 
@@ -309,7 +370,12 @@ export function getMetaAttributionData(): {
     utmSource,
     utmMedium,
     utmCampaign,
+    utmTerm,
     utmContent,
+    utmId,
+    campaignId,
+    adsetId,
+    adId,
     testEventCode,
   });
 }

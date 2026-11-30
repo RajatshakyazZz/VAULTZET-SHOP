@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { verifyCashfreePgOrder } from '@/lib/cashfree';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
@@ -6,6 +6,10 @@ import { sendAbandonedOrPendingTelegramAlert } from '@/lib/telegram';
 import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
 import { generateOrderToken } from '@/lib/orderToken';
 import { isEbookProductIdentifier } from '@/lib/ebookLanding';
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -26,9 +30,16 @@ export async function GET(request: Request) {
   const orderToken = tokenParam || generateOrderToken(orderId);
 
   try {
-    const verification = await verifyCashfreePgOrder(orderId);
+    let verification = await verifyCashfreePgOrder(orderId);
+    let statusUpper = String(verification.order_status || '').toUpperCase();
 
-    // Fetch stored order details from Firestore for rich Telegram alert
+    // Handle split-second UPI gateway settlement lag without bouncing buyer back to checkout
+    if (!verification.paid && (statusUpper === 'ACTIVE' || statusUpper === 'PENDING')) {
+      await sleep(550);
+      verification = await verifyCashfreePgOrder(orderId);
+      statusUpper = String(verification.order_status || '').toUpperCase();
+    }
+
     let storedOrder: any = null;
     if (db) {
       try {
@@ -37,10 +48,87 @@ export async function GET(request: Request) {
           storedOrder = snap.data();
         }
       } catch (e) {
-        console.warn('Could not read order doc for Telegram alert:', e);
+        console.warn('Could not read order doc on return:', e);
       }
     }
 
+    const isEbookFunnel =
+      funnelParam === 'ebook' ||
+      storedOrder?.source_funnel === 'ebook' ||
+      (Array.isArray(storedOrder?.items) &&
+        storedOrder.items.some((it: any) => isEbookProductIdentifier(it?.id || it?.slug)));
+    const successPath = isEbookFunnel ? '/ebook/success' : '/order-success';
+    const checkoutPath = isEbookFunnel ? '/ebook/checkout' : '/checkout';
+    const resellerQuery = storedOrder?.reseller_slug
+      ? `&r=${encodeURIComponent(storedOrder.reseller_slug)}&reseller_slug=${encodeURIComponent(storedOrder.reseller_slug)}`
+      : '';
+
+    const expectedAmount = Number(storedOrder?.totalAmount || 0);
+    const paidAmount = Number(verification.order_amount || 0);
+
+    // CRITICAL SECURITY ENFORCEMENT: Verify paid amount matches expected order amount
+    if (verification.paid && expectedAmount > 0 && paidAmount < expectedAmount - 1) {
+      console.error(
+        `[Security Warning] Underpaid order on return: #${orderId}! Expected: ₹${expectedAmount}, Paid: ₹${paidAmount}`
+      );
+      after(async () => {
+        if (db) {
+          try {
+            await updateDoc(doc(db, 'orders', orderId), {
+              status: 'failed_underpaid',
+              security_tamper_flag: true,
+            });
+          } catch {}
+        }
+      });
+      return NextResponse.redirect(
+        `${baseUrl}${checkoutPath}?error=payment_amount_tampered&orderId=${encodeURIComponent(orderId)}${resellerQuery}`
+      );
+    }
+
+    if (verification.paid) {
+      const isAlreadyCompleted = storedOrder?.status === 'completed';
+
+      // Redirect IMMEDIATELY to success page; run DB update + Telegram alerts asynchronously
+      after(async () => {
+        if (db && !isAlreadyCompleted) {
+          try {
+            await updateDoc(doc(db, 'orders', orderId), {
+              status: 'completed',
+            });
+          } catch (err) {
+            console.warn('Error updating Firestore order on return:', err);
+          }
+        }
+
+        if (!isAlreadyCompleted) {
+          try {
+            await dispatchVerifiedSaleTelegramAlerts({
+              orderId,
+              storedOrder,
+              paidAmount: Number(storedOrder?.totalAmount || verification.order_amount || 0),
+              paymentStatus: verification.order_status || 'PAID',
+              paymentMethod: 'Cashfree UPI / Card',
+            });
+          } catch (tgErr) {
+            console.warn('Background Telegram dispatch warning on return:', tgErr);
+          }
+        }
+      });
+
+      return NextResponse.redirect(
+        `${baseUrl}${successPath}?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}&paid=1${resellerQuery}`
+      );
+    }
+
+    // Payment still settling (ACTIVE/PENDING): forward straight to success page to auto-confirm cleanly
+    if (statusUpper === 'ACTIVE' || statusUpper === 'PENDING') {
+      return NextResponse.redirect(
+        `${baseUrl}${successPath}?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}&confirming=1${resellerQuery}`
+      );
+    }
+
+    // Explicit failure / cancellation: redirect immediately & notify in background
     const alertPayload = {
       orderNumber: orderId,
       customer: {
@@ -51,77 +139,16 @@ export async function GET(request: Request) {
       items: storedOrder?.items || [],
       orderBump: storedOrder?.orderBump || null,
       totalAmount: Number(storedOrder?.totalAmount || verification.order_amount || 0),
-      paymentStatus: verification.order_status || (verification.paid ? 'PAID' : 'ABANDONED'),
+      paymentStatus: verification.order_status || 'ABANDONED',
       paymentMethod: 'Cashfree UPI / Card',
       metaAttribution: storedOrder?.meta_attribution || null,
       resellerSlug: storedOrder?.reseller_slug || undefined,
     };
 
-    const expectedAmount = Number(storedOrder?.totalAmount || 0);
-    const paidAmount = Number(verification.order_amount || 0);
-
-    // CRITICAL SECURITY ENFORCEMENT: Verify paid amount matches expected order amount
-    if (verification.paid && expectedAmount > 0 && paidAmount < expectedAmount - 1) {
-      console.error(
-        `[Security Warning] Underpaid order on return: #${orderId}! Expected: ₹${expectedAmount}, Paid: ₹${paidAmount}`
-      );
-      if (db) {
-        try {
-          const orderRef = doc(db, 'orders', orderId);
-          await updateDoc(orderRef, {
-            status: 'failed_underpaid',
-            security_tamper_flag: true,
-          });
-        } catch {}
-      }
-      return NextResponse.redirect(
-        `${baseUrl}/checkout?error=payment_amount_tampered&orderId=${encodeURIComponent(orderId)}`
-      );
-    }
-
-    if (verification.paid) {
-      const isAlreadyCompleted = storedOrder?.status === 'completed';
-
-      if (db && !isAlreadyCompleted) {
-        try {
-          const orderRef = doc(db, 'orders', orderId);
-          await updateDoc(orderRef, {
-            status: 'completed',
-          });
-        } catch (err) {
-          console.warn('Error updating Firestore order on return:', err);
-        }
-      }
-
-      // Idempotently send celebratory Standard Bundle + Reseller Telegram alerts with resolved Drive links
-      if (!isAlreadyCompleted) {
-        await dispatchVerifiedSaleTelegramAlerts({
-          orderId,
-          storedOrder,
-          paidAmount: Number(storedOrder?.totalAmount || verification.order_amount || 0),
-          paymentStatus: verification.order_status || 'PAID',
-          paymentMethod: 'Cashfree UPI / Card',
-        });
-      }
-
-      const isEbookFunnel =
-        funnelParam === 'ebook' ||
-        storedOrder?.source_funnel === 'ebook' ||
-        (Array.isArray(storedOrder?.items) &&
-          storedOrder.items.some((it: any) => isEbookProductIdentifier(it?.id || it?.slug)));
-      const successPath = isEbookFunnel ? '/ebook/success' : '/order-success';
-      const resellerQuery = storedOrder?.reseller_slug
-        ? `&r=${encodeURIComponent(storedOrder.reseller_slug)}&reseller_slug=${encodeURIComponent(storedOrder.reseller_slug)}`
-        : '';
-
-      return NextResponse.redirect(
-        `${baseUrl}${successPath}?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}${resellerQuery}`
-      );
-    } else {
+    after(async () => {
       if (db && storedOrder?.status === 'pending') {
         try {
-          const orderRef = doc(db, 'orders', orderId);
-          await updateDoc(orderRef, {
+          await updateDoc(doc(db, 'orders', orderId), {
             status: 'failed',
           });
         } catch (err) {
@@ -129,25 +156,16 @@ export async function GET(request: Request) {
         }
       }
 
-      // Send Abandoned Payment Telegram Alert with WhatsApp Follow-Up button
       if (storedOrder?.status !== 'failed') {
-        await sendAbandonedOrPendingTelegramAlert(alertPayload, 'payment_abandoned');
+        try {
+          await sendAbandonedOrPendingTelegramAlert(alertPayload, 'payment_abandoned');
+        } catch {}
       }
+    });
 
-      const isEbookFunnel =
-        funnelParam === 'ebook' ||
-        storedOrder?.source_funnel === 'ebook' ||
-        (Array.isArray(storedOrder?.items) &&
-          storedOrder.items.some((it: any) => isEbookProductIdentifier(it?.id || it?.slug)));
-      const checkoutPath = isEbookFunnel ? '/ebook/checkout' : '/checkout';
-      const resellerQuery = storedOrder?.reseller_slug
-        ? `&r=${encodeURIComponent(storedOrder.reseller_slug)}&reseller_slug=${encodeURIComponent(storedOrder.reseller_slug)}`
-        : '';
-
-      return NextResponse.redirect(
-        `${baseUrl}${checkoutPath}?error=payment_${verification.order_status?.toLowerCase() || 'incomplete'}&orderId=${encodeURIComponent(orderId)}${resellerQuery}`
-      );
-    }
+    return NextResponse.redirect(
+      `${baseUrl}${checkoutPath}?error=payment_${statusUpper.toLowerCase() || 'incomplete'}&orderId=${encodeURIComponent(orderId)}${resellerQuery}`
+    );
   } catch (err: any) {
     console.error('Error handling Cashfree return redirect:', err);
     return NextResponse.redirect(

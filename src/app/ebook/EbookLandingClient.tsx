@@ -57,6 +57,10 @@ export default function EbookLandingClient({ config }: Props) {
       ? Number(config.regularPrice)
       : 399;
 
+  const primaryPdfCtaLabel = /pdf/i.test(config.ctaPrimaryLabel || '')
+    ? config.ctaPrimaryLabel
+    : 'Download Hindi + English PDFs';
+
   const allMedia = useMemo(() => {
     const raw = [config.featuredImage, ...(config.galleryImages || [])]
       .map((u) => String(u || '').trim())
@@ -204,7 +208,7 @@ export default function EbookLandingClient({ config }: Props) {
               disabled={isNavigating}
               className="ebook-solid-btn px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-70"
             >
-              <span>Get PDFs ·</span>
+              <span>Download PDFs ·</span>
               <CtaPriceTag regularPrice={strikePrice} salePrice={config.price} />
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -277,7 +281,7 @@ export default function EbookLandingClient({ config }: Props) {
                     disabled={isNavigating}
                     className="ebook-solid-btn cta-button w-full sm:w-auto px-7 py-4 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-black text-base inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-70"
                   >
-                    <span>{config.ctaPrimaryLabel} ·</span>
+                    <span>{primaryPdfCtaLabel} ·</span>
                     <CtaPriceTag regularPrice={strikePrice} salePrice={config.price} />
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
@@ -287,7 +291,7 @@ export default function EbookLandingClient({ config }: Props) {
                     className="ebook-solid-btn w-full sm:w-auto px-5 py-4 rounded-xl bg-white hover:bg-sky-50 text-[#0C2340] border border-sky-300 font-bold text-sm inline-flex items-center justify-center gap-2"
                   >
                     <BookOpen className="w-4 h-4 text-[#0284C7]" />
-                    <span>See Sample Page</span>
+                    <span>Preview Sample PDF</span>
                   </a>
                 </div>
 
@@ -299,7 +303,7 @@ export default function EbookLandingClient({ config }: Props) {
                   </span>
                   <span className="inline-flex items-center gap-1 text-slate-600">
                     <Lock className="w-3.5 h-3.5 text-[#0284C7]" />
-                    Instant Drive PDF Link
+                    Instant Digital PDF Download (No Physical Book)
                   </span>
                 </div>
               </div>
@@ -554,12 +558,12 @@ export default function EbookLandingClient({ config }: Props) {
                 className="ebook-solid-btn cta-button w-full py-3.5 px-5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-black text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
               >
                 <Download className="w-4 h-4" />
-                <span>Buy Now ·</span>
+                <span>Download Instant PDFs ·</span>
                 <CtaPriceTag regularPrice={strikePrice} salePrice={config.price} />
               </button>
               <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#0369A1]">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>100% Safe UPI / Card Pay</span>
+                <span>Instant PDF Download · 100% Safe UPI</span>
               </div>
             </div>
           </div>
@@ -685,9 +689,9 @@ export default function EbookLandingClient({ config }: Props) {
             type="button"
             onClick={() => handleCheckout('mobile_sticky_locked_cta')}
             disabled={isNavigating}
-            className="ebook-solid-btn cta-button shrink-0 px-5 py-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-black text-sm inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-70"
+            className="ebook-solid-btn cta-button shrink-0 px-4 sm:px-5 py-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-black text-sm inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-70"
           >
-            <span>Buy Now ·</span>
+            <span>Download PDFs ·</span>
             <CtaPriceTag regularPrice={strikePrice} salePrice={config.price} />
             <ArrowRight className="w-4 h-4" />
           </button>

@@ -82,7 +82,7 @@ export const DEFAULT_EBOOK_LANDING_CONFIG: EbookLandingConfig = {
   heroSubheadline:
     'Easy Hindi & English Editions — Har Rule Ke Saath Clear Explanation Aur Real-Life Example.',
   ctaPrimaryLabel: 'Download Hindi + English PDFs',
-  ctaStickyLabel: 'Buy Now — Instant Access',
+  ctaStickyLabel: 'Download Instant PDFs',
   price: 199,
   regularPrice: 399,
   featuredImage: '',
@@ -224,9 +224,9 @@ export const DEFAULT_EBOOK_LANDING_CONFIG: EbookLandingConfig = {
   ],
   faqs: [
     {
-      question: 'Payment ke baad Book kaise aur kab milegi?',
+      question: 'Payment ke baad PDF kaise milegi? Kya ye physical book hai?',
       answer:
-        'Cashfree UPI / Card payment complete hote hi aapke screen par turant download link khulega aur Gmail par bhi Hindi + English dono PDFs bhej di jayengi.',
+        'Ye 100% instant digital PDF edition hai (physical book courier nahi hoti). Cashfree UPI / Card payment complete hote hi aapke screen par turant download link khulega aur Gmail par bhi Hindi + English dono PDFs bhej di jayengi.',
     },
     {
       question: 'Kya isme Hindi aur English dono languages milti hain?',
