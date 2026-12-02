@@ -4,7 +4,6 @@ import {
   IndianRupee,
   DollarSign,
   ShoppingCart,
-  Users,
   Clock,
   ArrowUpRight,
   RefreshCw,
@@ -16,6 +15,13 @@ import {
   Activity,
   BarChart3,
   Send,
+  Download,
+  Megaphone,
+  Layers,
+  ShieldCheck,
+  MessageCircle,
+  Sparkles,
+  Calendar,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -28,32 +34,27 @@ import {
 } from 'recharts';
 import { Link } from 'react-router-dom';
 import { portalApi } from '../api/client';
+import { Order } from '../api/types';
 import StatCard from '../components/common/StatCard';
 import { formatCurrency } from '../lib/utils';
 import { useBackendHealth } from '../context/BackendHealthContext';
 import { useToast } from '../context/ToastContext';
 import { useCurrency } from '../context/CurrencyContext';
+import {
+  aggregateProductRevenue,
+  AttributionDimension,
+  buildWhatsAppUrl,
+  classifyOrderChannel,
+  exportOrdersToCsv,
+  getIstDateKey,
+  getIstHour,
+  getOrderBumps,
+  OrderChannel,
+  resolveAttributionValue,
+} from '../lib/analytics';
 
-type SalesTimeframe = 'today' | 'yesterday' | '7d' | '30d' | 'all';
-
-function getIstDateKey(dateVal: any): string {
-  if (!dateVal) return '';
-  const d = new Date(dateVal);
-  if (isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
-}
-
-function getIstHour(dateVal: any): number {
-  const d = new Date(dateVal);
-  if (isNaN(d.getTime())) return 0;
-  const hourStr = new Intl.DateTimeFormat('en-US', {
-    hour: 'numeric',
-    hour12: false,
-    timeZone: 'Asia/Kolkata',
-  }).format(d);
-  const parsed = parseInt(hourStr, 10);
-  return isNaN(parsed) ? 0 : parsed % 24;
-}
+type SalesTimeframe = 'today' | 'yesterday' | '7d' | '30d' | 'month' | 'custom' | 'all';
+type ChartMetricMode = 'revenue' | 'orders' | 'cumulative';
 
 function formatHourSlot(h: number): string {
   if (h === 0) return '12a';
@@ -73,6 +74,26 @@ function computeDelta(current: number, previous: number): { value: string; isPos
   };
 }
 
+function formatTimeAgo(iso: string): string {
+  const ts = new Date(iso).getTime();
+  if (isNaN(ts) || ts <= 0) return '—';
+  const mins = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+const CHANNEL_ORDER: OrderChannel[] = [
+  'Meta Ads',
+  'Direct / Bio',
+  'Google Organic',
+  'ChatGPT / AI',
+  'Reseller',
+];
+
 export default function Dashboard() {
   const queryClient = useQueryClient();
   const { success, error } = useToast();
@@ -86,57 +107,89 @@ export default function Dashboard() {
     refreshRate,
     convertAmount,
     formatMoney,
-    formatCompactMoney,
     formatAltMoney,
   } = useCurrency();
 
   const [timeframe, setTimeframe] = React.useState<SalesTimeframe>('today');
-
-  const { refetch: refetchSummary } = useQuery({
-    queryKey: ['daily-summary'],
-    queryFn: () => portalApi.getDailySummary(),
-  });
-
-  const { data: orders = [], refetch: refetchOrders } = useQuery({
-    queryKey: ['recent-orders'],
-    queryFn: () => portalApi.getOrders(),
-  });
+  const [chartMode, setChartMode] = React.useState<ChartMetricMode>('revenue');
+  const [autoRefresh, setAutoRefresh] = React.useState<boolean>(true);
+  const [productScope, setProductScope] = React.useState<'period' | 'all'>('period');
+  const [attrDim, setAttrDim] = React.useState<AttributionDimension>('adset');
+  const [verifyingOrderId, setVerifyingOrderId] = React.useState<string | null>(null);
 
   const now = new Date();
   const todayKey = getIstDateKey(now);
   const yesterdayKey = getIstDateKey(new Date(now.getTime() - 24 * 60 * 60 * 1000));
   const dayBeforeKey = getIstDateKey(new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000));
+  const sevenDaysAgoKey = getIstDateKey(new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000));
+
+  const [customStart, setCustomStart] = React.useState<string>(sevenDaysAgoKey);
+  const [customEnd, setCustomEnd] = React.useState<string>(todayKey);
+
+  // Per-timeframe Ad Spend (INR) persisted in localStorage
+  const [adSpendInput, setAdSpendInput] = React.useState<string>(() => {
+    try {
+      return localStorage.getItem('vz_ad_spend_today') || '';
+    } catch {
+      return '';
+    }
+  });
+
+  React.useEffect(() => {
+    try {
+      setAdSpendInput(localStorage.getItem(`vz_ad_spend_${timeframe}`) || '');
+    } catch {
+      setAdSpendInput('');
+    }
+  }, [timeframe]);
+
+  const handleAdSpendChange = (val: string) => {
+    const cleaned = val.replace(/[^0-9.]/g, '');
+    setAdSpendInput(cleaned);
+    try {
+      localStorage.setItem(`vz_ad_spend_${timeframe}`, cleaned);
+    } catch {}
+  };
+
+  const { refetch: refetchSummary } = useQuery({
+    queryKey: ['daily-summary'],
+    queryFn: () => portalApi.getDailySummary(),
+    refetchInterval: autoRefresh ? 30000 : false,
+  });
+
+  const { data: orders = [], refetch: refetchOrders, isFetching } = useQuery({
+    queryKey: ['recent-orders'],
+    queryFn: () => portalApi.getOrders(),
+    refetchInterval: autoRefresh ? 30000 : false,
+  });
 
   const paidOrders = React.useMemo(
-    () => orders.filter((o: any) => o.status === 'completed'),
+    () => orders.filter((o) => o.status === 'completed'),
     [orders]
   );
 
   // Quick Fixed Snapshots (All-Time / Today / Yesterday)
   const totalNetRevenue = React.useMemo(
-    () => paidOrders.reduce((sum: number, o: any) => sum + Number(o.total || 0), 0),
+    () => paidOrders.reduce((sum, o) => sum + Number(o.total || 0), 0),
     [paidOrders]
   );
   const todayPaidOrders = React.useMemo(
-    () => paidOrders.filter((o: any) => getIstDateKey(o.date_created) === todayKey),
+    () => paidOrders.filter((o) => getIstDateKey(o.date_created) === todayKey),
     [paidOrders, todayKey]
   );
   const yesterdayPaidOrders = React.useMemo(
-    () => paidOrders.filter((o: any) => getIstDateKey(o.date_created) === yesterdayKey),
+    () => paidOrders.filter((o) => getIstDateKey(o.date_created) === yesterdayKey),
     [paidOrders, yesterdayKey]
   );
-  const todayNetRevenue = todayPaidOrders.reduce((s: number, o: any) => s + Number(o.total || 0), 0);
-  const yesterdayNetRevenue = yesterdayPaidOrders.reduce(
-    (s: number, o: any) => s + Number(o.total || 0),
-    0
-  );
+  const todayNetRevenue = todayPaidOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+  const yesterdayNetRevenue = yesterdayPaidOrders.reduce((s, o) => s + Number(o.total || 0), 0);
 
   const livePendingOrders = orders.filter(
-    (o: any) => o.status === 'pending' || o.status === 'processing' || o.status === 'on-hold'
+    (o) => o.status === 'pending' || o.status === 'processing' || o.status === 'on-hold'
   ).length;
-  const liveFailedOrders = orders.filter((o: any) => o.status === 'failed').length;
+  const liveFailedOrders = orders.filter((o) => o.status === 'failed').length;
 
-  // Build Period Windows & Comparison Sets (Shopify-style Unified Filtering)
+  // Build Period Windows & Comparison Sets
   const periodStats = React.useMemo(() => {
     const shiftDateKey = (daysBack: number) =>
       getIstDateKey(new Date(now.getTime() - daysBack * 24 * 60 * 60 * 1000));
@@ -149,58 +202,119 @@ export default function Dashboard() {
       return s;
     };
 
-    let curPaid = paidOrders;
-    let prevPaid: any[] = [];
-    let curAllAttempts = orders;
+    const monthPrefix = todayKey.slice(0, 7); // YYYY-MM
+
+    let curPaid: Order[] = paidOrders;
+    let prevPaid: Order[] = [];
+    let curAllAttempts: Order[] = orders;
     let hasComparison = true;
     let comparisonLabel = 'vs yesterday';
 
     if (timeframe === 'today') {
       curPaid = todayPaidOrders;
       prevPaid = yesterdayPaidOrders;
-      curAllAttempts = orders.filter((o: any) => getIstDateKey(o.date_created) === todayKey);
+      curAllAttempts = orders.filter((o) => getIstDateKey(o.date_created) === todayKey);
       comparisonLabel = 'vs yesterday';
     } else if (timeframe === 'yesterday') {
       curPaid = yesterdayPaidOrders;
-      prevPaid = paidOrders.filter((o: any) => getIstDateKey(o.date_created) === dayBeforeKey);
-      curAllAttempts = orders.filter((o: any) => getIstDateKey(o.date_created) === yesterdayKey);
+      prevPaid = paidOrders.filter((o) => getIstDateKey(o.date_created) === dayBeforeKey);
+      curAllAttempts = orders.filter((o) => getIstDateKey(o.date_created) === yesterdayKey);
       comparisonLabel = 'vs prior day';
     } else if (timeframe === '7d') {
       const curSet = makeKeySet(6, 0);
       const prevSet = makeKeySet(13, 7);
-      curPaid = paidOrders.filter((o: any) => curSet.has(getIstDateKey(o.date_created)));
-      prevPaid = paidOrders.filter((o: any) => prevSet.has(getIstDateKey(o.date_created)));
-      curAllAttempts = orders.filter((o: any) => curSet.has(getIstDateKey(o.date_created)));
+      curPaid = paidOrders.filter((o) => curSet.has(getIstDateKey(o.date_created)));
+      prevPaid = paidOrders.filter((o) => prevSet.has(getIstDateKey(o.date_created)));
+      curAllAttempts = orders.filter((o) => curSet.has(getIstDateKey(o.date_created)));
       comparisonLabel = 'vs prev 7d';
     } else if (timeframe === '30d') {
       const curSet = makeKeySet(29, 0);
       const prevSet = makeKeySet(59, 30);
-      curPaid = paidOrders.filter((o: any) => curSet.has(getIstDateKey(o.date_created)));
-      prevPaid = paidOrders.filter((o: any) => prevSet.has(getIstDateKey(o.date_created)));
-      curAllAttempts = orders.filter((o: any) => curSet.has(getIstDateKey(o.date_created)));
+      curPaid = paidOrders.filter((o) => curSet.has(getIstDateKey(o.date_created)));
+      prevPaid = paidOrders.filter((o) => prevSet.has(getIstDateKey(o.date_created)));
+      curAllAttempts = orders.filter((o) => curSet.has(getIstDateKey(o.date_created)));
       comparisonLabel = 'vs prev 30d';
+    } else if (timeframe === 'month') {
+      curPaid = paidOrders.filter((o) => getIstDateKey(o.date_created).startsWith(monthPrefix));
+      curAllAttempts = orders.filter((o) => getIstDateKey(o.date_created).startsWith(monthPrefix));
+      hasComparison = false;
+      comparisonLabel = 'this month';
+    } else if (timeframe === 'custom') {
+      const start = customStart <= customEnd ? customStart : customEnd;
+      const end = customStart <= customEnd ? customEnd : customStart;
+      curPaid = paidOrders.filter((o) => {
+        const k = getIstDateKey(o.date_created);
+        return k >= start && k <= end;
+      });
+      curAllAttempts = orders.filter((o) => {
+        const k = getIstDateKey(o.date_created);
+        return k >= start && k <= end;
+      });
+      hasComparison = false;
+      comparisonLabel = `${start} to ${end}`;
     } else {
       hasComparison = false;
       comparisonLabel = 'all-time';
     }
 
-    const curRevenue = curPaid.reduce((sum: number, o: any) => sum + Number(o.total || 0), 0);
-    const prevRevenue = prevPaid.reduce((sum: number, o: any) => sum + Number(o.total || 0), 0);
-
+    const curRevenue = curPaid.reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const prevRevenue = prevPaid.reduce((sum, o) => sum + Number(o.total || 0), 0);
     const curOrders = curPaid.length;
     const prevOrders = prevPaid.length;
-
     const curAov = curOrders > 0 ? curRevenue / curOrders : 0;
     const prevAov = prevOrders > 0 ? prevRevenue / prevOrders : 0;
-
-    const curCustomers = new Set(curPaid.map((o: any) => o.customer?.email).filter(Boolean)).size;
-    const prevCustomers = new Set(prevPaid.map((o: any) => o.customer?.email).filter(Boolean)).size;
+    const curCustomers = new Set(curPaid.map((o) => o.customer?.email).filter(Boolean)).size;
+    const prevCustomers = new Set(prevPaid.map((o) => o.customer?.email).filter(Boolean)).size;
 
     const conversionPct =
       curAllAttempts.length > 0 ? Math.round((curOrders / curAllAttempts.length) * 100) : 0;
 
+    const periodPending = curAllAttempts.filter(
+      (o) => o.status === 'pending' || o.status === 'processing' || o.status === 'on-hold' || o.status === 'failed'
+    );
+    const recoverableRevenue = periodPending.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+    // Meta Ads attribution revenue
+    const metaPaid = curPaid.filter((o) => classifyOrderChannel(o) === 'Meta Ads');
+    const metaRevenue = metaPaid.reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const metaSharePct = curRevenue > 0 ? Math.round((metaRevenue / curRevenue) * 100) : 0;
+
+    // Order bumps & coupons
+    let bumpOrdersCount = 0;
+    let bumpRevenue = 0;
+    let couponOrdersCount = 0;
+    let discountTotal = 0;
+
+    curPaid.forEach((o) => {
+      const bumps = getOrderBumps(o);
+      if (bumps.length > 0) {
+        bumpOrdersCount += 1;
+        bumpRevenue += bumps.reduce((s, b) => s + Number(b.price || 0), 0);
+      }
+      if (o.coupon_code || (o.discount_amount && o.discount_amount > 0)) {
+        couponOrdersCount += 1;
+        discountTotal += Number(o.discount_amount || 0);
+      }
+    });
+
+    const bumpAttachPct = curOrders > 0 ? Math.round((bumpOrdersCount / curOrders) * 100) : 0;
+
+    // CAPI, Email & Tamper Health across paid orders
+    const capiDeliveredCount = curPaid.filter((o) =>
+      ['sent', 'delivered', 'ok', 'success'].includes(String(o.purchase_event_status || '').toLowerCase())
+    ).length;
+    const emailDeliveredCount = curPaid.filter(
+      (o) => o.google_drive_sent || String(o.email_delivery_status || '').toLowerCase() === 'delivered'
+    ).length;
+    const tamperAlertsCount = curAllAttempts.filter((o) => Boolean(o.security_tamper_flag)).length;
+
+    const capiPct = curOrders > 0 ? Math.round((capiDeliveredCount / curOrders) * 100) : 0;
+    const emailPct = curOrders > 0 ? Math.round((emailDeliveredCount / curOrders) * 100) : 0;
+
     return {
       curPaid,
+      curAllAttempts,
+      periodPending,
       curRevenue,
       prevRevenue,
       curOrders,
@@ -211,12 +325,37 @@ export default function Dashboard() {
       prevCustomers,
       curAttempts: curAllAttempts.length,
       conversionPct,
+      recoverableRevenue,
+      metaPaidCount: metaPaid.length,
+      metaRevenue,
+      metaSharePct,
+      bumpOrdersCount,
+      bumpRevenue,
+      bumpAttachPct,
+      couponOrdersCount,
+      discountTotal,
+      capiDeliveredCount,
+      capiPct,
+      emailDeliveredCount,
+      emailPct,
+      tamperAlertsCount,
       hasComparison,
       comparisonLabel,
     };
-  }, [orders, paidOrders, todayPaidOrders, yesterdayPaidOrders, timeframe, todayKey, yesterdayKey, dayBeforeKey]);
+  }, [
+    orders,
+    paidOrders,
+    todayPaidOrders,
+    yesterdayPaidOrders,
+    timeframe,
+    todayKey,
+    yesterdayKey,
+    dayBeforeKey,
+    customStart,
+    customEnd,
+  ]);
 
-  // Continuous Hourly (Today/Yesterday) or Daily (7d/30d/All) Chart Data converted cleanly to active Currency
+  // Chart data (Hourly for Today/Yesterday, Daily for 7d/30d/Month/Custom/All)
   const chartData = React.useMemo(() => {
     if (timeframe === 'today' || timeframe === 'yesterday') {
       const primaryBuckets = Array.from({ length: 24 }, () => ({ revenueInr: 0, orders: 0 }));
@@ -225,7 +364,7 @@ export default function Dashboard() {
       const targetKey = timeframe === 'today' ? todayKey : yesterdayKey;
       const compareKey = timeframe === 'today' ? yesterdayKey : dayBeforeKey;
 
-      paidOrders.forEach((o: any) => {
+      paidOrders.forEach((o) => {
         const key = getIstDateKey(o.date_created);
         if (key === targetKey) {
           const h = getIstHour(o.date_created);
@@ -238,21 +377,31 @@ export default function Dashboard() {
         }
       });
 
-      const currentHourIst = timeframe === 'today' ? getIstHour(now) : 23;
-      const maxHour = Math.max(currentHourIst, 23);
-
-      return Array.from({ length: maxHour + 1 }, (_, h) => ({
-        displayLabel: formatHourSlot(h),
-        fullLabel: `${formatHourSlot(h)} – ${formatHourSlot((h + 1) % 24)} IST`,
-        revenueInr: primaryBuckets[h].revenueInr,
-        revenueDisplay: Number(convertAmount(primaryBuckets[h].revenueInr).toFixed(2)),
-        compareDisplay: Number(convertAmount(compareBuckets[h].revenueInr).toFixed(2)),
-        orders: primaryBuckets[h].orders,
-      }));
+      let runningInr = 0;
+      return Array.from({ length: 24 }, (_, h) => {
+        runningInr += primaryBuckets[h].revenueInr;
+        const primaryMetric =
+          chartMode === 'orders'
+            ? primaryBuckets[h].orders
+            : chartMode === 'cumulative'
+            ? Number(convertAmount(runningInr).toFixed(2))
+            : Number(convertAmount(primaryBuckets[h].revenueInr).toFixed(2));
+        return {
+          displayLabel: formatHourSlot(h),
+          fullLabel: `${formatHourSlot(h)} – ${formatHourSlot((h + 1) % 24)} IST`,
+          revenueInr: primaryBuckets[h].revenueInr,
+          metricValue: primaryMetric,
+          compareDisplay:
+            chartMode === 'revenue'
+              ? Number(convertAmount(compareBuckets[h].revenueInr).toFixed(2))
+              : undefined,
+          orders: primaryBuckets[h].orders,
+        };
+      });
     }
 
     const dailyMap = new Map<string, { revenueInr: number; orders: number }>();
-    paidOrders.forEach((o: any) => {
+    periodStats.curPaid.forEach((o) => {
       const key = getIstDateKey(o.date_created);
       if (!key) return;
       const existing = dailyMap.get(key) || { revenueInr: 0, orders: 0 };
@@ -261,18 +410,25 @@ export default function Dashboard() {
       dailyMap.set(key, existing);
     });
 
-    const endDate = new Date();
     let startDate = new Date();
+    let endDate = new Date();
 
     if (timeframe === '7d') {
       startDate = new Date(endDate.getTime() - 6 * 24 * 60 * 60 * 1000);
     } else if (timeframe === '30d') {
       startDate = new Date(endDate.getTime() - 29 * 24 * 60 * 60 * 1000);
+    } else if (timeframe === 'month') {
+      startDate = new Date(`${todayKey.slice(0, 7)}-01T00:00:00+05:30`);
+    } else if (timeframe === 'custom') {
+      const s = customStart <= customEnd ? customStart : customEnd;
+      const e = customStart <= customEnd ? customEnd : customStart;
+      startDate = new Date(`${s}T00:00:00+05:30`);
+      endDate = new Date(`${e}T23:59:59+05:30`);
     } else {
       let earliest = new Date(endDate.getTime() - 6 * 24 * 60 * 60 * 1000);
-      paidOrders.forEach((o: any) => {
+      paidOrders.forEach((o) => {
         const d = new Date(o.date_created);
-        if (!isNaN(d.getTime()) && d < earliest) earliest = d;
+        if (!isNaN(d.getTime()) && d.getFullYear() >= 2025 && d < earliest) earliest = d;
       });
       startDate = earliest;
     }
@@ -281,7 +437,7 @@ export default function Dashboard() {
       displayLabel: string;
       fullLabel: string;
       revenueInr: number;
-      revenueDisplay: number;
+      metricValue: number;
       compareDisplay?: number;
       orders: number;
     }> = [];
@@ -291,11 +447,13 @@ export default function Dashboard() {
     const end = new Date(endDate);
     end.setHours(23, 59, 59, 999);
 
+    let runningInr = 0;
     let safety = 0;
     while (cur <= end && safety < 400) {
       safety++;
       const key = getIstDateKey(cur);
       const dayData = dailyMap.get(key) || { revenueInr: 0, orders: 0 };
+      runningInr += dayData.revenueInr;
       const isToday = key === todayKey;
       const isYesterday = key === yesterdayKey;
 
@@ -313,11 +471,18 @@ export default function Dashboard() {
         timeZone: 'Asia/Kolkata',
       }).format(cur);
 
+      const metricValue =
+        chartMode === 'orders'
+          ? dayData.orders
+          : chartMode === 'cumulative'
+          ? Number(convertAmount(runningInr).toFixed(2))
+          : Number(convertAmount(dayData.revenueInr).toFixed(2));
+
       points.push({
         displayLabel: isToday ? 'Today' : isYesterday ? 'Yest' : dayMonth,
         fullLabel: fullDateStr + (isToday ? ' (Today)' : isYesterday ? ' (Yesterday)' : ''),
         revenueInr: dayData.revenueInr,
-        revenueDisplay: Number(convertAmount(dayData.revenueInr).toFixed(2)),
+        metricValue,
         orders: dayData.orders,
       });
 
@@ -325,7 +490,18 @@ export default function Dashboard() {
     }
 
     return points;
-  }, [paidOrders, timeframe, todayKey, yesterdayKey, dayBeforeKey, convertAmount]);
+  }, [
+    paidOrders,
+    periodStats.curPaid,
+    timeframe,
+    todayKey,
+    yesterdayKey,
+    dayBeforeKey,
+    customStart,
+    customEnd,
+    chartMode,
+    convertAmount,
+  ]);
 
   const peakPoint = React.useMemo(() => {
     return chartData.reduce(
@@ -334,39 +510,123 @@ export default function Dashboard() {
     );
   }, [chartData]);
 
-  // Period Top Selling Bundles (Shopify horizontal bar breakdown)
-  const topPeriodBundles = React.useMemo(() => {
+  // Period-Accurate Product Breakdown (No silent fallback to All-Time when Today is ₹0!)
+  const topBundles = React.useMemo(() => {
+    const source = productScope === 'period' ? periodStats.curPaid : paidOrders;
+    return aggregateProductRevenue(source).slice(0, 6);
+  }, [productScope, periodStats.curPaid, paidOrders]);
+
+  const topBundleMaxRev = Math.max(1, topBundles[0]?.revenueInr || 1);
+
+  // Channel Breakdown for Selected Period
+  const channelStats = React.useMemo(() => {
+    const stats = new Map<
+      OrderChannel,
+      { channel: OrderChannel; paidOrders: number; attempts: number; revenueInr: number }
+    >();
+    CHANNEL_ORDER.forEach((ch) =>
+      stats.set(ch, { channel: ch, paidOrders: 0, attempts: 0, revenueInr: 0 })
+    );
+
+    periodStats.curAllAttempts.forEach((o) => {
+      const ch = classifyOrderChannel(o);
+      const bucket = stats.get(ch)!;
+      bucket.attempts += 1;
+      if (o.status === 'completed') {
+        bucket.paidOrders += 1;
+        bucket.revenueInr += Number(o.total || 0);
+      }
+    });
+
+    return Array.from(stats.values()).sort(
+      (a, b) => b.revenueInr - a.revenueInr || b.attempts - a.attempts
+    );
+  }, [periodStats.curAllAttempts]);
+
+  const maxChannelRevenue = Math.max(1, channelStats[0]?.revenueInr || 1);
+
+  // Meta Ads Dimension Leaderboard (Ad Sets / Ads / Campaigns / Placements)
+  const metaLeaderboard = React.useMemo(() => {
     const map = new Map<
       string,
-      { id: string | number; name: string; sales_count: number; revenueInr: number }
+      { name: string; paidOrders: number; attempts: number; revenueInr: number }
     >();
-    const sourceOrders = periodStats.curPaid.length > 0 ? periodStats.curPaid : paidOrders;
 
-    sourceOrders.forEach((o: any) => {
-      (o.items || []).forEach((it: any) => {
-        const key = String(it.product_id || it.name);
-        const lineRevenue = Number(it.total || o.total || 0);
-        if (!map.has(key)) {
-          map.set(key, {
-            id: it.product_id || key,
-            name: it.name || 'Viral Reels Bundle',
-            sales_count: 1,
-            revenueInr: lineRevenue,
-          });
-        } else {
-          const existing = map.get(key)!;
-          existing.sales_count += 1;
-          existing.revenueInr += lineRevenue;
-        }
-      });
+    periodStats.curAllAttempts.forEach((o) => {
+      const attr = o.meta_attribution;
+      const isMeta = classifyOrderChannel(o) === 'Meta Ads';
+      if (!isMeta && !attr?.utmCampaign && !attr?.utmTerm && !attr?.utmContent) {
+        return;
+      }
+      const key = resolveAttributionValue(o, attrDim);
+      const cur = map.get(key) || { name: key, paidOrders: 0, attempts: 0, revenueInr: 0 };
+      cur.attempts += 1;
+      if (o.status === 'completed') {
+        cur.paidOrders += 1;
+        cur.revenueInr += Number(o.total || 0);
+      }
+      map.set(key, cur);
     });
 
     return Array.from(map.values())
-      .sort((a, b) => b.revenueInr - a.revenueInr)
-      .slice(0, 5);
-  }, [periodStats.curPaid, paidOrders]);
+      .sort((a, b) => b.revenueInr - a.revenueInr || b.paidOrders - a.paidOrders || b.attempts - a.attempts)
+      .slice(0, 10);
+  }, [periodStats.curAllAttempts, attrDim]);
 
-  const topBundleMaxRev = topPeriodBundles[0]?.revenueInr || 1;
+  // ROAS & Profit Calculator Metrics
+  const adSpendInr = Number(adSpendInput) > 0 ? Number(adSpendInput) : 0;
+  const totalRoas = adSpendInr > 0 ? periodStats.curRevenue / adSpendInr : 0;
+  const metaOnlyRoas = adSpendInr > 0 ? periodStats.metaRevenue / adSpendInr : 0;
+  const blendedCpa =
+    adSpendInr > 0 && periodStats.curOrders > 0 ? adSpendInr / periodStats.curOrders : 0;
+  const netProfitInr = periodStats.curRevenue - adSpendInr;
+  const netMarginPct =
+    periodStats.curRevenue > 0 ? Math.round((netProfitInr / periodStats.curRevenue) * 100) : 0;
+
+  // Abandoned Checkout Recovery Queue (period pending/failed, or last 48h if current period empty)
+  const recoveryQueue = React.useMemo(() => {
+    const hasContact = (o: Order) => Boolean(o.customer?.phone || o.customer?.email);
+    const inPeriod = periodStats.periodPending.filter(hasContact);
+    if (inPeriod.length > 0) {
+      return { isFallback48h: false, items: inPeriod.slice(0, 8) };
+    }
+    const cutoff = Date.now() - 48 * 60 * 60 * 1000;
+    const recent = orders
+      .filter(
+        (o) =>
+          (o.status === 'pending' || o.status === 'processing' || o.status === 'failed') &&
+          hasContact(o) &&
+          new Date(o.date_created).getTime() >= cutoff
+      )
+      .slice(0, 8);
+    return { isFallback48h: true, items: recent };
+  }, [periodStats.periodPending, orders]);
+
+  const handleQuickVerifyCashfree = async (order: Order) => {
+    const id = String(order.order_number || order.id);
+    setVerifyingOrderId(String(order.id));
+    try {
+      const res = await portalApi.verifyOrderCashfree(id, true);
+      if (res.paid) {
+        queryClient.invalidateQueries({ queryKey: ['recent-orders'] });
+        queryClient.invalidateQueries({ queryKey: ['orders'] });
+        queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+        success(
+          'Cashfree Paid Verified',
+          `Order #${res.orderNumber} is PAID (₹${res.orderAmount}) and moved to Completed.`
+        );
+      } else {
+        error(
+          'Still Unpaid on Cashfree',
+          `Status: ${res.cashfreeStatus || 'ACTIVE'}. Send WhatsApp follow-up to recover!`
+        );
+      }
+    } catch (err: any) {
+      error('Verification Error', err?.message || 'Could not reach Cashfree PG API');
+    } finally {
+      setVerifyingOrderId(null);
+    }
+  };
 
   const deleteMutation = useMutation({
     mutationFn: (id: string | number) => portalApi.deleteOrder(id),
@@ -386,30 +646,9 @@ export default function Dashboard() {
     onError: (err: any) => error('Delete Failed', err.message || 'Could not delete order.'),
   });
 
-  const clearAllMutation = useMutation({
-    mutationFn: () => portalApi.deleteAllOrders(),
-    onSuccess: (res) => {
-      queryClient.setQueryData(['recent-orders'], []);
-      queryClient.setQueryData(['orders'], []);
-      queryClient.setQueryData(['customers'], []);
-      queryClient.invalidateQueries({ queryKey: ['orders'] });
-      queryClient.invalidateQueries({ queryKey: ['recent-orders'] });
-      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      success('All Orders Cleared', res.message);
-    },
-    onError: (err: any) => error('Clear Failed', err.message || 'Could not clear orders.'),
-  });
-
-  const handleDelete = (order: any) => {
+  const handleDelete = (order: Order) => {
     if (confirm(`Permanently delete order #${order.order_number}?`)) {
       deleteMutation.mutate(order.id);
-    }
-  };
-
-  const handleClearAll = () => {
-    if (confirm('Permanently delete ALL orders and reset Dashboard revenue & stats?')) {
-      clearAllMutation.mutate();
     }
   };
 
@@ -418,6 +657,8 @@ export default function Dashboard() {
     yesterday: "Yesterday's Hourly Sales",
     '7d': 'Last 7 Days Sales',
     '30d': 'Last 30 Days Sales',
+    month: 'This Month Sales Curve',
+    custom: `Custom Range (${customStart} → ${customEnd})`,
     all: 'All-Time Sales Curve',
   };
 
@@ -454,39 +695,55 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* SHOPIFY-STYLE TOP CONTROL BAR */}
+      {/* TOP EXECUTIVE CONTROL BAR */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-black uppercase tracking-wider mb-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Live Sales Analytics • vaultzet.shop</span>
+          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+            <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-black uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Live Analytics • vaultzet.shop</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setAutoRefresh((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-black uppercase tracking-wider transition-all ${
+                autoRefresh
+                  ? 'bg-sky-500/10 border-sky-500/30 text-sky-300'
+                  : 'bg-slate-900 border-slate-800 text-slate-400'
+              }`}
+              title="Toggle 30-second automatic refresh"
+            >
+              <RefreshCw className={`w-3 h-3 ${isFetching && autoRefresh ? 'animate-spin' : ''}`} />
+              <span>Auto-Sync: {autoRefresh ? '30s ON' : 'OFF'}</span>
+            </button>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            Sales Dashboard
+            Sales &amp; Ads Command Center
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 font-medium mt-0.5">
-            Real-time Shopify-style revenue metrics, period comparisons &amp; live INR ⇄ USD FX conversion
+            Real-time revenue, Meta Ads attribution, ROAS profit math &amp; 1-click checkout recovery
           </p>
         </div>
 
-        {/* Date Filter + Currency Switcher + Actions */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Date Range Segmented Bar */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Timeframe Bar */}
           <div className="inline-flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
             {(
               [
                 { key: 'today', label: 'Today' },
-                { key: 'yesterday', label: 'Yesterday' },
+                { key: 'yesterday', label: 'Yest' },
                 { key: '7d', label: '7D' },
                 { key: '30d', label: '30D' },
-                { key: 'all', label: 'All Time' },
+                { key: 'month', label: 'Month' },
+                { key: 'custom', label: 'Custom' },
+                { key: 'all', label: 'All' },
               ] as const
             ).map((t) => (
               <button
                 key={t.key}
                 type="button"
                 onClick={() => setTimeframe(t.key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all ${
                   timeframe === t.key
                     ? 'bg-emerald-500 text-slate-950 shadow-xs'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
@@ -497,71 +754,109 @@ export default function Dashboard() {
             ))}
           </div>
 
-          {/* Live Currency Switcher Card */}
-          <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl p-1">
+          {/* Live Currency Switcher */}
+          <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1">
             <button
               type="button"
               onClick={() => setCurrency('INR')}
               className={`px-2.5 py-1.5 rounded-lg text-xs font-black transition-all ${
-                currency === 'INR'
-                  ? 'bg-white text-slate-950 shadow-xs'
-                  : 'text-slate-400 hover:text-white'
+                currency === 'INR' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-400 hover:text-white'
               }`}
             >
-              ₹ INR
+              ₹
             </button>
             <button
               type="button"
               onClick={() => setCurrency('USD')}
               className={`px-2.5 py-1.5 rounded-lg text-xs font-black transition-all ${
-                currency === 'USD'
-                  ? 'bg-white text-slate-950 shadow-xs'
-                  : 'text-slate-400 hover:text-white'
+                currency === 'USD' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-400 hover:text-white'
               }`}
             >
-              $ USD
+              $
             </button>
             <button
               type="button"
               onClick={refreshRate}
               disabled={isRefreshingRate}
-              className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[10.5px] font-mono text-emerald-300 hover:border-emerald-500/40 transition-colors"
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[10.5px] font-mono text-emerald-300 hover:border-emerald-500/40"
               title={`Click to refresh live FX rate (${rateSource})`}
             >
-              <span>$1 = ₹{usdInrRate.toFixed(2)}</span>
+              <span>₹{usdInrRate.toFixed(1)}</span>
               <RefreshCw className={`w-3 h-3 ${isRefreshingRate ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
           <button
+            type="button"
+            onClick={() => {
+              if (periodStats.curAllAttempts.length === 0) {
+                error('Nothing to Export', 'No orders found inside the selected timeframe.');
+                return;
+              }
+              exportOrdersToCsv(
+                periodStats.curAllAttempts,
+                `vaultzet-orders-${timeframe}-${todayKey}.csv`
+              );
+              success('CSV Downloaded', `Exported ${periodStats.curAllAttempts.length} order rows.`);
+            }}
+            className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"
+            title="Download filtered orders as CSV"
+          >
+            <Download className="w-3.5 h-3.5 text-purple-400" />
+            <span className="hidden sm:inline">CSV</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               refetchSummary();
               refetchOrders();
             }}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-bold transition-all inline-flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-emerald-400' : ''}`} />
+            <span className="hidden sm:inline">Refresh</span>
           </button>
-
-          {orders.length > 0 && (
-            <button
-              onClick={handleClearAll}
-              disabled={clearAllMutation.isPending}
-              className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-bold transition-all inline-flex items-center gap-1.5"
-              title="Clear all orders"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Clear</span>
-            </button>
-          )}
         </div>
       </div>
 
-      {/* SHOPIFY ROW 1: 4 EXECUTIVE KPI CARDS (PERIOD-REACTIVE WITH % DELTAS) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+      {/* Custom Date Range Pickers */}
+      {timeframe === 'custom' && (
+        <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-emerald-500/30 flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex items-center gap-1.5 font-bold text-emerald-300">
+            <Calendar className="w-4 h-4" />
+            <span>Custom IST Date Range:</span>
+          </div>
+          <label className="flex items-center gap-2 text-slate-300">
+            <span>From</span>
+            <input
+              type="date"
+              value={customStart}
+              max={todayKey}
+              onChange={(e) => setCustomStart(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-slate-300">
+            <span>To</span>
+            <input
+              type="date"
+              value={customEnd}
+              max={todayKey}
+              onChange={(e) => setCustomEnd(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono"
+            />
+          </label>
+          <span className="text-slate-400 ml-auto font-medium">
+            {periodStats.curOrders} paid / {periodStats.curAttempts} attempts in range
+          </span>
+        </div>
+      )}
+
+      {/* 6 EXECUTIVE KPI CARDS */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
         <StatCard
-          title={`Total Sales (${timeframe === 'all' ? 'All-Time' : timeframe.toUpperCase()})`}
+          title={`Net Sales (${timeframe === 'all' ? 'All-Time' : timeframe.toUpperCase()})`}
           value={formatMoney(periodStats.curRevenue)}
           subtitle={`≈ ${formatAltMoney(periodStats.curRevenue)} ${currency === 'INR' ? 'USD' : 'INR'}`}
           trend={
@@ -572,13 +867,14 @@ export default function Dashboard() {
           icon={currency === 'USD' ? DollarSign : IndianRupee}
           color="emerald"
         />
+
         <StatCard
-          title="Orders Completed"
-          value={periodStats.curOrders}
+          title="Paid Orders & AOV"
+          value={`${periodStats.curOrders} (${formatMoney(periodStats.curAov)})`}
           subtitle={
             periodStats.hasComparison
-              ? `${periodStats.comparisonLabel} (${periodStats.prevOrders})`
-              : 'All verified sales'
+              ? `${periodStats.curCustomers} buyers • ${periodStats.comparisonLabel}: ${periodStats.prevOrders}`
+              : `${periodStats.curCustomers} unique verified buyers`
           }
           trend={
             periodStats.hasComparison
@@ -588,22 +884,11 @@ export default function Dashboard() {
           icon={ShoppingCart}
           color="blue"
         />
+
         <StatCard
-          title="Average Order Value"
-          value={formatMoney(periodStats.curAov)}
-          subtitle={`≈ ${formatAltMoney(periodStats.curAov)} per order`}
-          trend={
-            periodStats.hasComparison
-              ? computeDelta(periodStats.curAov, periodStats.prevAov)
-              : undefined
-          }
-          icon={BarChart3}
-          color="purple"
-        />
-        <StatCard
-          title="Checkout Success"
+          title="Checkout Conversion"
           value={`${periodStats.conversionPct}%`}
-          subtitle={`${periodStats.curCustomers} buyers • ${livePendingOrders} pending`}
+          subtitle={`${periodStats.periodPending.length} pending/failed • ${formatMoney(periodStats.recoverableRevenue)} recoverable`}
           trend={
             periodStats.hasComparison
               ? computeDelta(periodStats.curCustomers, periodStats.prevCustomers)
@@ -612,9 +897,37 @@ export default function Dashboard() {
           icon={Activity}
           color="amber"
         />
+
+        <StatCard
+          title="Meta Ads Attributed Revenue"
+          value={formatMoney(periodStats.metaRevenue)}
+          subtitle={`${periodStats.metaSharePct}% of sales • ${periodStats.metaPaidCount} IG/FB orders`}
+          icon={Megaphone}
+          color="purple"
+        />
+
+        <StatCard
+          title="Order Bumps & Coupons"
+          value={`${periodStats.bumpAttachPct}% Bump (${formatMoney(periodStats.bumpRevenue)})`}
+          subtitle={`${periodStats.couponOrdersCount} coupon orders • ${formatMoney(periodStats.discountTotal)} discounts`}
+          icon={Sparkles}
+          color="emerald"
+        />
+
+        <StatCard
+          title="CAPI & Delivery Health"
+          value={`${periodStats.capiPct}% CAPI • ${periodStats.emailPct}% Mail`}
+          subtitle={
+            periodStats.tamperAlertsCount > 0
+              ? `⚠ ${periodStats.tamperAlertsCount} price tamper alert(s) blocked`
+              : `${periodStats.emailDeliveredCount}/${periodStats.curOrders} Drive links delivered`
+          }
+          icon={ShieldCheck}
+          color={periodStats.tamperAlertsCount > 0 ? 'rose' : 'blue'}
+        />
       </div>
 
-      {/* SHOPIFY LIVE SNAPSHOT STRIP: TODAY vs YESTERDAY vs LIFETIME */}
+      {/* LIVE IST SNAPSHOT STRIP: TODAY vs YESTERDAY vs LIFETIME */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3 sm:p-4">
         <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-3">
           <div>
@@ -673,40 +986,63 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* SHOPIFY MAIN ANALYTICS ROW: TOTAL SALES OVER TIME + SALES BY PRODUCT */}
+      {/* PRIMARY SALES CURVE + SALES BY PRODUCT */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left 8 Cols: Sales Curve */}
         <div className="lg:col-span-8 p-4 sm:p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm sm:text-base font-black text-white">
                   {timeframeHeading[timeframe]}
                 </h2>
                 <span className="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] font-bold text-slate-300">
-                  {currency} ({currency === 'USD' ? `$1 = ₹${usdInrRate.toFixed(2)}` : 'Base'})
+                  {chartMode === 'orders' ? 'ORDERS' : currency}
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                {timeframe === 'today'
+                {timeframe === 'today' && chartMode === 'revenue'
                   ? 'Solid emerald: Today hourly • Dashed gray: Yesterday same hour'
-                  : 'Completed paid transactions in Asia/Kolkata timezone'}
+                  : 'Verified paid transactions in Asia/Kolkata timezone'}
               </p>
             </div>
 
-            <div className="flex items-center gap-2 text-xs">
-              <div className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[11px] font-bold">
+                {(
+                  [
+                    { id: 'revenue', label: 'Revenue' },
+                    { id: 'orders', label: 'Orders' },
+                    { id: 'cumulative', label: 'Cumulative' },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setChartMode(m.id)}
+                    className={`px-2.5 py-1 rounded-md transition-all ${
+                      chartMode === m.id
+                        ? 'bg-emerald-500 text-slate-950 font-black'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="px-3 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs">
                 <span className="text-slate-400">Peak: </span>
                 <strong className="text-emerald-400">
                   {peakPoint.revenueInr > 0
                     ? `${peakPoint.fullLabel.split(',')[0]} (${formatMoney(peakPoint.revenueInr)})`
-                    : 'No sales yet'}
+                    : 'No sales'}
                 </strong>
               </div>
             </div>
           </div>
 
-          <div className="h-60 sm:h-72 w-full pt-2">
+          <div className="h-64 sm:h-72 w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -6, bottom: 0 }}>
                 <defs>
@@ -730,10 +1066,12 @@ export default function Dashboard() {
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v) =>
-                    formatCurrency(Number(v || 0), currency, usdInrRate, {
-                      compact: true,
-                      alreadyConverted: true,
-                    })
+                    chartMode === 'orders'
+                      ? String(Math.round(Number(v || 0)))
+                      : formatCurrency(Number(v || 0), currency, usdInrRate, {
+                          compact: true,
+                          alreadyConverted: true,
+                        })
                   }
                 />
                 <Tooltip
@@ -746,20 +1084,23 @@ export default function Dashboard() {
                     boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
                   }}
                   formatter={(value: any, name: any): [string, string] => {
+                    if (chartMode === 'orders') {
+                      return [`${Math.round(Number(value || 0))} orders`, 'Paid Orders'];
+                    }
                     const formatted = formatCurrency(Number(value || 0), currency, usdInrRate, {
                       alreadyConverted: true,
                     });
-                    if (name === 'compareDisplay' || name === 'Yesterday (Same Hour)') {
+                    if (name === 'compareDisplay') {
                       return [formatted, 'Yesterday (Same Hour)'];
                     }
-                    return [formatted, 'Sales'];
+                    return [formatted, chartMode === 'cumulative' ? 'Cumulative Sales' : 'Sales'];
                   }}
                   labelFormatter={(label: any, payload: any) => {
                     const pt = payload?.[0]?.payload;
                     return pt ? `${pt.fullLabel} • ${pt.orders} order(s)` : String(label ?? '');
                   }}
                 />
-                {timeframe === 'today' && (
+                {timeframe === 'today' && chartMode === 'revenue' && (
                   <Area
                     type="monotone"
                     dataKey="compareDisplay"
@@ -773,8 +1114,8 @@ export default function Dashboard() {
                 )}
                 <Area
                   type="monotone"
-                  dataKey="revenueDisplay"
-                  name="revenueDisplay"
+                  dataKey="metricValue"
+                  name="metricValue"
                   stroke="#10b981"
                   strokeWidth={2.75}
                   fillOpacity={1}
@@ -793,38 +1134,70 @@ export default function Dashboard() {
               <span className="text-slate-500">({formatAltMoney(periodStats.curRevenue)})</span>
             </span>
             <span>
-              Paid Orders: <strong className="text-white">{periodStats.curOrders}</strong> • Attempts:{' '}
+              Paid: <strong className="text-white">{periodStats.curOrders}</strong> • Attempts:{' '}
               <strong className="text-slate-300">{periodStats.curAttempts}</strong>
             </span>
           </div>
         </div>
 
-        {/* Right 4 Cols: Sales By Product Bars + Order Funnel */}
+        {/* Right 4 Cols: Fixed Period-Accurate Sales By Product + Fulfillment */}
         <div className="lg:col-span-4 space-y-5">
-          {/* Shopify "Sales by product" leaderboard */}
           <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-white">Total Sales by Product</h3>
-              <Link to="/products" className="text-xs font-bold text-emerald-400 hover:underline">
-                Products →
-              </Link>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-black text-white">Top Bundles Sold</h3>
+              <div className="inline-flex bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[10.5px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setProductScope('period')}
+                  className={`px-2 py-1 rounded-md transition-colors ${
+                    productScope === 'period' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Period
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProductScope('all')}
+                  className={`px-2 py-1 rounded-md transition-colors ${
+                    productScope === 'all' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  All-Time
+                </button>
+              </div>
             </div>
 
-            {topPeriodBundles.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500">
-                No completed bundle sales in this view.
+            {topBundles.length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-500 space-y-2">
+                <p>No completed bundle sales in this period yet.</p>
+                <button
+                  type="button"
+                  onClick={() => setProductScope('all')}
+                  className="text-emerald-400 font-bold hover:underline"
+                >
+                  View All-Time Top Bundles →
+                </button>
               </div>
             ) : (
               <div className="space-y-3">
-                {topPeriodBundles.map((b) => {
-                  const pct = Math.max(6, Math.round((b.revenueInr / topBundleMaxRev) * 100));
+                {topBundles.map((b) => {
+                  const pct =
+                    b.revenueInr > 0
+                      ? Math.max(6, Math.round((b.revenueInr / topBundleMaxRev) * 100))
+                      : 4;
                   return (
                     <div key={b.id} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-slate-200 truncate">{b.name}</span>
-                        <span className="font-black text-white shrink-0 tabular-nums">
-                          {formatMoney(b.revenueInr)}
-                        </span>
+                        {b.isFreeBonusOnly ? (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-black shrink-0">
+                            FREE BONUS
+                          </span>
+                        ) : (
+                          <span className="font-black text-white shrink-0 tabular-nums">
+                            {formatMoney(b.revenueInr)}
+                          </span>
+                        )}
                       </div>
                       <div className="w-full h-2 rounded-full bg-slate-950 overflow-hidden border border-slate-800/80">
                         <div
@@ -833,8 +1206,8 @@ export default function Dashboard() {
                         />
                       </div>
                       <div className="flex items-center justify-between text-[10.5px] text-slate-400">
-                        <span>{b.sales_count} units sold</span>
-                        <span>{formatAltMoney(b.revenueInr)}</span>
+                        <span>{b.sales_count} units included</span>
+                        <span>{b.isFreeBonusOnly ? '₹0 Add-on' : formatAltMoney(b.revenueInr)}</span>
                       </div>
                     </div>
                   );
@@ -843,14 +1216,13 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* Fulfillment & Pending Actions Card */}
           <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-black uppercase tracking-wider text-slate-300">
-                Order Fulfillment Health
+                Lifetime Order Status
               </h4>
               <span className="text-[11px] font-bold text-emerald-400">
-                {periodStats.conversionPct}% Success
+                {orders.length} Total
               </span>
             </div>
 
@@ -881,6 +1253,322 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* TRAFFIC CHANNELS + ROAS PROFIT CALCULATOR */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left 7 Cols: Traffic Channel Attribution */}
+        <div className="lg:col-span-7 p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                <Layers className="w-4 h-4 text-purple-400" />
+                <span>Sales by Traffic Channel</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Classified via <code className="text-purple-300">fbc</code>, UTM source, referrer &amp; reseller slugs
+              </p>
+            </div>
+            <span className="text-xs font-bold text-slate-400">
+              {periodStats.curOrders} paid
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {channelStats.map((ch) => {
+              const barPct =
+                ch.revenueInr > 0
+                  ? Math.max(6, Math.round((ch.revenueInr / maxChannelRevenue) * 100))
+                  : ch.attempts > 0
+                  ? 3
+                  : 0;
+              const conv = ch.attempts > 0 ? Math.round((ch.paidOrders / ch.attempts) * 100) : 0;
+
+              return (
+                <div key={ch.channel} className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-white">{ch.channel}</span>
+                    <div className="flex items-center gap-3 tabular-nums">
+                      <span className="text-[11px] text-slate-400">
+                        {ch.paidOrders}/{ch.attempts} ({conv}% conv)
+                      </span>
+                      <span className="font-black text-emerald-300">
+                        {formatMoney(ch.revenueInr)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-purple-500 to-emerald-400"
+                      style={{ width: `${barPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right 5 Cols: Meta Ads ROAS & Profit Calculator */}
+        <div className="lg:col-span-5 p-5 rounded-2xl bg-slate-900/80 border border-purple-500/25 space-y-4">
+          <div>
+            <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-emerald-400" />
+              <span>ROAS &amp; Net Profit Calculator</span>
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Enter your Meta Ad Spend (₹) for this timeframe to compute live ROI
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-300 block">
+              Ad Spend for "{timeframe.toUpperCase()}" (INR)
+            </label>
+            <div className="relative">
+              <span className="absolute left-3.5 top-2.5 text-sm font-black text-slate-400">₹</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={adSpendInput}
+                onChange={(e) => handleAdSpendChange(e.target.value)}
+                placeholder="e.g. 1300"
+                className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 text-sm font-mono font-bold text-white outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+              <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                Store ROAS
+              </div>
+              <div
+                className={`text-xl font-black mt-0.5 tabular-nums ${
+                  totalRoas >= 2 ? 'text-emerald-400' : totalRoas >= 1 ? 'text-amber-300' : 'text-slate-200'
+                }`}
+              >
+                {adSpendInr > 0 ? `${totalRoas.toFixed(2)}x` : '—'}
+              </div>
+              <div className="text-[10.5px] text-slate-500">
+                Meta-only: {adSpendInr > 0 ? `${metaOnlyRoas.toFixed(2)}x` : '—'}
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+              <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                Cost / Order (CPA)
+              </div>
+              <div className="text-xl font-black text-sky-300 mt-0.5 tabular-nums">
+                {blendedCpa > 0 ? formatMoney(Math.round(blendedCpa)) : '—'}
+              </div>
+              <div className="text-[10.5px] text-slate-500">
+                Across {periodStats.curOrders} paid orders
+              </div>
+            </div>
+
+            <div className="col-span-2 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between">
+              <div>
+                <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                  Net Profit (Sales − Ad Spend)
+                </div>
+                <div
+                  className={`text-xl font-black mt-0.5 tabular-nums ${
+                    netProfitInr >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                  }`}
+                >
+                  {formatMoney(netProfitInr)}
+                </div>
+              </div>
+              <span
+                className={`px-2.5 py-1 rounded-lg text-xs font-black ${
+                  netProfitInr >= 0
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                }`}
+              >
+                {periodStats.curRevenue > 0 ? `${netMarginPct}% margin` : '0%'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* META ADS ATTRIBUTION LEADERBOARD */}
+      <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+              <Megaphone className="w-4 h-4 text-emerald-400" />
+              <span>Meta Ads Performance Breakdown</span>
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Track winning Ad Sets, Creatives, Campaigns, and IG/FB Placements directly from checkout UTMs
+            </p>
+          </div>
+
+          <div className="inline-flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold overflow-x-auto">
+            {(
+              [
+                { id: 'adset', label: 'Ad Sets' },
+                { id: 'ad', label: 'Ad Creatives' },
+                { id: 'campaign', label: 'Campaigns' },
+                { id: 'placement', label: 'Placements' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setAttrDim(tab.id)}
+                className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+                  attrDim === tab.id ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {metaLeaderboard.length === 0 ? (
+          <div className="py-8 text-center text-xs text-slate-400 bg-slate-950/60 rounded-xl border border-slate-800/80">
+            No Meta Ads UTM/click attribution records found in this timeframe yet.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs min-w-[580px]">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] font-black">
+                  <th className="py-2.5 px-3">Name</th>
+                  <th className="py-2.5 px-3">Paid</th>
+                  <th className="py-2.5 px-3">Attempts</th>
+                  <th className="py-2.5 px-3">Conv %</th>
+                  <th className="py-2.5 px-3">Revenue</th>
+                  <th className="py-2.5 px-3">AOV</th>
+                  <th className="py-2.5 px-3">Meta Share</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {metaLeaderboard.map((row) => {
+                  const conv = row.attempts > 0 ? Math.round((row.paidOrders / row.attempts) * 100) : 0;
+                  const aov = row.paidOrders > 0 ? Math.round(row.revenueInr / row.paidOrders) : 0;
+                  const share =
+                    periodStats.metaRevenue > 0
+                      ? Math.round((row.revenueInr / periodStats.metaRevenue) * 100)
+                      : 0;
+                  return (
+                    <tr key={row.name} className="hover:bg-slate-800/30 transition-colors">
+                      <td className="py-2.5 px-3 font-bold text-white max-w-[260px] truncate" title={row.name}>
+                        {row.name}
+                      </td>
+                      <td className="py-2.5 px-3 font-black text-emerald-300 tabular-nums">{row.paidOrders}</td>
+                      <td className="py-2.5 px-3 text-slate-400 tabular-nums">{row.attempts}</td>
+                      <td className="py-2.5 px-3 text-slate-300 tabular-nums">{conv}%</td>
+                      <td className="py-2.5 px-3 font-black text-white tabular-nums">{formatMoney(row.revenueInr)}</td>
+                      <td className="py-2.5 px-3 text-slate-300 tabular-nums">{formatMoney(aov)}</td>
+                      <td className="py-2.5 px-3 w-36">
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-emerald-400 rounded-full"
+                              style={{ width: `${Math.min(100, Math.max(4, share))}%` }}
+                            />
+                          </div>
+                          <span className="text-[10.5px] text-slate-400 tabular-nums w-8 text-right">
+                            {share}%
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* LIVE ABANDONED CHECKOUT RECOVERY QUEUE */}
+      <div className="p-5 rounded-2xl bg-slate-900/80 border border-amber-500/25 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+              <MessageCircle className="w-4 h-4 text-[#25d366]" />
+              <span>Checkout Recovery Queue (1-Click WhatsApp &amp; Cashfree Verify)</span>
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              {recoveryQueue.isFallback48h
+                ? 'Showing pending & failed checkouts from the last 48 hours'
+                : `Showing pending & failed checkouts in ${timeframe.toUpperCase()} (${periodStats.periodPending.length} total)`}
+            </p>
+          </div>
+          <Link to="/orders" className="text-xs font-bold text-amber-300 hover:underline">
+            Open Full Orders →
+          </Link>
+        </div>
+
+        {recoveryQueue.items.length === 0 ? (
+          <div className="py-6 text-center text-xs text-slate-500">
+            Zero pending or failed checkouts to recover right now.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {recoveryQueue.items.map((o) => {
+              const firstName = o.customer.first_name || 'Bhai';
+              const bundleName = o.items?.[0]?.name || 'Vaultzet Digital Bundle';
+              const waMsg = `Hi ${firstName}! You started checkout for "${bundleName}" (₹${o.total}) on VaultZet.shop, lekin payment complete nahi ho paya. Agar koi UPI/card issue aaya ho toh yahan reply kar sakte hain, ya yahan se complete karein: https://www.vaultzet.shop/checkout`;
+              const waHref = buildWhatsAppUrl(o.customer.phone, waMsg);
+
+              return (
+                <div
+                  key={o.id}
+                  className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] font-bold text-amber-300">
+                        {o.order_number}
+                      </span>
+                      <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                        {o.status}
+                      </span>
+                      <span className="text-[10.5px] text-slate-500">{formatTimeAgo(o.date_created)}</span>
+                    </div>
+                    <div className="text-xs font-bold text-white truncate">
+                      {o.customer.first_name} {o.customer.last_name || ''} •{' '}
+                      <span className="text-emerald-400">{formatMoney(o.total)}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-400 truncate">{bundleName}</div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {o.customer.phone && (
+                      <a
+                        href={waHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#25d366] hover:bg-[#20ba5a] text-slate-950 font-black text-[11px] inline-flex items-center gap-1 transition-colors"
+                        title="Send WhatsApp checkout follow-up"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>WA</span>
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleQuickVerifyCashfree(o)}
+                      disabled={verifyingOrderId === String(o.id)}
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] disabled:opacity-50"
+                      title="Verify live status on Cashfree PG"
+                    >
+                      {verifyingOrderId === String(o.id) ? '...' : 'Verify'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* RECENT STORE ORDERS SNAPSHOT */}
       <div className="p-4 sm:p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -899,14 +1587,14 @@ export default function Dashboard() {
         </div>
 
         <div className="overflow-x-auto -mx-1 px-1">
-          <table className="w-full text-left border-collapse text-xs min-w-[640px]">
+          <table className="w-full text-left border-collapse text-xs min-w-[680px]">
             <thead>
               <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] font-black whitespace-nowrap">
                 <th className="py-2.5 px-3">Order</th>
                 <th className="py-2.5 px-3">Customer</th>
                 <th className="py-2.5 px-3">Items</th>
+                <th className="py-2.5 px-3">Channel</th>
                 <th className="py-2.5 px-3">Total ({currency})</th>
-                <th className="py-2.5 px-3">Payment</th>
                 <th className="py-2.5 px-3">Status</th>
                 <th className="py-2.5 px-3">Drive Access</th>
                 <th className="py-2.5 px-3 text-right">Action</th>
@@ -926,7 +1614,7 @@ export default function Dashboard() {
                   </td>
                 </tr>
               ) : (
-                orders.slice(0, 6).map((order: any) => (
+                orders.slice(0, 6).map((order) => (
                   <tr key={order.id} className="hover:bg-slate-800/30 transition-colors">
                     <td className="py-3 px-3 font-mono font-bold text-purple-300 whitespace-nowrap">
                       {order.order_number}
@@ -938,16 +1626,18 @@ export default function Dashboard() {
                       <div className="text-[11px] text-slate-400">{order.customer.email}</div>
                     </td>
                     <td className="py-3 px-3 max-w-[200px] truncate">
-                      {order.items.map((it: any) => it.name).join(', ')}
+                      {order.items.map((it) => it.name).join(', ')}
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-300">
+                        {classifyOrderChannel(order)}
+                      </span>
                     </td>
                     <td className="py-3 px-3 font-black text-white whitespace-nowrap tabular-nums">
                       <div>{formatMoney(order.total)}</div>
                       <div className="text-[10px] font-medium text-slate-400">
                         {formatAltMoney(order.total)}
                       </div>
-                    </td>
-                    <td className="py-3 px-3 text-slate-400 font-medium whitespace-nowrap">
-                      {order.payment_method}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <span
@@ -956,7 +1646,9 @@ export default function Dashboard() {
                             ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                             : order.status === 'processing'
                             ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                            : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                            : order.status === 'pending'
+                            ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                            : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                         }`}
                       >
                         {order.status}

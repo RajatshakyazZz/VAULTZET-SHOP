@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Search, ChevronLeft, ChevronRight, Filter } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Search, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import EmptyState from './EmptyState';
 
 export interface Column<T> {
@@ -13,6 +13,7 @@ interface DataTableProps<T> {
   columns: Column<T>[];
   data: T[];
   searchKey?: keyof T;
+  searchFn?: (row: T, normalizedQuery: string) => boolean;
   searchPlaceholder?: string;
   isLoading?: boolean;
   emptyTitle?: string;
@@ -26,6 +27,7 @@ export default function DataTable<T extends Record<string, any>>({
   columns,
   data,
   searchKey,
+  searchFn,
   searchPlaceholder = 'Search records...',
   isLoading = false,
   emptyTitle = 'No Records Found',
@@ -37,19 +39,21 @@ export default function DataTable<T extends Record<string, any>>({
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Filter
   const filteredData = useMemo(() => {
-    if (!searchTerm) return data;
+    if (!searchTerm.trim()) return data;
     const term = searchTerm.toLowerCase().trim();
     return data.filter((item) => {
-      // 1. Direct searchKey accessor if present
+      if (searchFn) {
+        return searchFn(item, term);
+      }
+
       if (searchKey) {
         const val = item[searchKey];
         if (val !== undefined && val !== null && String(val).toLowerCase().includes(term)) {
           return true;
         }
       }
-      // 2. Comprehensive multi-field fallback search (name, title, slug, id, categories, tags)
+
       const name = String(item.name || item.title || '').toLowerCase();
       const slug = String(item.slug || '').toLowerCase();
       const id = String(item.id || '').toLowerCase();
@@ -60,7 +64,6 @@ export default function DataTable<T extends Record<string, any>>({
         ? item.tags.join(' ').toLowerCase()
         : String(item.tags || '').toLowerCase();
 
-      // Normalize without dashes and spaces for terms like "gta6", "gta-6", "gta 6"
       const normalizedTerm = term.replace(/[\s-_]+/g, '');
       const normalizedName = name.replace(/[\s-_]+/g, '');
       const normalizedSlug = slug.replace(/[\s-_]+/g, '');
@@ -74,33 +77,61 @@ export default function DataTable<T extends Record<string, any>>({
         (normalizedTerm && (normalizedName.includes(normalizedTerm) || normalizedSlug.includes(normalizedTerm)))
       );
     });
-  }, [data, searchTerm, searchKey]);
+  }, [data, searchTerm, searchKey, searchFn]);
 
-  // Pagination
   const totalPages = Math.ceil(filteredData.length / pageSize) || 1;
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(1);
+    }
+  }, [currentPage, totalPages]);
+
   const paginatedData = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return filteredData.slice(start, start + pageSize);
   }, [filteredData, currentPage, pageSize]);
 
+  const showSearch = Boolean(searchKey || searchFn);
+
   return (
     <div className="space-y-4">
-      
       {/* Table Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        {searchKey && (
-          <div className="relative max-w-sm w-full">
-            <input
-              type="text"
-              placeholder={searchPlaceholder}
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all font-medium"
-            />
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5 pointer-events-none" />
+        {showSearch && (
+          <div className="flex items-center gap-2.5 flex-1 max-w-md w-full">
+            <div className="relative flex-1">
+              <input
+                type="text"
+                placeholder={searchPlaceholder}
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all font-medium"
+              />
+              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5 pointer-events-none" />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setCurrentPage(1);
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-2.5 text-slate-500 hover:text-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {searchTerm.trim() && (
+              <span className="px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-500/30 text-[11px] font-bold text-purple-300 whitespace-nowrap">
+                {filteredData.length} match{filteredData.length === 1 ? '' : 'es'}
+              </span>
+            )}
           </div>
         )}
 
@@ -191,7 +222,6 @@ export default function DataTable<T extends Record<string, any>>({
           </div>
         )}
       </div>
-
     </div>
   );
 }

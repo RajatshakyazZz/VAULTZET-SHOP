@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import broadcastLeads from '@/data/broadcastLeads.json';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import AdminAccessGate, { getStorefrontAdminHeaders } from '@/components/admin/AdminAccessGate';
 
 interface Lead {
   id: number;
@@ -13,15 +13,36 @@ interface Lead {
 
 const DEFAULT_MESSAGE = `hello {{name}} bhai GTA6 ka video bundle aagay hai sabse pehle buy karlo gta6 ki har video pe achhe view aa rha hai saare video non watermark or non copy right hai https://www.vaultzet.shop/product/2000-gta-6-viral-reels-bundle`;
 
-export default function BroadcastPage() {
-  const [leads] = useState<Lead[]>(broadcastLeads);
+function BroadcastContent() {
+  const [leads, setLeads] = useState<Lead[]>([]);
   const [messageTemplate, setMessageTemplate] = useState<string>(DEFAULT_MESSAGE);
   const [sentPhones, setSentPhones] = useState<string[]>([]);
-  const [isLoaded, setIsLoaded] = useState<boolean>(false);
+  const [isLoadingLeads, setIsLoadingLeads] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterTab, setFilterTab] = useState<'all' | 'pending' | 'sent'>('all');
 
-  // Load sent phones and custom template from localStorage
+  const fetchLeads = useCallback(async () => {
+    setIsLoadingLeads(true);
+    setLoadError('');
+    try {
+      const res = await fetch('/api/admin/broadcast-leads', {
+        headers: getStorefrontAdminHeaders(),
+        cache: 'no-store',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        setLoadError(data?.error || 'Could not load broadcast leads.');
+        return;
+      }
+      setLeads(Array.isArray(data.leads) ? data.leads : []);
+    } catch {
+      setLoadError('Network error while fetching verified buyer leads.');
+    } finally {
+      setIsLoadingLeads(false);
+    }
+  }, []);
+
   useEffect(() => {
     try {
       const savedSent = localStorage.getItem('vz_broad_sent_phones');
@@ -35,8 +56,8 @@ export default function BroadcastPage() {
     } catch (e) {
       console.warn('Error loading localStorage:', e);
     }
-    setIsLoaded(true);
-  }, []);
+    fetchLeads();
+  }, [fetchLeads]);
 
   const saveSentList = (newList: string[]) => {
     setSentPhones(newList);
@@ -62,7 +83,6 @@ export default function BroadcastPage() {
   };
 
   const handleSendWhatsApp = (lead: Lead) => {
-    // Replace {{name}} with customer's first name, or fallback
     let customText = messageTemplate;
     if (customText.includes('{{name}}')) {
       customText = customText.replace(/{{name}}/g, lead.firstName || 'bhai');
@@ -71,12 +91,10 @@ export default function BroadcastPage() {
     const encoded = encodeURIComponent(customText);
     const waUrl = `https://wa.me/${lead.phone}?text=${encoded}`;
 
-    // Mark as sent in state
     if (!sentPhones.includes(lead.phone)) {
       saveSentList([...sentPhones, lead.phone]);
     }
 
-    // Open WhatsApp app on mobile or WhatsApp Web
     window.open(waUrl, '_blank');
   };
 
@@ -89,11 +107,10 @@ export default function BroadcastPage() {
   const handleCopyNumbers = () => {
     const numbers = leads.map((l) => `+${l.phone}`).join('\n');
     navigator.clipboard.writeText(numbers).then(() => {
-      alert('Saare 63 phone numbers copy ho gaye!');
+      alert(`Saare ${leads.length} phone numbers copy ho gaye!`);
     });
   };
 
-  // Filtered leads
   const filteredLeads = useMemo(() => {
     return leads.filter((lead) => {
       const isSent = sentPhones.includes(lead.phone);
@@ -112,7 +129,7 @@ export default function BroadcastPage() {
 
   const sentCount = sentPhones.length;
   const remainingCount = Math.max(0, leads.length - sentCount);
-  const progressPercent = Math.round((sentCount / leads.length) * 100) || 0;
+  const progressPercent = leads.length > 0 ? Math.round((sentCount / leads.length) * 100) : 0;
 
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-100 pb-24">
@@ -129,7 +146,7 @@ export default function BroadcastPage() {
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Target: <strong className="text-slate-200">63 Verified Past Buyers</strong>
+              Target: <strong className="text-slate-200">{leads.length} Verified Past Buyers</strong>
             </p>
           </div>
           <div className="text-right">
@@ -142,7 +159,6 @@ export default function BroadcastPage() {
           </div>
         </div>
 
-        {/* Progress bar */}
         <div className="max-w-xl mx-auto mt-2.5 w-full bg-slate-800/80 h-1.5 rounded-full overflow-hidden">
           <div
             className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full transition-all duration-300"
@@ -152,7 +168,15 @@ export default function BroadcastPage() {
       </div>
 
       <div className="max-w-xl mx-auto px-4 pt-4 space-y-4">
-        {/* Quick Stats Grid */}
+        {loadError && (
+          <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-300 flex items-center justify-between">
+            <span>{loadError}</span>
+            <button onClick={fetchLeads} className="underline font-bold text-rose-200">
+              Retry
+            </button>
+          </div>
+        )}
+
         <div className="grid grid-cols-3 gap-2.5 text-center">
           <div className="bg-[#111a2e] border border-slate-800 rounded-xl p-3">
             <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total</div>
@@ -168,7 +192,6 @@ export default function BroadcastPage() {
           </div>
         </div>
 
-        {/* Message Editor Card */}
         <div className="bg-[#111a2e] border border-slate-800 rounded-2xl p-4 shadow-lg">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-sky-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -193,7 +216,6 @@ export default function BroadcastPage() {
           </p>
         </div>
 
-        {/* Filter Tabs & Search Bar */}
         <div className="space-y-2.5">
           <div className="flex items-center gap-1.5 bg-[#111a2e] p-1 rounded-xl border border-slate-800">
             <button
@@ -237,72 +259,77 @@ export default function BroadcastPage() {
           />
         </div>
 
-        {/* Customer Cards List */}
         <div className="space-y-2.5">
-          {filteredLeads.map((lead) => {
-            const isSent = sentPhones.includes(lead.phone);
-            return (
-              <div
-                key={lead.id}
-                className={`bg-[#111a2e] border rounded-2xl p-3.5 transition-all shadow-md flex items-center justify-between gap-3 ${
-                  isSent
-                    ? 'border-emerald-900/30 opacity-70 bg-[#0c1424]'
-                    : 'border-slate-800 hover:border-slate-700'
-                }`}
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-extrabold text-slate-500">#{lead.id}</span>
-                    <h3 className="text-sm font-bold text-white truncate">{lead.name}</h3>
-                    {isSent && (
-                      <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 rounded border border-emerald-500/30">
-                        ✓ Sent
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-xs text-slate-400 font-mono mt-0.5">
-                    +{lead.phone}
-                  </div>
-                  <div className="text-[11px] text-slate-400 truncate mt-1">
-                    📦 <span className="text-slate-300">{lead.pastPurchase}</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-end gap-1.5 shrink-0">
-                  {/* Big Green Send Button */}
-                  <button
-                    onClick={() => handleSendWhatsApp(lead)}
-                    className="bg-[#25d366] hover:bg-[#20ba5a] active:scale-95 text-black font-extrabold text-xs px-3.5 py-2.5 rounded-xl shadow-lg flex items-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <span>🚀 Send</span>
-                  </button>
-
-                  {/* Toggle sent checkbox */}
-                  <button
-                    onClick={(e) => handleToggleSent(lead.phone, e)}
-                    className="text-[10px] font-semibold text-slate-400 hover:text-slate-200 underline"
-                  >
-                    {isSent ? 'Mark Pending' : 'Mark Sent'}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-
-          {filteredLeads.length === 0 && (
-            <div className="text-center py-12 text-slate-500 text-sm bg-[#111a2e] rounded-2xl border border-slate-800">
-              Koi lead nahi mili iss filter me.
+          {isLoadingLeads ? (
+            <div className="text-center py-12 text-slate-400 text-xs bg-[#111a2e] rounded-2xl border border-slate-800">
+              Loading verified broadcast leads securely...
             </div>
+          ) : (
+            <>
+              {filteredLeads.map((lead) => {
+                const isSent = sentPhones.includes(lead.phone);
+                return (
+                  <div
+                    key={lead.id}
+                    className={`bg-[#111a2e] border rounded-2xl p-3.5 transition-all shadow-md flex items-center justify-between gap-3 ${
+                      isSent
+                        ? 'border-emerald-900/30 opacity-70 bg-[#0c1424]'
+                        : 'border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-extrabold text-slate-500">#{lead.id}</span>
+                        <h3 className="text-sm font-bold text-white truncate">{lead.name}</h3>
+                        {isSent && (
+                          <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 rounded border border-emerald-500/30">
+                            ✓ Sent
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-400 font-mono mt-0.5">
+                        +{lead.phone}
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate mt-1">
+                        📦 <span className="text-slate-300">{lead.pastPurchase}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <button
+                        onClick={() => handleSendWhatsApp(lead)}
+                        className="bg-[#25d366] hover:bg-[#20ba5a] active:scale-95 text-black font-extrabold text-xs px-3.5 py-2.5 rounded-xl shadow-lg flex items-center gap-1.5 transition-all cursor-pointer"
+                      >
+                        <span>🚀 Send</span>
+                      </button>
+
+                      <button
+                        onClick={(e) => handleToggleSent(lead.phone, e)}
+                        className="text-[10px] font-semibold text-slate-400 hover:text-slate-200 underline"
+                      >
+                        {isSent ? 'Mark Pending' : 'Mark Sent'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {filteredLeads.length === 0 && (
+                <div className="text-center py-12 text-slate-500 text-sm bg-[#111a2e] rounded-2xl border border-slate-800">
+                  Koi lead nahi mili iss filter me.
+                </div>
+              )}
+            </>
           )}
         </div>
 
-        {/* Footer Helper Actions */}
         <div className="pt-4 flex items-center justify-between text-xs text-slate-400 pb-10">
           <button
             onClick={handleCopyNumbers}
-            className="hover:text-white underline font-semibold"
+            disabled={leads.length === 0}
+            className="hover:text-white underline font-semibold disabled:opacity-40"
           >
-            📋 Copy All 63 Numbers
+            📋 Copy All {leads.length} Numbers
           </button>
           <button
             onClick={handleResetProgress}
@@ -313,5 +340,13 @@ export default function BroadcastPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function BroadcastPage() {
+  return (
+    <AdminAccessGate>
+      <BroadcastContent />
+    </AdminAccessGate>
   );
 }

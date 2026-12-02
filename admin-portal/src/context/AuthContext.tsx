@@ -83,18 +83,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginWithPassword = async (pass: string): Promise<boolean> => {
     setIsLoading(true);
-    const configuredPassword = import.meta.env.VITE_ADMIN_PASSWORD;
+    const trimmed = pass.trim();
+    const profile: AdminProfile = {
+      name: 'Vaultzet Administrator',
+      email: 'admin@vaultzet.shop',
+      role: 'SuperAdmin',
+      source: 'portal-key',
+    };
 
-    if (configuredPassword && pass === configuredPassword) {
-      const profile: AdminProfile = {
-        name: 'Vaultzet Administrator',
-        email: 'admin@vaultzet.shop',
-        role: 'SuperAdmin',
-        source: 'portal-key',
-      };
-      setApiKey('vaultzet_admin_token');
+    try {
+      // 1. Verify against Storefront server session endpoint first (returns signed 12h HMAC token)
+      const sessionRes = await fetch(`${portalApi.getStoreApiBase()}/api/admin/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-vaultzet-portal': '1' },
+        body: JSON.stringify({ key: trimmed }),
+      });
+
+      if (sessionRes.ok) {
+        const data = await sessionRes.json().catch(() => ({}));
+        const token = String(data?.sessionToken || trimmed);
+        portalApi.setApiKey(token);
+        setApiKey(token);
+        setAdmin(profile);
+        localStorage.setItem('rb_portal_api_key', token);
+        localStorage.setItem('vaultzet_admin_key_cache', token);
+        localStorage.setItem('rb_portal_admin_profile', JSON.stringify(profile));
+
+        await logAdminAction({
+          adminEmail: profile.email,
+          action: 'PASSWORD_LOGIN',
+          module: 'Auth',
+          details: 'Admin authenticated with signed storefront session',
+        });
+
+        setIsLoading(false);
+        return true;
+      }
+    } catch {
+      // Fallback to build-time VITE_ADMIN_PASSWORD if storefront API is temporarily unreachable
+    }
+
+    const configuredPassword = import.meta.env.VITE_ADMIN_PASSWORD;
+    if (configuredPassword && trimmed === String(configuredPassword).trim()) {
+      portalApi.setApiKey('vaultzet_local_session');
+      setApiKey('vaultzet_local_session');
       setAdmin(profile);
-      localStorage.setItem('rb_portal_api_key', 'vaultzet_admin_token');
+      localStorage.setItem('rb_portal_api_key', 'vaultzet_local_session');
+      localStorage.setItem('vaultzet_admin_key_cache', trimmed);
       localStorage.setItem('rb_portal_admin_profile', JSON.stringify(profile));
 
       await logAdminAction({
@@ -117,22 +152,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await portalApi.verifyKey(key);
       if (res.valid) {
+        const finalToken = portalApi.getApiKey() || key;
         const profile: AdminProfile = {
           name: res.user || 'Vaultzet Administrator',
           email: 'admin@vaultzet.shop',
           role: (res.role as AdminRole) || 'SuperAdmin',
           source: 'portal-key',
         };
-        setApiKey(key);
+        setApiKey(finalToken);
         setAdmin(profile);
-        localStorage.setItem('rb_portal_api_key', key);
+        localStorage.setItem('rb_portal_api_key', finalToken);
+        localStorage.setItem('vaultzet_admin_key_cache', finalToken);
         localStorage.setItem('rb_portal_admin_profile', JSON.stringify(profile));
 
         await logAdminAction({
           adminEmail: profile.email,
           action: 'PORTAL_KEY_LOGIN',
           module: 'Auth',
-          details: `Admin authenticated via portal connector key (${key.slice(0, 8)}...)`,
+          details: `Admin authenticated via storefront session (${finalToken.slice(0, 8)}...)`,
         });
 
         return true;
@@ -148,15 +185,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loginWithFirebase = async (email: string, pass: string): Promise<boolean> => {
     setIsLoading(true);
     try {
-      if (auth) {
-        try {
-          await signInWithEmailAndPassword(auth, email, pass);
-        } catch {
-          // Fallback to local sandbox auth if Firebase config is demo
-        }
+      if (!auth) {
+        return false;
       }
-      // Demo credentials accepted
-      const generatedKey = `rb_key_${Date.now()}`;
+      const cred = await signInWithEmailAndPassword(auth, email, pass);
+      const idToken = await cred.user.getIdToken();
       const role: AdminRole = email.includes('manager')
         ? 'StoreManager'
         : email.includes('support')
@@ -170,10 +203,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         source: 'firebase',
       };
 
-      portalApi.setApiKey(generatedKey);
-      setApiKey(generatedKey);
+      portalApi.setApiKey(idToken);
+      setApiKey(idToken);
       setAdmin(profile);
-      localStorage.setItem('rb_portal_api_key', generatedKey);
+      localStorage.setItem('rb_portal_api_key', idToken);
       localStorage.setItem('rb_portal_admin_profile', JSON.stringify(profile));
 
       await logAdminAction({
@@ -196,6 +229,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setApiKey(null);
     setAdmin(null);
     localStorage.removeItem('rb_portal_api_key');
+    localStorage.removeItem('vaultzet_admin_key_cache');
     localStorage.removeItem('rb_portal_admin_profile');
     if (auth) {
       signOut(auth).catch(() => {});

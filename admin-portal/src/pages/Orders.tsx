@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ShoppingCart,
@@ -7,14 +7,17 @@ import {
   Eye,
   CheckCircle2,
   Clock,
-  AlertTriangle,
   X,
-  HardDrive,
   User,
-  CreditCard,
   Mail,
   Phone,
   Trash2,
+  Download,
+  MessageCircle,
+  Megaphone,
+  AlertTriangle,
+  Sparkles,
+  Tag,
 } from 'lucide-react';
 import { portalApi } from '../api/client';
 import { Order } from '../api/types';
@@ -22,10 +25,19 @@ import { formatDate } from '../lib/utils';
 import { useCurrency } from '../context/CurrencyContext';
 import { useToast } from '../context/ToastContext';
 import DataTable, { Column } from '../components/common/DataTable';
+import {
+  buildWhatsAppUrl,
+  classifyOrderChannel,
+  exportOrdersToCsv,
+  getOrderBumps,
+  OrderChannel,
+} from '../lib/analytics';
+
+type ChannelFilter = 'all' | OrderChannel;
 
 export default function Orders() {
   const queryClient = useQueryClient();
-  const { success, error, info } = useToast();
+  const { success, error } = useToast();
   const { formatMoney } = useCurrency();
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -54,6 +66,7 @@ export default function Orders() {
   });
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed' | 'failed'>('all');
+  const [channelFilter, setChannelFilter] = useState<ChannelFilter>('all');
   const [overrideEmail, setOverrideEmail] = useState('');
   const [markCompletedOnResend, setMarkCompletedOnResend] = useState(true);
 
@@ -67,14 +80,52 @@ export default function Orders() {
   ).length;
   const completedCount = orders.filter((o) => o.status === 'completed').length;
   const failedCount = orders.filter((o) => o.status === 'failed').length;
-  const filteredOrders =
-    statusFilter === 'all'
-      ? orders
-      : statusFilter === 'pending'
-      ? orders.filter(
-          (o) => o.status === 'pending' || o.status === 'processing' || o.status === 'on-hold'
-        )
-      : orders.filter((o) => o.status === statusFilter);
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((o) => {
+      if (statusFilter === 'pending') {
+        if (!['pending', 'processing', 'on-hold'].includes(o.status)) return false;
+      } else if (statusFilter !== 'all' && o.status !== statusFilter) {
+        return false;
+      }
+
+      if (channelFilter !== 'all' && classifyOrderChannel(o) !== channelFilter) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [orders, statusFilter, channelFilter]);
+
+  const multiFieldOrderSearch = React.useCallback((o: Order, term: string) => {
+    const attr = o.meta_attribution;
+    const bumps = getOrderBumps(o);
+    const haystack = [
+      o.order_number,
+      o.id,
+      o.customer.first_name,
+      o.customer.last_name,
+      o.customer.email,
+      o.customer.phone,
+      o.transaction_id,
+      o.coupon_code,
+      o.reseller_name,
+      o.reseller_slug,
+      o.payment_method,
+      classifyOrderChannel(o),
+      attr?.utmCampaign,
+      attr?.utmTerm,
+      attr?.utmContent,
+      attr?.utmMedium,
+      ...(o.items || []).map((i) => i.name),
+      ...bumps.map((b) => b.title),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    return haystack.includes(term);
+  }, []);
 
   const resendMutation = useMutation({
     mutationFn: (
@@ -127,13 +178,20 @@ export default function Orders() {
     onSuccess: (res, orderId) => {
       if (res.paid) {
         queryClient.setQueryData(['orders'], (old: Order[] = []) =>
-          old.map((o) => (String(o.id) === String(orderId) ? { ...o, status: 'completed' } : o))
+          old.map((o) =>
+            String(o.id) === String(orderId) || String(o.order_number) === String(orderId)
+              ? { ...o, status: 'completed' }
+              : o
+          )
         );
         setSelectedOrder((prev) =>
-          prev && String(prev.id) === String(orderId) ? { ...prev, status: 'completed' } : prev
+          prev && (String(prev.id) === String(orderId) || String(prev.order_number) === String(orderId))
+            ? { ...prev, status: 'completed' }
+            : prev
         );
         queryClient.invalidateQueries({ queryKey: ['orders'] });
         queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+        queryClient.invalidateQueries({ queryKey: ['recent-orders'] });
         success(
           'Cashfree Paid Verified',
           `Order #${res.orderNumber} is PAID (₹${res.orderAmount}) and synced to Completed.`
@@ -194,8 +252,13 @@ export default function Orders() {
   };
 
   const handleClearAllOrders = () => {
-    if (confirm('Permanently delete ALL orders and reset all dashboard revenue & customer metrics to zero?')) {
+    const typed = window.prompt(
+      'DANGER: This will permanently delete ALL orders and reset dashboard revenue to ₹0.\n\nType CLEAR in uppercase to confirm:'
+    );
+    if (typed === 'CLEAR') {
       deleteAllMutation.mutate();
+    } else if (typed !== null) {
+      error('Confirmation Mismatch', 'Clear cancelled because "CLEAR" was not typed.');
     }
   };
 
@@ -209,9 +272,9 @@ export default function Orders() {
         modified_after: new Date(Date.now() - 86400000).toISOString(),
       });
       queryClient.setQueryData(['orders'], res.orders);
-      success('Orders Synced', `Fetched ${res.count} updated order records from connector.`);
+      success('Orders Synced', `Fetched ${res.count} updated order records.`);
     } catch {
-      error('Sync Failed', 'Could not sync with connector API.');
+      error('Sync Failed', 'Could not sync with Firestore.');
     } finally {
       setIsSyncing(false);
     }
@@ -221,24 +284,71 @@ export default function Orders() {
     {
       header: 'Order #',
       accessorKey: 'order_number',
-      cell: (o) => <span className="font-mono font-bold text-purple-300">{o.order_number}</span>,
-    },
-    {
-      header: 'Date',
-      cell: (o) => <span className="text-slate-400 text-xs">{formatDate(o.date_created)}</span>,
-    },
-    {
-      header: 'Customer',
       cell: (o) => (
-        <div>
-          <div className="font-bold text-white text-xs">{o.customer.first_name} {o.customer.last_name || ''}</div>
-          <div className="text-[11px] text-slate-400">{o.customer.email}</div>
+        <div className="space-y-0.5">
+          <span className="font-mono font-bold text-purple-300 block">{o.order_number}</span>
+          {o.security_tamper_flag && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[9px] font-black">
+              <AlertTriangle className="w-2.5 h-2.5" /> TAMPER
+            </span>
+          )}
         </div>
       ),
     },
     {
+      header: 'Date',
+      cell: (o) => <span className="text-slate-400 text-xs whitespace-nowrap">{formatDate(o.date_created)}</span>,
+    },
+    {
+      header: 'Customer',
+      cell: (o) => (
+        <div className="min-w-[150px]">
+          <div className="font-bold text-white text-xs">
+            {o.customer.first_name} {o.customer.last_name || ''}
+          </div>
+          <div className="text-[11px] text-slate-400 truncate max-w-[190px]">{o.customer.email}</div>
+          {o.customer.phone && (
+            <div className="text-[10.5px] font-mono text-slate-500">{o.customer.phone}</div>
+          )}
+        </div>
+      ),
+    },
+    {
+      header: 'Channel',
+      cell: (o) => {
+        const ch = classifyOrderChannel(o);
+        return (
+          <div className="space-y-0.5">
+            <span
+              className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                ch === 'Meta Ads'
+                  ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
+                  : ch === 'Reseller'
+                  ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                  : 'bg-slate-800 text-slate-300'
+              }`}
+            >
+              {ch}
+            </span>
+            {o.meta_attribution?.utmTerm && (
+              <div className="text-[10px] text-slate-500 truncate max-w-[110px]">
+                {o.meta_attribution.utmTerm}
+              </div>
+            )}
+          </div>
+        );
+      },
+    },
+    {
       header: 'Total',
-      cell: (o) => <span className="font-black text-white text-xs">{formatMoney(o.total)}</span>,
+      cell: (o) => (
+        <div>
+          <span className="font-black text-white text-xs tabular-nums">{formatMoney(o.total)}</span>
+          {o.coupon_code && (
+            <div className="text-[10px] text-emerald-400 font-mono">{o.coupon_code}</div>
+          )}
+        </div>
+      ),
     },
     {
       header: 'Status',
@@ -306,13 +416,13 @@ export default function Orders() {
           >
             <Send className="w-3.5 h-3.5" />
             {(o.status === 'pending' || o.status === 'processing' || o.status === 'on-hold') && (
-              <span>Resend Mail</span>
+              <span>Resend</span>
             )}
           </button>
           <button
             onClick={() => handleDeleteOrder(o)}
             className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 border border-rose-500/20 hover:border-rose-500/40 transition-colors"
-            title="Delete Test Transaction"
+            title="Delete Order"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -323,29 +433,48 @@ export default function Orders() {
 
   return (
     <div className="space-y-6">
-      
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
         <div>
           <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight">
-            Orders & Digital Delivery
+            Orders &amp; Digital Delivery
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 font-medium mt-0.5">
-            Monitor real-time transactions, trigger cloud delivery, and modify order statuses.
+            Search across buyers, Meta campaigns, trigger Drive emails, and verify live Cashfree status.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => {
+              if (filteredOrders.length === 0) {
+                error('No Matching Orders', 'Adjust filters before exporting CSV.');
+                return;
+              }
+              exportOrdersToCsv(
+                filteredOrders,
+                `vaultzet-orders-${statusFilter}-${new Date().toISOString().slice(0, 10)}.csv`
+              );
+              success('CSV Exported', `Downloaded ${filteredOrders.length} filtered orders.`);
+            }}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-bold transition-all inline-flex items-center gap-2"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Export CSV</span>
+          </button>
+
           {orders.length > 0 && (
             <button
               onClick={handleClearAllOrders}
               disabled={deleteAllMutation.isPending}
-              className="flex-1 sm:flex-initial justify-center px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 disabled:opacity-50 text-rose-300 text-xs font-bold transition-all flex items-center gap-2"
+              className="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 disabled:opacity-50 text-rose-300 text-xs font-bold transition-all flex items-center gap-2"
             >
               <Trash2 className="w-3.5 h-3.5 shrink-0" />
-              <span>{deleteAllMutation.isPending ? 'Clearing...' : 'Clear All Orders'}</span>
+              <span>{deleteAllMutation.isPending ? 'Clearing...' : 'Clear All'}</span>
             </button>
           )}
+
           <button
             onClick={handleTriggerSync}
             disabled={isSyncing}
@@ -357,38 +486,68 @@ export default function Orders() {
         </div>
       </div>
 
-      {/* Status Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2">
-        {(
-          [
-            { id: 'all', label: `All Orders (${orders.length})` },
-            { id: 'pending', label: `Pending • Resend Mail (${pendingCount})` },
-            { id: 'completed', label: `Completed (${completedCount})` },
-            { id: 'failed', label: `Failed (${failedCount})` },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setStatusFilter(tab.id)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all ${
-              statusFilter === tab.id
-                ? tab.id === 'pending'
-                  ? 'bg-amber-500/20 border-amber-400/60 text-amber-200 shadow-sm'
-                  : 'bg-purple-600 border-purple-500 text-white shadow-sm'
-                : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      {/* Status + Channel Filter Rows */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: 'all', label: `All Orders (${orders.length})` },
+              { id: 'pending', label: `Pending • Resend Mail (${pendingCount})` },
+              { id: 'completed', label: `Completed (${completedCount})` },
+              { id: 'failed', label: `Failed (${failedCount})` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setStatusFilter(tab.id)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all ${
+                statusFilter === tab.id
+                  ? tab.id === 'pending'
+                    ? 'bg-amber-500/20 border-amber-400/60 text-amber-200 shadow-sm'
+                    : 'bg-purple-600 border-purple-500 text-white shadow-sm'
+                  : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-bold text-slate-500 mr-1">Channel:</span>
+          {(
+            [
+              'all',
+              'Meta Ads',
+              'Direct / Bio',
+              'Google Organic',
+              'ChatGPT / AI',
+              'Reseller',
+            ] as const
+          ).map((ch) => (
+            <button
+              key={ch}
+              type="button"
+              onClick={() => setChannelFilter(ch)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                channelFilter === ch
+                  ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                  : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {ch === 'all' ? 'All Channels' : ch}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Orders DataTable */}
+      {/* Multi-field Orders DataTable */}
       <DataTable
         columns={columns}
         data={filteredOrders}
         searchKey="order_number"
-        searchPlaceholder="Search order number..."
+        searchFn={multiFieldOrderSearch}
+        searchPlaceholder="Search order #, buyer name, email, phone, product, coupon, Meta ad..."
         isLoading={isLoading}
         onRowClick={(order) => setSelectedOrder(order)}
       />
@@ -397,13 +556,12 @@ export default function Orders() {
       {selectedOrder && (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/75 backdrop-blur-sm animate-in fade-in">
           <div className="w-full max-w-lg bg-slate-900 border-l border-slate-800 h-full p-4 sm:p-8 pb-24 sm:pb-8 flex flex-col justify-between overflow-y-auto space-y-6 shadow-2xl">
-            
-            <div className="space-y-6">
+            <div className="space-y-5">
               {/* Drawer Top */}
               <div className="flex items-center justify-between pb-4 border-b border-slate-800">
                 <div>
                   <span className="text-[10px] font-black uppercase tracking-wider text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">
-                    Order Details
+                    Order Details • {classifyOrderChannel(selectedOrder)}
                   </span>
                   <h3 className="text-xl font-black text-white font-mono mt-1">
                     {selectedOrder.order_number}
@@ -416,6 +574,13 @@ export default function Orders() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
+
+              {selectedOrder.security_tamper_flag && (
+                <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>Security notice: Client/server price mismatch was flagged &amp; normalized on checkout.</span>
+                </div>
+              )}
 
               {/* Status Updater */}
               <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
@@ -439,22 +604,40 @@ export default function Orders() {
                 </div>
               </div>
 
-              {/* Customer Box */}
+              {/* Customer Box with 1-Click WhatsApp */}
               <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5">
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Customer Information</span>
-                </h4>
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 text-purple-400" />
+                    <span>Customer Information</span>
+                  </h4>
+                  {selectedOrder.customer.phone && (
+                    <a
+                      href={buildWhatsAppUrl(
+                        selectedOrder.customer.phone,
+                        selectedOrder.status === 'completed'
+                          ? `Hi ${selectedOrder.customer.first_name || 'Bhai'}! Thank you for ordering "${selectedOrder.items?.[0]?.name || 'Vaultzet Bundle'}" (#${selectedOrder.order_number}) from VaultZet.shop. Check your email (${selectedOrder.customer.email}) for your Google Drive download link — reply here anytime if you need help!`
+                          : `Hi ${selectedOrder.customer.first_name || 'Bhai'}! You started order #${selectedOrder.order_number} (₹${selectedOrder.total}) on VaultZet.shop. Did your UPI payment go through or need any help completing checkout?`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2.5 py-1 rounded-lg bg-[#25d366] hover:bg-[#20ba5a] text-slate-950 font-black text-[11px] inline-flex items-center gap-1"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp Buyer</span>
+                    </a>
+                  )}
+                </div>
                 <div className="space-y-1 text-xs">
                   <div className="font-bold text-white text-sm">
                     {selectedOrder.customer.first_name} {selectedOrder.customer.last_name || ''}
                   </div>
                   <div className="text-slate-300 flex items-center gap-1.5">
                     <Mail className="w-3 h-3 text-slate-500" />
-                    <span>{selectedOrder.customer.email}</span>
+                    <span>{selectedOrder.customer.email || '—'}</span>
                   </div>
                   {selectedOrder.customer.phone && (
-                    <div className="text-slate-300 flex items-center gap-1.5">
+                    <div className="text-slate-300 flex items-center gap-1.5 font-mono">
                       <Phone className="w-3 h-3 text-slate-500" />
                       <span>{selectedOrder.customer.phone}</span>
                     </div>
@@ -462,10 +645,10 @@ export default function Orders() {
                 </div>
               </div>
 
-              {/* Order Items */}
+              {/* Order Items & Bumps */}
               <div className="space-y-2">
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
-                  Ordered Bundle Items:
+                  Ordered Items &amp; Add-ons:
                 </h4>
                 <div className="space-y-2">
                   {selectedOrder.items.map((item, i) => (
@@ -480,11 +663,93 @@ export default function Orders() {
                         </span>
                       </div>
                       <div className="font-black text-emerald-400 shrink-0">
-                        {formatMoney(item.total)}
+                        {item.total === 0 ? 'FREE BONUS' : formatMoney(item.total)}
+                      </div>
+                    </div>
+                  ))}
+
+                  {getOrderBumps(selectedOrder).map((bump, idx) => (
+                    <div
+                      key={`bump-${idx}`}
+                      className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between text-xs"
+                    >
+                      <div className="min-w-0 pr-2 flex items-center gap-2">
+                        <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <div>
+                          <div className="font-bold text-emerald-200 truncate">{bump.title}</div>
+                          <span className="text-[10px] text-emerald-400 uppercase font-bold">Order Bump</span>
+                        </div>
+                      </div>
+                      <div className="font-black text-emerald-300 shrink-0">
+                        {formatMoney(bump.price)}
                       </div>
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* Attribution & Telemetry Card */}
+              <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5 text-xs">
+                <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <Megaphone className="w-3.5 h-3.5 text-purple-400" />
+                  <span>Meta Attribution &amp; Delivery Telemetry</span>
+                </h4>
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
+                    <div className="text-slate-500">Meta CAPI</div>
+                    <div className="font-bold text-slate-200 mt-0.5 uppercase">
+                      {selectedOrder.purchase_event_status || 'not recorded'}
+                    </div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
+                    <div className="text-slate-500">Email Delivery</div>
+                    <div className="font-bold text-slate-200 mt-0.5 uppercase">
+                      {selectedOrder.email_delivery_status ||
+                        (selectedOrder.google_drive_sent ? 'delivered' : 'pending')}
+                      {selectedOrder.email_delivery_provider ? ` (${selectedOrder.email_delivery_provider})` : ''}
+                    </div>
+                  </div>
+                </div>
+                {selectedOrder.meta_attribution &&
+                  (selectedOrder.meta_attribution.utmCampaign ||
+                    selectedOrder.meta_attribution.utmTerm ||
+                    selectedOrder.meta_attribution.utmContent ||
+                    selectedOrder.meta_attribution.utmMedium) && (
+                    <div className="pt-2 border-t border-slate-800/80 space-y-1 text-[11px]">
+                      {selectedOrder.meta_attribution.utmCampaign && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Campaign:</span>
+                          <span className="text-slate-200 font-semibold truncate">
+                            {selectedOrder.meta_attribution.utmCampaign}
+                          </span>
+                        </div>
+                      )}
+                      {selectedOrder.meta_attribution.utmTerm && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Ad Set:</span>
+                          <span className="text-purple-300 font-semibold truncate">
+                            {selectedOrder.meta_attribution.utmTerm}
+                          </span>
+                        </div>
+                      )}
+                      {selectedOrder.meta_attribution.utmContent && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Ad Creative:</span>
+                          <span className="text-emerald-300 font-semibold truncate">
+                            {selectedOrder.meta_attribution.utmContent}
+                          </span>
+                        </div>
+                      )}
+                      {selectedOrder.meta_attribution.utmMedium && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Placement:</span>
+                          <span className="text-slate-200 font-mono truncate">
+                            {selectedOrder.meta_attribution.utmMedium}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
               </div>
 
               {/* Payment & Total */}
@@ -499,15 +764,23 @@ export default function Orders() {
                     <span className="font-mono text-purple-300 font-bold">{selectedOrder.transaction_id}</span>
                   </div>
                 )}
+                {(selectedOrder.coupon_code || (selectedOrder.discount_amount && selectedOrder.discount_amount > 0)) && (
+                  <div className="flex justify-between text-emerald-400">
+                    <span className="inline-flex items-center gap-1">
+                      <Tag className="w-3 h-3" />
+                      Coupon ({selectedOrder.coupon_code || 'Applied'}):
+                    </span>
+                    <span className="font-bold">−{formatMoney(selectedOrder.discount_amount || 0)}</span>
+                  </div>
+                )}
                 <div className="pt-2 border-t border-slate-800 flex justify-between text-sm font-black text-white">
                   <span>Total Amount Paid:</span>
                   <span className="text-emerald-400">{formatMoney(selectedOrder.total)}</span>
                 </div>
               </div>
-
             </div>
 
-            {/* Bottom Actions: Resend Email via Resend + Cashfree Sync */}
+            {/* Bottom Actions */}
             <div className="pt-4 border-t border-slate-800 space-y-3">
               <div className="space-y-1.5">
                 <label className="text-[11px] font-bold text-slate-300 block">
@@ -553,7 +826,9 @@ export default function Orders() {
                 </span>
               </button>
 
-              {selectedOrder.status === 'pending' && (
+              {(selectedOrder.status === 'pending' ||
+                selectedOrder.status === 'processing' ||
+                selectedOrder.status === 'failed') && (
                 <button
                   onClick={() =>
                     verifyCashfreeMutation.mutate(
@@ -568,6 +843,7 @@ export default function Orders() {
                     : 'Check Live Cashfree Payment Status'}
                 </button>
               )}
+
               <button
                 onClick={() => handleDeleteOrder(selectedOrder)}
                 className="w-full py-2.5 rounded-xl bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center justify-center gap-2 transition-all"
@@ -576,11 +852,9 @@ export default function Orders() {
                 <span>Delete This Order Permanently</span>
               </button>
             </div>
-
           </div>
         </div>
       )}
-
     </div>
   );
 }

@@ -1,24 +1,33 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
-import { collection, doc, getDocs, setDoc, deleteDoc, getDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
+import { getAdminCorsHeaders, isAuthorizedAdmin } from '@/lib/adminAuth';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-admin-key',
-};
+const ALLOWED_METHODS = 'GET, POST, PUT, DELETE, OPTIONS';
+const COUPON_CODE_PATTERN = /^[A-Z0-9_-]{2,32}$/;
 
-export async function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
+export async function OPTIONS(request: Request) {
+  return new Response(null, {
+    status: 204,
+    headers: getAdminCorsHeaders(request, ALLOWED_METHODS),
+  });
 }
 
 // GET all coupons from Firestore
-export async function GET() {
+export async function GET(request: Request) {
+  const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
+  if (!isAuthorizedAdmin(request)) {
+    return NextResponse.json(
+      { success: false, error: 'Unauthorized access' },
+      { status: 401, headers: corsHeaders }
+    );
+  }
+
   try {
     if (!db) {
       return NextResponse.json(
         { success: false, error: 'Database unavailable' },
-        { status: 500, headers: CORS_HEADERS }
+        { status: 500, headers: corsHeaders }
       );
     }
 
@@ -35,41 +44,44 @@ export async function GET() {
       });
     });
 
-    return NextResponse.json({ success: true, coupons }, { headers: CORS_HEADERS });
+    return NextResponse.json({ success: true, coupons }, { headers: corsHeaders });
   } catch (err: any) {
     console.error('Error fetching admin coupons:', err);
     return NextResponse.json(
       { success: false, error: err.message || 'Could not fetch coupons' },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500, headers: corsHeaders }
     );
   }
 }
 
 // POST create or update a coupon
 export async function POST(request: Request) {
+  const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
+  if (!isAuthorizedAdmin(request)) {
+    return NextResponse.json(
+      { success: false, error: 'Unauthorized access' },
+      { status: 401, headers: corsHeaders }
+    );
+  }
+
   try {
     if (!db) {
       return NextResponse.json(
         { success: false, error: 'Database unavailable' },
-        { status: 500, headers: CORS_HEADERS }
+        { status: 500, headers: corsHeaders }
       );
     }
 
     const body = await request.json();
     const rawCode = String(body.code || '').trim().toUpperCase();
 
-    if (!rawCode) {
+    if (!rawCode || !COUPON_CODE_PATTERN.test(rawCode)) {
       return NextResponse.json(
-        { success: false, error: 'Coupon code is required' },
-        { status: 400, headers: CORS_HEADERS }
-      );
-    }
-
-    const amount = Number(body.amount);
-    if (isNaN(amount) || amount <= 0) {
-      return NextResponse.json(
-        { success: false, error: 'Amount must be a positive number' },
-        { status: 400, headers: CORS_HEADERS }
+        {
+          success: false,
+          error: 'Coupon code must be 2–32 characters using A-Z, 0-9, _ or -',
+        },
+        { status: 400, headers: corsHeaders }
       );
     }
 
@@ -78,6 +90,28 @@ export async function POST(request: Request) {
         ? 'fixed_cart'
         : 'percent';
 
+    const amount = Number(body.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return NextResponse.json(
+        { success: false, error: 'Amount must be a positive number' },
+        { status: 400, headers: corsHeaders }
+      );
+    }
+
+    if (discountType === 'percent' && (amount < 1 || amount > 100)) {
+      return NextResponse.json(
+        { success: false, error: 'Percent discount must be between 1 and 100' },
+        { status: 400, headers: corsHeaders }
+      );
+    }
+
+    if (discountType === 'fixed_cart' && (amount < 1 || amount > 100000)) {
+      return NextResponse.json(
+        { success: false, error: 'Fixed discount must be between ₹1 and ₹1,00,000' },
+        { status: 400, headers: corsHeaders }
+      );
+    }
+
     const couponDocId = String(body.id || rawCode).trim();
     const couponData: Record<string, any> = {
       id: couponDocId,
@@ -85,25 +119,26 @@ export async function POST(request: Request) {
       amount,
       discount_type: discountType,
       is_active: body.is_active !== false,
-      description: body.description || `${discountType === 'percent' ? `${amount}%` : `₹${amount}`} OFF`,
+      description:
+        String(body.description || '').trim() ||
+        `${discountType === 'percent' ? `${amount}%` : `₹${amount}`} OFF`,
       updated_at: new Date().toISOString(),
     };
 
     if (body.expiry_date) {
       couponData.expiry_date = String(body.expiry_date).trim();
     }
-    if (body.min_order_amount) {
+    if (body.min_order_amount && Number(body.min_order_amount) > 0) {
       couponData.min_order_amount = Number(body.min_order_amount);
     }
-    if (body.max_discount) {
+    if (body.max_discount && Number(body.max_discount) > 0) {
       couponData.max_discount = Number(body.max_discount);
     }
-    if (typeof body.usage_limit === 'number') {
+    if (typeof body.usage_limit === 'number' && body.usage_limit >= 0) {
       couponData.usage_limit = Number(body.usage_limit);
       couponData.usage_count = Number(body.usage_count || 0);
     }
 
-    // Save to Firestore
     const docRef = doc(db, 'coupons', couponDocId);
     await setDoc(docRef, couponData, { merge: true });
 
@@ -113,24 +148,32 @@ export async function POST(request: Request) {
         message: `Coupon "${rawCode}" published successfully!`,
         coupon: couponData,
       },
-      { headers: CORS_HEADERS }
+      { headers: corsHeaders }
     );
   } catch (err: any) {
     console.error('Error saving admin coupon:', err);
     return NextResponse.json(
       { success: false, error: err.message || 'Could not save coupon' },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500, headers: corsHeaders }
     );
   }
 }
 
 // DELETE a coupon
 export async function DELETE(request: Request) {
+  const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
+  if (!isAuthorizedAdmin(request)) {
+    return NextResponse.json(
+      { success: false, error: 'Unauthorized access' },
+      { status: 401, headers: corsHeaders }
+    );
+  }
+
   try {
     if (!db) {
       return NextResponse.json(
         { success: false, error: 'Database unavailable' },
-        { status: 500, headers: CORS_HEADERS }
+        { status: 500, headers: corsHeaders }
       );
     }
 
@@ -140,7 +183,7 @@ export async function DELETE(request: Request) {
     if (!id) {
       return NextResponse.json(
         { success: false, error: 'Coupon ID is required for deletion' },
-        { status: 400, headers: CORS_HEADERS }
+        { status: 400, headers: corsHeaders }
       );
     }
 
@@ -165,13 +208,13 @@ export async function DELETE(request: Request) {
 
     return NextResponse.json(
       { success: true, message: `Coupon ${id} deleted successfully` },
-      { headers: CORS_HEADERS }
+      { headers: corsHeaders }
     );
   } catch (err: any) {
     console.error('Error deleting admin coupon:', err);
     return NextResponse.json(
       { success: false, error: err.message || 'Could not delete coupon' },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500, headers: corsHeaders }
     );
   }
 }

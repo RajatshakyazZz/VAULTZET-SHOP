@@ -1,18 +1,14 @@
 import { NextResponse } from 'next/server';
 import { doc, updateDoc, type Firestore } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { isAuthorizedAdmin } from '@/lib/adminAuth';
+import { getAdminCorsHeaders, isAuthorizedAdmin } from '@/lib/adminAuth';
 import {
   fetchAdminOrders,
   findOrderDoc,
   verifyOrderWithCashfree,
 } from '@/lib/adminOrderDelivery';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, PATCH, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-admin-key',
-};
+const ALLOWED_METHODS = 'GET, PATCH, OPTIONS';
 
 const ALLOWED_STATUSES = new Set([
   'pending',
@@ -24,15 +20,19 @@ const ALLOWED_STATUSES = new Set([
   'cancelled',
 ]);
 
-export async function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
+export async function OPTIONS(request: Request) {
+  return new Response(null, {
+    status: 204,
+    headers: getAdminCorsHeaders(request, ALLOWED_METHODS),
+  });
 }
 
 export async function GET(request: Request) {
+  const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
   if (!isAuthorizedAdmin(request)) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized access' },
-      { status: 401, headers: CORS_HEADERS }
+      { status: 401, headers: corsHeaders }
     );
   }
 
@@ -67,21 +67,22 @@ export async function GET(request: Request) {
           fromEmail,
         },
       },
-      { headers: CORS_HEADERS }
+      { headers: corsHeaders }
     );
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err?.message || 'Failed to load orders' },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500, headers: corsHeaders }
     );
   }
 }
 
 export async function PATCH(request: Request) {
+  const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
   if (!isAuthorizedAdmin(request)) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized access' },
-      { status: 401, headers: CORS_HEADERS }
+      { status: 401, headers: corsHeaders }
     );
   }
 
@@ -93,7 +94,7 @@ export async function PATCH(request: Request) {
     if (!orderId) {
       return NextResponse.json(
         { success: false, error: 'orderId is required' },
-        { status: 400, headers: CORS_HEADERS }
+        { status: 400, headers: corsHeaders }
       );
     }
 
@@ -104,7 +105,7 @@ export async function PATCH(request: Request) {
       });
       return NextResponse.json(result, {
         status: result.success ? 200 : 400,
-        headers: CORS_HEADERS,
+        headers: corsHeaders,
       });
     }
 
@@ -112,7 +113,7 @@ export async function PATCH(request: Request) {
     if (!ALLOWED_STATUSES.has(nextStatus)) {
       return NextResponse.json(
         { success: false, error: `Unsupported order status "${nextStatus}"` },
-        { status: 400, headers: CORS_HEADERS }
+        { status: 400, headers: corsHeaders }
       );
     }
 
@@ -120,7 +121,7 @@ export async function PATCH(request: Request) {
     if (!found) {
       return NextResponse.json(
         { success: false, error: `Order #${orderId} not found` },
-        { status: 404, headers: CORS_HEADERS }
+        { status: 404, headers: corsHeaders }
       );
     }
 
@@ -137,12 +138,12 @@ export async function PATCH(request: Request) {
         orderNumber: String(found.data.orderNumber || found.docId),
         status: nextStatus,
       },
-      { headers: CORS_HEADERS }
+      { headers: corsHeaders }
     );
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err?.message || 'Failed to update order' },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500, headers: corsHeaders }
     );
   }
 }

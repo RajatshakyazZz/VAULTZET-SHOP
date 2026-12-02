@@ -1,22 +1,22 @@
 import { NextResponse } from 'next/server';
-import { isAuthorizedAdmin } from '@/lib/adminAuth';
+import { getAdminCorsHeaders, isAuthorizedAdmin } from '@/lib/adminAuth';
 import { dispatchAdminOrderResendEmail } from '@/lib/adminOrderDelivery';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-admin-key',
-};
+const ALLOWED_METHODS = 'POST, OPTIONS';
 
-export async function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
+export async function OPTIONS(request: Request) {
+  return new Response(null, {
+    status: 204,
+    headers: getAdminCorsHeaders(request, ALLOWED_METHODS),
+  });
 }
 
 export async function POST(request: Request) {
+  const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
   if (!isAuthorizedAdmin(request)) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized admin request' },
-      { status: 401, headers: CORS_HEADERS }
+      { status: 401, headers: corsHeaders }
     );
   }
 
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     if (!orderId) {
       return NextResponse.json(
         { success: false, error: 'orderId is required' },
-        { status: 400, headers: CORS_HEADERS }
+        { status: 400, headers: corsHeaders }
       );
     }
 
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result, {
       status: result.statusCode || (result.success ? 200 : 400),
-      headers: CORS_HEADERS,
+      headers: corsHeaders,
     });
   } catch (err: any) {
     return NextResponse.json(
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
         success: false,
         error: err?.message || 'Unexpected error while sending Resend delivery email',
       },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500, headers: corsHeaders }
     );
   }
 }

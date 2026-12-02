@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { ResellerListing, WithdrawalRequest, ResellerFullAnalytics } from '@/types/reseller';
 import { maskUpiId } from '@/lib/resellerService';
+import { getStorefrontAdminHeaders } from '@/components/admin/AdminAccessGate';
 
 export default function AdminResellersManagementPage() {
   const [activeTab, setActiveTab] = useState<'resellers' | 'withdrawals' | 'listings' | 'settings'>('resellers');
@@ -67,12 +68,13 @@ export default function AdminResellersManagementPage() {
 
   const loadAll = async () => {
     setIsLoading(true);
+    const headers = getStorefrontAdminHeaders();
     try {
       const [rRes, wRes, lRes, sRes] = await Promise.all([
-        fetch('/api/admin/reseller/resellers').then((r) => r.json()),
-        fetch('/api/admin/reseller/withdrawals').then((r) => r.json()),
-        fetch('/api/admin/reseller/listings').then((r) => r.json()),
-        fetch('/api/admin/reseller/settings').then((r) => r.json()),
+        fetch('/api/admin/reseller/resellers', { headers }).then((r) => r.json()),
+        fetch('/api/admin/reseller/withdrawals', { headers }).then((r) => r.json()),
+        fetch('/api/admin/reseller/listings', { headers }).then((r) => r.json()),
+        fetch('/api/admin/reseller/settings', { headers }).then((r) => r.json()),
       ]);
 
       if (rRes.success) setResellers(rRes.resellers || []);
@@ -90,7 +92,9 @@ export default function AdminResellersManagementPage() {
     setSelectedResellerUid(uid);
     setLoadingDetail(true);
     try {
-      const res = await fetch(`/api/admin/reseller/resellers?uid=${encodeURIComponent(uid)}`);
+      const res = await fetch(`/api/admin/reseller/resellers?uid=${encodeURIComponent(uid)}`, {
+        headers: getStorefrontAdminHeaders(),
+      });
       const data = await res.json();
       if (data.success) {
         setResellerDetail(data.reseller);
@@ -107,7 +111,7 @@ export default function AdminResellersManagementPage() {
     try {
       const res = await fetch('/api/admin/reseller/withdrawals', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getStorefrontAdminHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           withdrawalId,
           status,
@@ -138,7 +142,7 @@ export default function AdminResellersManagementPage() {
     try {
       const res = await fetch('/api/admin/reseller/withdrawals', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getStorefrontAdminHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           withdrawalId: payoutModalReq.id,
           status: 'paid',
@@ -172,7 +176,7 @@ export default function AdminResellersManagementPage() {
     try {
       const res = await fetch('/api/admin/reseller/withdrawals', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getStorefrontAdminHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           withdrawalId: rejectModalReq.id,
           status: 'rejected',
@@ -203,6 +207,7 @@ export default function AdminResellersManagementPage() {
     try {
       const res = await fetch(`/api/admin/reseller/withdrawals?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
+        headers: getStorefrontAdminHeaders(),
       });
       const data = await res.json();
       if (data.success) {
@@ -224,7 +229,7 @@ export default function AdminResellersManagementPage() {
     try {
       const res = await fetch('/api/admin/reseller/listings', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getStorefrontAdminHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ listingId, status: nextStatus }),
       });
       if (res.ok) {
@@ -243,7 +248,7 @@ export default function AdminResellersManagementPage() {
     try {
       await fetch('/api/admin/reseller/settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getStorefrontAdminHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(settings),
       });
       alert('Reseller global settings saved successfully.');

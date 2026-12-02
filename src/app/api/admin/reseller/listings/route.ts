@@ -4,21 +4,21 @@ import { collection, getDocs, doc, updateDoc, Firestore } from 'firebase/firesto
 import { fetchListingsFromFirestoreOrders, getResellerListingById, syncListingToFirestoreOrders } from '@/lib/resellerService';
 import { serverGetAllListings, serverSaveResellerListing } from '@/lib/serverResellerStore';
 import { ResellerListing } from '@/types/reseller';
-import { isAuthorizedAdmin } from '@/lib/adminAuth';
+import { getAdminCorsHeaders, isAuthorizedAdmin } from '@/lib/adminAuth';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-admin-key',
-};
+const ALLOWED_METHODS = 'GET, PATCH, OPTIONS';
 
-export async function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
+export async function OPTIONS(request: Request) {
+  return new Response(null, {
+    status: 204,
+    headers: getAdminCorsHeaders(request, ALLOWED_METHODS),
+  });
 }
 
 export async function GET(request: Request) {
+  const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
   if (!isAuthorizedAdmin(request)) {
-    return NextResponse.json({ success: false, error: 'Unauthorized access' }, { status: 401, headers: CORS_HEADERS });
+    return NextResponse.json({ success: false, error: 'Unauthorized access' }, { status: 401, headers: corsHeaders });
   }
 
   try {
@@ -67,15 +67,16 @@ export async function GET(request: Request) {
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
 
-    return NextResponse.json({ success: true, listings }, { headers: CORS_HEADERS });
+    return NextResponse.json({ success: true, listings }, { headers: corsHeaders });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: CORS_HEADERS });
+    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
   }
 }
 
 export async function PATCH(request: Request) {
+  const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
   if (!isAuthorizedAdmin(request)) {
-    return NextResponse.json({ success: false, error: 'Unauthorized access' }, { status: 401, headers: CORS_HEADERS });
+    return NextResponse.json({ success: false, error: 'Unauthorized access' }, { status: 401, headers: corsHeaders });
   }
 
   try {
@@ -83,12 +84,11 @@ export async function PATCH(request: Request) {
     const { listingId, status } = body;
 
     if (!listingId || !['active', 'paused', 'suspended', 'rejected'].includes(status)) {
-      return NextResponse.json({ success: false, error: 'Invalid parameters' }, { status: 400, headers: CORS_HEADERS });
+      return NextResponse.json({ success: false, error: 'Invalid parameters' }, { status: 400, headers: corsHeaders });
     }
 
     const now = new Date().toISOString();
 
-    // 1. Try Firestore direct
     if (db) {
       try {
         const firestore = db as Firestore;
@@ -99,7 +99,6 @@ export async function PATCH(request: Request) {
       } catch {}
     }
 
-    // 2. Resolve listing and sync status update to orders ledger & server store
     const existing = await getResellerListingById(listingId);
     if (existing) {
       const updated: ResellerListing = {
@@ -113,8 +112,8 @@ export async function PATCH(request: Request) {
       await serverSaveResellerListing(updated).catch(() => {});
     }
 
-    return NextResponse.json({ success: true, listingId, status }, { headers: CORS_HEADERS });
+    return NextResponse.json({ success: true, listingId, status }, { headers: corsHeaders });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: CORS_HEADERS });
+    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
   }
 }

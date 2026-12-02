@@ -132,13 +132,53 @@ class PortalApiClient {
     localStorage.removeItem('rb_portal_api_key');
   }
 
+  getStoreApiBase(): string {
+    return getStoreApiBase();
+  }
+
+  getAdminHeaders(extraKey?: string): Record<string, string> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'x-vaultzet-portal': '1',
+    };
+    const cachedKey =
+      extraKey?.trim() ||
+      (typeof window !== 'undefined'
+        ? (window.localStorage.getItem('vaultzet_admin_key_cache') || '').trim()
+        : '') ||
+      (this.apiKey && this.apiKey !== 'vaultzet_local_session' && this.apiKey !== 'vaultzet_admin_token'
+        ? this.apiKey.trim()
+        : '');
+    if (cachedKey) {
+      headers['x-admin-key'] = cachedKey;
+    }
+    return headers;
+  }
+
   // ==========================================
   // AUTH
   // ==========================================
   async verifyKey(key: string): Promise<{ valid: boolean; user?: string; role?: string }> {
-    if (key && key.trim().length > 0) {
-      this.setApiKey(key);
-      return { valid: true, user: 'Admin Operator', role: 'SuperAdmin' };
+    const cleaned = String(key || '').trim();
+    if (!cleaned) return { valid: false };
+
+    try {
+      const res = await fetch(`${getStoreApiBase()}/api/admin/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-vaultzet-portal': '1' },
+        body: JSON.stringify({ key: cleaned }),
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const token = String(data?.sessionToken || cleaned);
+        this.setApiKey(token);
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem('vaultzet_admin_key_cache', token);
+        }
+        return { valid: true, user: 'Vaultzet Administrator', role: 'SuperAdmin' };
+      }
+    } catch {
+      // ignore network error
     }
     return { valid: false };
   }
@@ -163,27 +203,54 @@ class PortalApiClient {
     const uniqueCustomerEmails = new Set(paidOrders.map((o) => o.customer.email).filter(Boolean));
 
     // Dynamically aggregate top selling bundles ONLY from COMPLETED (paid) orders
+    // Fixes free-bonus (₹0) revenue inflation & accounts for discounts + order bumps
     const bundleSalesMap = new Map<string, { id: string | number; name: string; sales_count: number; revenue: number }>();
     paidOrders.forEach((o) => {
-      (o.items || []).forEach((it) => {
-        const key = String(it.product_id || it.name);
-        if (!bundleSalesMap.has(key)) {
-          bundleSalesMap.set(key, {
-            id: it.product_id || key,
-            name: it.name || 'Viral Reels Bundle',
+      const combinedItems = [
+        ...(o.items || []).map((it) => ({
+          key: String(it.product_id || it.name),
+          id: it.product_id || it.name,
+          name: it.name || 'Viral Reels Bundle',
+          rawPrice: Math.max(0, Number(it.total ?? it.subtotal ?? 0)),
+        })),
+        ...((o.order_bumps || []).map((b, idx) => ({
+          key: String(b.id || b.slug || b.title || `bump-${idx}`),
+          id: b.id || b.slug || `bump-${idx}`,
+          name: b.title || 'Order Bump Add-on',
+          rawPrice: Math.max(0, Number(b.price ?? 0)),
+        }))),
+      ];
+      if (combinedItems.length === 0) return;
+
+      const rawSum = combinedItems.reduce((s, item) => s + item.rawPrice, 0);
+      const orderNetTotal = Math.max(0, Number(o.total || 0));
+
+      combinedItems.forEach((entry) => {
+        let lineRev = 0;
+        if (rawSum > 0) {
+          lineRev = (entry.rawPrice / rawSum) * orderNetTotal;
+        } else if (combinedItems.length === 1) {
+          lineRev = orderNetTotal;
+        }
+
+        if (!bundleSalesMap.has(entry.key)) {
+          bundleSalesMap.set(entry.key, {
+            id: entry.id,
+            name: entry.name,
             sales_count: 1,
-            revenue: Number(it.total || o.total || 0),
+            revenue: lineRev,
           });
         } else {
-          const existing = bundleSalesMap.get(key)!;
+          const existing = bundleSalesMap.get(entry.key)!;
           existing.sales_count += 1;
-          existing.revenue += Number(it.total || 0);
+          existing.revenue += lineRev;
         }
       });
     });
 
     const topSellingBundles = Array.from(bundleSalesMap.values())
       .filter((b) => b.sales_count > 0)
+      .map((b) => ({ ...b, revenue: Math.round(b.revenue) }))
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 4);
 
@@ -440,38 +507,23 @@ class PortalApiClient {
       }
     }
 
-    // Dispatch Instant Telegram Alert to Owner (Chat ID: 5950203511)
+    // Dispatch Instant Telegram Alert via Authenticated Storefront API (no bot token in browser)
     try {
-      const botToken = '8995964034:AAHo5Sy8ziH00VzNvY8G33oAAc2m9ZT77jQ';
-      const ownerChatId = '5950203511';
-      const istTime = new Date().toLocaleString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        dateStyle: 'medium',
-        timeStyle: 'medium',
-      });
-      const productUrl = `https://vaultzet.shop/product/${newProduct.slug}`;
-      const telegramText = `🚀📦 <b>NEW PRODUCT UPLOADED TO STORE!</b> ✨🔥
-━━━━━━━━━━━━━━━━━━━━━━
-
-🏷️ <b>Bundle Name:</b> <b>${newProduct.name}</b>
-📂 <b>Category:</b> ${(newProduct.categories || []).join(', ')}
-💰 <b>Sale Price:</b> <b>₹${newProduct.price}.00</b> (MRP: ₹${newProduct.regular_price}.00)
-🎬 <b>Reels Included:</b> ${newProduct.reel_count}+ Reels (${newProduct.resolution})
-☁️ <b>Google Drive Link:</b> ${newProduct.files?.length || newProduct.google_drive_link ? '✅ Configured in DB' : '✅ Ready'}
-
-🕒 <b>Uploaded At (IST):</b> ${istTime}
-━━━━━━━━━━━━━━━━━━━━━━`;
-
-      await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      await fetch(`${getStoreApiBase()}/api/telegram/notify`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: this.getAdminHeaders(),
         body: JSON.stringify({
-          chat_id: ownerChatId,
-          text: telegramText,
-          parse_mode: 'HTML',
-          disable_web_page_preview: true,
-          reply_markup: {
-            inline_keyboard: [[{ text: '🔗 View New Bundle on Vaultzet Store', url: productUrl }]],
+          event: 'product_added',
+          data: {
+            id: String(newProduct.id),
+            name: newProduct.name,
+            slug: newProduct.slug,
+            price: Number(newProduct.price || 0),
+            regular_price: Number(newProduct.regular_price || 0),
+            categories: newProduct.categories || [],
+            reel_count: Number(newProduct.reel_count || 1000),
+            resolution: newProduct.resolution || '1080P HD',
+            googleDriveLink: newProduct.google_drive_link || newProduct.files?.[0]?.file_url || '',
           },
         }),
       });
@@ -480,7 +532,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'CREATE_PRODUCT',
       module: 'Products',
       details: `Created new product #${prodId}: ${newProduct.name} (₹${newProduct.price})`,
@@ -564,7 +616,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'DELETE_PRODUCT',
       module: 'Products',
       details: `Deleted product #${productId} (${slugStr || idStr})`,
@@ -636,7 +688,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'UPDATE_PRODUCT',
       module: 'Products',
       details: `Updated bundle #${prodId}: ${cleanPayload.name} (₹${cleanPayload.price})`,
@@ -788,6 +840,36 @@ class PortalApiClient {
               continue;
             }
 
+            const rawAttr = data.meta_attribution || data.metaAttribution || {};
+            const metaAttribution =
+              rawAttr && typeof rawAttr === 'object'
+                ? {
+                    utmSource: rawAttr.utmSource || rawAttr.utm_source || undefined,
+                    utmMedium: rawAttr.utmMedium || rawAttr.utm_medium || undefined,
+                    utmCampaign: rawAttr.utmCampaign || rawAttr.utm_campaign || undefined,
+                    utmTerm: rawAttr.utmTerm || rawAttr.utm_term || undefined,
+                    utmContent: rawAttr.utmContent || rawAttr.utm_content || undefined,
+                    fbc: rawAttr.fbc || undefined,
+                    fbp: rawAttr.fbp || undefined,
+                    eventSourceUrl: rawAttr.eventSourceUrl || rawAttr.event_source_url || undefined,
+                    referrer: rawAttr.referrer || undefined,
+                  }
+                : undefined;
+
+            const rawBumps = Array.isArray(data.orderBumps)
+              ? data.orderBumps
+              : data.orderBump
+              ? [data.orderBump]
+              : [];
+            const mappedBumps = rawBumps
+              .filter((b: any) => b && typeof b === 'object')
+              .map((b: any) => ({
+                id: b.id ? String(b.id) : undefined,
+                slug: b.slug ? String(b.slug) : undefined,
+                title: String(b.title || b.name || 'Order Bump Add-on'),
+                price: Number(b.price ?? 0),
+              }));
+
             activeOrders.push({
               id: docId,
               order_number: orderNum,
@@ -804,14 +886,17 @@ class PortalApiClient {
                 email: data.customer?.email || '',
                 phone: data.customer?.phone || '',
               },
-              items: (data.items || []).map((it: any) => ({
-                product_id: it.id,
-                name: it.title,
-                quantity: 1,
-                subtotal: it.price,
-                total: it.price,
-                license: it.license || 'personal',
-              })),
+              items: (data.items || []).map((it: any) => {
+                const itemPrice = Number(it.price ?? it.total ?? 0);
+                return {
+                  product_id: it.id,
+                  name: it.title || it.name || 'Digital Bundle',
+                  quantity: Number(it.quantity || 1),
+                  subtotal: itemPrice,
+                  total: itemPrice,
+                  license: it.license === 'reseller' ? 'reseller' : 'personal',
+                };
+              }),
               payment_method: data.paymentMethod || 'UPI / Instant QR',
               transaction_id: data.transactionId || `UPI-${docId.slice(0, 8)}`,
               date_created: (() => {
@@ -848,13 +933,27 @@ class PortalApiClient {
                 if (data.date && !isNaN(new Date(data.date).getTime())) {
                   return new Date(data.date).toISOString();
                 }
-                return new Date().toISOString();
+                return '2025-01-01T00:00:00.000Z';
               })(),
               google_drive_sent:
                 rawStatus === 'completed' ||
                 data.email_delivery_status === 'delivered' ||
                 auditResentIds.has(orderNum) ||
                 auditResentIds.has(docId),
+              discount_amount: Number(data.discountAmount ?? data.discount_amount ?? 0) || 0,
+              coupon_code: data.appliedCoupon || data.applied_coupon || data.couponCode || undefined,
+              source_funnel: data.source_funnel || data.sourceFunnel || undefined,
+              cf_payment_id: data.cfPaymentId || data.cf_payment_id || undefined,
+              security_tamper_flag: Boolean(data.security_tamper_flag || data.securityTamperFlag),
+              purchase_event_status: data.purchase_event_status || undefined,
+              ga4_purchase_status: data.ga4_purchase_status || undefined,
+              email_delivery_status: data.email_delivery_status || undefined,
+              email_delivery_provider: data.email_delivery_provider || undefined,
+              reseller_slug: data.reseller_slug || undefined,
+              reseller_name: data.reseller_name || undefined,
+              reseller_earning: data.reseller_earning !== undefined ? Number(data.reseller_earning) : undefined,
+              order_bumps: mappedBumps.length > 0 ? mappedBumps : undefined,
+              meta_attribution: metaAttribution,
             } as Order);
           }
 
@@ -888,7 +987,7 @@ class PortalApiClient {
       }
     }
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'UPDATE_ORDER_STATUS',
       module: 'Orders',
       details: `Order #${orderId} changed to ${status}`,
@@ -907,13 +1006,7 @@ class PortalApiClient {
     messageId?: string;
   }> {
     const idStr = String(orderId).trim();
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    const cachedKey =
-      options?.adminKey ||
-      (typeof window !== 'undefined' ? window.localStorage.getItem('vaultzet_admin_key_cache') : null);
-    if (cachedKey) {
-      headers['x-admin-key'] = cachedKey;
-    }
+    const headers = this.getAdminHeaders(options?.adminKey);
 
     const response = await fetch(`${getStoreApiBase()}/api/admin/orders/resend-email`, {
       method: 'POST',
@@ -953,12 +1046,7 @@ class PortalApiClient {
     orderAmount?: number;
     error?: string;
   }> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    const cachedKey =
-      typeof window !== 'undefined' ? window.localStorage.getItem('vaultzet_admin_key_cache') : null;
-    if (cachedKey) {
-      headers['x-admin-key'] = cachedKey;
-    }
+    const headers = this.getAdminHeaders();
 
     const response = await fetch(`${getStoreApiBase()}/api/admin/orders`, {
       method: 'PATCH',
@@ -1036,7 +1124,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'DELETE_ORDER',
       module: 'Orders',
       details: `Permanently deleted order #${orderId} and purged its metrics from Dashboard & Telegram Bot`,
@@ -1126,7 +1214,9 @@ class PortalApiClient {
   async getCoupons(): Promise<Coupon[]> {
     // 1. Try server API endpoint first
     try {
-      const res = await fetch('https://www.vaultzet.shop/api/admin/coupons');
+      const res = await fetch(`${getStoreApiBase()}/api/admin/coupons`, {
+        headers: this.getAdminHeaders(),
+      });
       if (res.ok) {
         const data = await res.json();
         if (data?.success && Array.isArray(data?.coupons) && data.coupons.length > 0) {
@@ -1164,13 +1254,14 @@ class PortalApiClient {
     // 1. Send to server endpoint
     try {
       if (action === 'delete') {
-        await fetch(`https://www.vaultzet.shop/api/admin/coupons?id=${encodeURIComponent(couponId)}`, {
+        await fetch(`${getStoreApiBase()}/api/admin/coupons?id=${encodeURIComponent(couponId)}`, {
           method: 'DELETE',
+          headers: this.getAdminHeaders(),
         });
       } else {
-        await fetch('https://www.vaultzet.shop/api/admin/coupons', {
+        await fetch(`${getStoreApiBase()}/api/admin/coupons`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: this.getAdminHeaders(),
           body: JSON.stringify(coupon),
         });
       }
@@ -1206,7 +1297,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: `COUPON_${action.toUpperCase()}`,
       module: 'Coupons',
       details: `${action} coupon: ${coupon.code || couponId}`,
@@ -1540,7 +1631,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'CREATE_CATEGORY',
       module: 'Products',
       details: `Created new category: ${cleanPayload.name} (${cleanPayload.slug})`,
@@ -1587,7 +1678,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'UPDATE_CATEGORY',
       module: 'Products',
       details: `Updated category: ${catData.name || key}`,
@@ -1651,7 +1742,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'DELETE_CATEGORY',
       module: 'Products',
       details: `Permanently deleted category: ${key}`,
@@ -1820,7 +1911,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'CREATE_REEL',
       module: 'Content & Reels',
       details: `Created new reel #${id}: ${cleanPayload.title} (${cleanPayload.videoType})`,
@@ -1856,7 +1947,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'UPDATE_REEL',
       module: 'Content & Reels',
       details: `Updated reel #${id}`,
@@ -1901,7 +1992,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'DELETE_REEL',
       module: 'Content & Reels',
       details: `Deleted reel #${id}`,
@@ -1974,7 +2065,7 @@ class PortalApiClient {
       }
     }
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'UPDATE_BRANDING',
       module: 'Branding',
       details: `Updated store branding & name to "${clean.store_name}"`,
@@ -2012,7 +2103,7 @@ class PortalApiClient {
       }
     }
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'UPDATE_SITE_MODE',
       module: 'Site Mode',
       details: `Switched mode to ${clean.mode}`,
@@ -2057,7 +2148,7 @@ class PortalApiClient {
       }
     }
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'UPDATE_STORE_SETUP',
       module: 'Store Setup',
       details: `Updated store name to "${clean.store_name}" and checkout parameters`,
@@ -2095,7 +2186,7 @@ class PortalApiClient {
       }
     }
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'UPDATE_META_PIXEL',
       module: 'Meta Pixel',
       details: `Updated Pixel ID: ${clean.pixel_id}`,
@@ -2133,7 +2224,7 @@ class PortalApiClient {
       }
     }
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'UPDATE_WHATSAPP',
       module: 'WhatsApp Button',
       details: `Updated support phone to ${clean.phone_number}`,
@@ -2228,7 +2319,7 @@ class PortalApiClient {
       }
     }
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'UPDATE_CASHFREE_CONFIG',
       module: 'Payments',
       details: `Updated Cashfree Gateway credentials (Env: ${clean.environment || 'PRODUCTION'})`,
@@ -2434,7 +2525,7 @@ class PortalApiClient {
     }
 
     await logAdminAction({
-      adminEmail: 'admin@vaultzet.com',
+      adminEmail: 'admin@vaultzet.shop',
       action: 'UPDATE_EBOOK_LANDING',
       module: 'Ebook Landing',
       details: `Updated /ebook landing (${normalized.enabled ? 'LIVE' : 'PAUSED'}, ₹${cleanPrice})`,

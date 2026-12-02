@@ -3,21 +3,21 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, Firestore } from 'firebase/firestore';
 import { syncSettingsToFirestoreOrders, fetchSettingsFromFirestoreOrders } from '@/lib/resellerService';
 import { serverGetSettings, serverSaveSettings } from '@/lib/serverResellerStore';
-import { isAuthorizedAdmin } from '@/lib/adminAuth';
+import { getAdminCorsHeaders, isAuthorizedAdmin } from '@/lib/adminAuth';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-admin-key',
-};
+const ALLOWED_METHODS = 'GET, POST, OPTIONS';
 
-export async function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
+export async function OPTIONS(request: Request) {
+  return new Response(null, {
+    status: 204,
+    headers: getAdminCorsHeaders(request, ALLOWED_METHODS),
+  });
 }
 
 export async function GET(request: Request) {
+  const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
   if (!isAuthorizedAdmin(request)) {
-    return NextResponse.json({ success: false, error: 'Unauthorized access' }, { status: 401, headers: CORS_HEADERS });
+    return NextResponse.json({ success: false, error: 'Unauthorized access' }, { status: 401, headers: corsHeaders });
   }
 
   try {
@@ -28,28 +28,25 @@ export async function GET(request: Request) {
       settlement_policy: 'immediate',
     };
 
-    // 1. Direct Firestore doc
     if (db) {
       try {
         const firestore = db as Firestore;
         const snap = await getDoc(doc(firestore, 'store_settings', 'reseller'));
         if (snap.exists()) {
           settings = { ...settings, ...snap.data() };
-          return NextResponse.json({ success: true, settings }, { headers: CORS_HEADERS });
+          return NextResponse.json({ success: true, settings }, { headers: corsHeaders });
         }
       } catch {}
     }
 
-    // 2. Orders sync ledger fallback
     try {
       const synced = await fetchSettingsFromFirestoreOrders();
       if (synced) {
         settings = { ...settings, ...synced };
-        return NextResponse.json({ success: true, settings }, { headers: CORS_HEADERS });
+        return NextResponse.json({ success: true, settings }, { headers: corsHeaders });
       }
     } catch {}
 
-    // 3. Server memory store fallback
     try {
       const serverSettings = await serverGetSettings();
       if (serverSettings) {
@@ -57,15 +54,16 @@ export async function GET(request: Request) {
       }
     } catch {}
 
-    return NextResponse.json({ success: true, settings }, { headers: CORS_HEADERS });
+    return NextResponse.json({ success: true, settings }, { headers: corsHeaders });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: CORS_HEADERS });
+    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
   }
 }
 
 export async function POST(request: Request) {
+  const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
   if (!isAuthorizedAdmin(request)) {
-    return NextResponse.json({ success: false, error: 'Unauthorized access' }, { status: 401, headers: CORS_HEADERS });
+    return NextResponse.json({ success: false, error: 'Unauthorized access' }, { status: 401, headers: corsHeaders });
   }
 
   try {
@@ -80,7 +78,6 @@ export async function POST(request: Request) {
       updated_at: new Date().toISOString(),
     };
 
-    // 1. Try Firestore direct
     if (db) {
       try {
         const firestore = db as Firestore;
@@ -88,14 +85,11 @@ export async function POST(request: Request) {
       } catch {}
     }
 
-    // 2. Dual-persistence sync to orders ledger (ensures persistence across cloud reboots & client devices)
     await syncSettingsToFirestoreOrders(payload).catch(() => {});
-
-    // 3. Server memory cache
     await serverSaveSettings(payload).catch(() => {});
 
-    return NextResponse.json({ success: true, settings: payload }, { headers: CORS_HEADERS });
+    return NextResponse.json({ success: true, settings: payload }, { headers: corsHeaders });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: CORS_HEADERS });
+    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
   }
 }

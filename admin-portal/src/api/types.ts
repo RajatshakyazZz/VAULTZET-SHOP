@@ -134,6 +134,26 @@ export const OrderItemSchema = z.object({
   license: z.enum(['personal', 'reseller']).default('personal'),
 });
 
+export const OrderBumpSchema = z.object({
+  id: z.string().optional(),
+  slug: z.string().optional(),
+  title: z.string(),
+  price: z.number(),
+});
+
+export const MetaAttributionSchema = z.object({
+  utmSource: z.string().optional(),
+  utmMedium: z.string().optional(),
+  utmCampaign: z.string().optional(),
+  utmTerm: z.string().optional(),
+  utmContent: z.string().optional(),
+  fbc: z.string().optional(),
+  fbp: z.string().optional(),
+  eventSourceUrl: z.string().optional(),
+  referrer: z.string().optional(),
+});
+export type MetaAttribution = z.infer<typeof MetaAttributionSchema>;
+
 export const OrderSchema = z.object({
   id: z.union([z.string(), z.number()]),
   order_number: z.string(),
@@ -161,6 +181,21 @@ export const OrderSchema = z.object({
   date_created: z.string(),
   date_modified: z.string().optional(),
   google_drive_sent: z.boolean().default(true),
+  // Rich Order Telemetry & Attribution
+  discount_amount: z.number().optional(),
+  coupon_code: z.string().optional(),
+  source_funnel: z.string().optional(),
+  cf_payment_id: z.string().optional(),
+  security_tamper_flag: z.boolean().optional(),
+  purchase_event_status: z.string().optional(),
+  ga4_purchase_status: z.string().optional(),
+  email_delivery_status: z.string().optional(),
+  email_delivery_provider: z.string().optional(),
+  reseller_slug: z.string().optional(),
+  reseller_name: z.string().optional(),
+  reseller_earning: z.number().optional(),
+  order_bumps: z.array(OrderBumpSchema).optional(),
+  meta_attribution: MetaAttributionSchema.optional(),
 });
 export type Order = z.infer<typeof OrderSchema>;
 

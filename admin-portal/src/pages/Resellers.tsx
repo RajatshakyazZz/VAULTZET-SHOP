@@ -23,7 +23,9 @@ import {
   DollarSign,
   Package,
   Layers,
+  KeyRound,
 } from 'lucide-react';
+import { portalApi } from '../api/client';
 
 interface ResellerProfile {
   userId: string;
@@ -81,11 +83,6 @@ interface ResellerListing {
   createdAt: string;
 }
 
-const STORE_API_BASE =
-  typeof window !== 'undefined' && window.location.hostname === 'localhost'
-    ? 'http://localhost:3000'
-    : 'https://www.vaultzet.shop';
-
 export default function Resellers() {
   const [activeTab, setActiveTab] = useState<'resellers' | 'withdrawals' | 'listings' | 'settings'>('withdrawals');
   const [resellers, setResellers] = useState<any[]>([]);
@@ -99,6 +96,9 @@ export default function Resellers() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [storeKeyInput, setStoreKeyInput] = useState('');
+  const [authError, setAuthError] = useState('');
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -116,13 +116,25 @@ export default function Resellers() {
 
   const loadAll = async () => {
     setIsLoading(true);
+    const apiBase = portalApi.getStoreApiBase();
+    const headers = portalApi.getAdminHeaders();
     try {
-      const [rRes, wRes, lRes, sRes] = await Promise.all([
-        fetch(`${STORE_API_BASE}/api/admin/reseller/resellers`).then((r) => r.json()).catch(() => ({ success: false })),
-        fetch(`${STORE_API_BASE}/api/admin/reseller/withdrawals`).then((r) => r.json()).catch(() => ({ success: false })),
-        fetch(`${STORE_API_BASE}/api/admin/reseller/listings`).then((r) => r.json()).catch(() => ({ success: false })),
-        fetch(`${STORE_API_BASE}/api/admin/reseller/settings`).then((r) => r.json()).catch(() => ({ success: false })),
+      const responses = await Promise.all([
+        fetch(`${apiBase}/api/admin/reseller/resellers`, { headers }),
+        fetch(`${apiBase}/api/admin/reseller/withdrawals`, { headers }),
+        fetch(`${apiBase}/api/admin/reseller/listings`, { headers }),
+        fetch(`${apiBase}/api/admin/reseller/settings`, { headers }),
       ]);
+
+      if (responses.some((r) => r.status === 401)) {
+        setAuthRequired(true);
+      } else {
+        setAuthRequired(false);
+      }
+
+      const [rRes, wRes, lRes, sRes] = await Promise.all(
+        responses.map((r) => r.json().catch(() => ({ success: false })))
+      );
 
       if (rRes.success) setResellers(rRes.resellers || []);
       if (wRes.success) setWithdrawals(wRes.withdrawals || []);
@@ -132,6 +144,25 @@ export default function Resellers() {
       console.warn('Error loading reseller data in admin portal:', e);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleSaveStoreKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = storeKeyInput.trim();
+    if (!cleaned) return;
+    setAuthError('');
+    try {
+      const res = await portalApi.verifyKey(cleaned);
+      if (res.valid) {
+        setStoreKeyInput('');
+        setAuthRequired(false);
+        await loadAll();
+      } else {
+        setAuthError('Invalid storefront ADMIN_KEY. Check Vercel env vars on www.vaultzet.shop.');
+      }
+    } catch {
+      setAuthError('Could not verify key with storefront API.');
     }
   };
 
@@ -150,9 +181,9 @@ export default function Resellers() {
   const handleQuickStatus = async (withdrawalId: string, status: 'approved' | 'processing') => {
     setProcessingId(withdrawalId);
     try {
-      const res = await fetch(`${STORE_API_BASE}/api/admin/reseller/withdrawals`, {
+      const res = await fetch(`${portalApi.getStoreApiBase()}/api/admin/reseller/withdrawals`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: portalApi.getAdminHeaders(),
         body: JSON.stringify({
           withdrawalId,
           status,
@@ -180,9 +211,9 @@ export default function Resellers() {
     }
     setProcessingId(payoutModalReq.id);
     try {
-      const res = await fetch(`${STORE_API_BASE}/api/admin/reseller/withdrawals`, {
+      const res = await fetch(`${portalApi.getStoreApiBase()}/api/admin/reseller/withdrawals`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: portalApi.getAdminHeaders(),
         body: JSON.stringify({
           withdrawalId: payoutModalReq.id,
           status: 'paid',
@@ -214,9 +245,9 @@ export default function Resellers() {
     }
     setProcessingId(rejectModalReq.id);
     try {
-      const res = await fetch(`${STORE_API_BASE}/api/admin/reseller/withdrawals`, {
+      const res = await fetch(`${portalApi.getStoreApiBase()}/api/admin/reseller/withdrawals`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: portalApi.getAdminHeaders(),
         body: JSON.stringify({
           withdrawalId: rejectModalReq.id,
           status: 'rejected',
@@ -245,8 +276,9 @@ export default function Resellers() {
     }
     setProcessingId(id);
     try {
-      const res = await fetch(`${STORE_API_BASE}/api/admin/reseller/withdrawals?id=${encodeURIComponent(id)}`, {
+      const res = await fetch(`${portalApi.getStoreApiBase()}/api/admin/reseller/withdrawals?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
+        headers: portalApi.getAdminHeaders(),
       });
       const data = await res.json();
       if (data.success) {
@@ -318,6 +350,42 @@ export default function Resellers() {
           <span>Sync Data</span>
         </button>
       </div>
+
+      {authRequired && (
+        <form
+          onSubmit={handleSaveStoreKey}
+          className="p-4 rounded-2xl bg-amber-950/40 border border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5">
+            <KeyRound className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <div className="text-xs font-black text-amber-200">
+                Storefront Admin Session Required for Reseller APIs
+              </div>
+              <p className="text-[11px] text-amber-200/80 mt-0.5">
+                Enter your Storefront <code className="font-mono">ADMIN_KEY</code> (or set{' '}
+                <code className="font-mono">ADMIN_KEY</code> = <code className="font-mono">VITE_ADMIN_PASSWORD</code> on Vercel).
+              </p>
+              {authError && <p className="text-[11px] font-bold text-rose-300 mt-1">{authError}</p>}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <input
+              type="password"
+              value={storeKeyInput}
+              onChange={(e) => setStoreKeyInput(e.target.value)}
+              placeholder="Storefront ADMIN_KEY..."
+              className="px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs font-mono text-white outline-none"
+            />
+            <button
+              type="submit"
+              className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs"
+            >
+              Verify
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* KPI Stats Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
