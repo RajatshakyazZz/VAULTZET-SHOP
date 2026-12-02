@@ -99,39 +99,32 @@ export default function ReelsVideoPreview() {
   };
 
   return (
-    <section id="rbui-preview" className="py-6 sm:py-8 [contain:layout_style]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Outer Section Card Wrapper */}
-        <div className="rounded-[28px] sm:rounded-[36px] bg-slate-50 border border-slate-200/90 p-4 sm:p-6 space-y-6 shadow-sm">
-          
-          {/* Header Banner */}
-          <div className="rounded-[20px] bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 p-4 sm:p-5 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_10px_28px_rgba(2,6,23,0.35)] border border-red-500/30">
-            <div className="flex items-center gap-3">
-              <div className="w-[5px] h-10 bg-red-500 rounded-full shrink-0 shadow-[0_0_10px_rgba(239,68,68,0.5)]" />
-              <div>
-                <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight flex items-center gap-2">
-                  <span>Preview the Reels Before You Buy</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 font-bold hidden sm:inline-block">LIVE DEMO</span>
-                </h2>
-                <p className="text-xs sm:text-[13px] text-slate-300 font-medium mt-0.5">
-                  Watch real samples, check video quality, and choose the bundle that fits your content.
-                </p>
-              </div>
-            </div>
-
-            <Link
-              href="/reels"
-              prefetch={false}
-              className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-red-300 border border-red-500/40 text-xs font-bold transition-all shrink-0 flex items-center gap-1.5"
-            >
-              <span>View All Previews</span>
-              <ArrowRight className="w-3.5 h-3.5 text-red-300" />
-            </Link>
+    <section id="rbui-preview" className="vz-section-muted py-12 sm:py-14 [contain:layout_style]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
+        {/* Crisp Editorial Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <span className="vz-eyebrow block">WATCH SAMPLE REELS • LIVE PREVIEW</span>
+            <h2 className="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight leading-tight">
+              Preview the Reels Before You Buy
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-500 font-normal">
+              Watch real samples, check video quality, and choose the bundle that fits your content.
+            </p>
           </div>
 
-          {/* Video Preview Phones Horizontal Track */}
-          <div className="flex gap-4 overflow-x-auto pb-4 pt-2 scrollbar-none">
+          <Link
+            href="/reels"
+            prefetch={false}
+            className="vz-btn-outline px-4 py-2 text-xs inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0"
+          >
+            <span>View All Previews</span>
+            <ArrowRight className="w-3.5 h-3.5 text-red-600" />
+          </Link>
+        </div>
+
+        {/* Video Preview Phones Horizontal Track */}
+        <div className="flex gap-4 overflow-x-auto pb-4 pt-1 scrollbar-none">
             {reels.slice(0, 10).map((item) => {
               const isPlaying = activeVideoId === item.id;
               const parsed = parseVideoUrl(item.videoUrl);
@@ -146,7 +139,7 @@ export default function ReelsVideoPreview() {
               return (
                 <div
                   key={item.id}
-                  className="w-48 sm:w-52 aspect-[9/16] rounded-[26px] bg-[#101426] p-2.5 shadow-xl border-[3px] border-[#1c223c] relative flex flex-col justify-between overflow-hidden shrink-0 group select-none"
+                  className="w-48 sm:w-52 aspect-[9/16] rounded-[18px] bg-zinc-950 p-2.5 shadow-[0_14px_30px_rgba(24,24,27,0.16)] border-[4px] border-zinc-900 relative flex flex-col justify-between overflow-hidden shrink-0 group select-none"
                 >
                   {/* YouTube Iframe OR Lazy Poster / HTML5 Video on Play */}
                   {isYouTube && ytId ? (
@@ -254,10 +247,10 @@ export default function ReelsVideoPreview() {
                       {item.bundleTitle || item.title}
                     </Link>
 
-                    <button
+                      <button
                       type="button"
                       onClick={() => handleBuy(item)}
-                      className="px-2.5 py-1 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-[11px] font-black shrink-0 flex items-center gap-0.5 shadow-md active:scale-95 transition-all"
+                      className="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold shrink-0 flex items-center gap-0.5 shadow-sm active:scale-95 transition-all"
                     >
                       <span>Buy Now</span>
                       <span className="text-[13px] leading-none">›</span>
@@ -269,24 +262,21 @@ export default function ReelsVideoPreview() {
             })}
 
             {/* View All Card */}
-            <div className="w-48 sm:w-52 aspect-[9/16] rounded-[26px] bg-gradient-to-br from-slate-900 to-slate-950 p-5 shadow-xl border-[3px] border-dashed border-red-500/40 relative flex flex-col items-center justify-center text-center overflow-hidden shrink-0 group select-none">
-              <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                <ArrowRight className="w-6 h-6 text-red-400" />
+            <div className="w-48 sm:w-52 aspect-[9/16] rounded-[18px] bg-zinc-950 p-5 shadow-xl border-[3px] border-dashed border-red-500/50 relative flex flex-col items-center justify-center text-center overflow-hidden shrink-0 group select-none">
+              <div className="w-12 h-12 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                <ArrowRight className="w-5 h-5 text-red-400" />
               </div>
-              <h3 className="text-white font-black text-base leading-snug">Explore All 60+ Samples</h3>
-              <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">Watch interactive reels from all categories</p>
+              <h3 className="font-display text-white font-bold text-base leading-snug">Explore All 60+ Samples</h3>
+              <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">Watch interactive reels from all categories</p>
               <Link
                 href="/reels"
                 prefetch={false}
-                className="mt-4 px-4 py-2 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-bold shadow-md transition-all"
+                className="mt-4 vz-btn-red px-4 py-2 text-xs"
               >
                 View Full Feed →
               </Link>
             </div>
-          </div>
-
         </div>
-
       </div>
     </section>
   );

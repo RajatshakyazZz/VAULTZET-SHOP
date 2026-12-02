@@ -257,53 +257,54 @@ export default function ShopClient({
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
         {/* Top Header & 3 Stat Cards */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
-          <div>
-            <h1 className="text-2xl sm:text-4xl font-black text-slate-950 tracking-tight">
+          <div className="space-y-1.5">
+            <span className="vz-eyebrow block">VAULTZET CATALOG</span>
+            <h1 className="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight">
               All Reels Bundles
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5 sm:mt-1">
+            <p className="text-xs sm:text-sm text-zinc-500 font-normal">
               Search and find high-quality viral reels bundles ready to download and publish.
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-2.5 sm:py-2.5 sm:px-4 shadow-sm flex items-center gap-2 sm:gap-3">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-red-50 text-red-600 border border-red-200/60 flex items-center justify-center shrink-0">
+            <div className="bg-white border border-zinc-200 rounded-lg p-2.5 sm:py-2.5 sm:px-4 shadow-[0_5px_20px_rgba(24,24,27,0.04)] flex items-center gap-2 sm:gap-3">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-md bg-red-50 text-red-600 border border-red-200/70 flex items-center justify-center shrink-0">
                 <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-red-500/20" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs sm:text-base font-black text-slate-950 leading-tight truncate">
+                <div className="font-display text-xs sm:text-base font-bold text-zinc-950 leading-tight truncate">
                   {allBundles.length}
                 </div>
-                <div className="text-[9px] sm:text-[11px] font-semibold text-slate-500 truncate">
+                <div className="text-[9px] sm:text-[11px] font-medium text-zinc-500 truncate">
                   Total Bundles
                 </div>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-2.5 sm:py-2.5 sm:px-4 shadow-sm flex items-center gap-2 sm:gap-3">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-red-50 text-red-600 border border-red-200/60 flex items-center justify-center shrink-0">
+            <div className="bg-white border border-zinc-200 rounded-lg p-2.5 sm:py-2.5 sm:px-4 shadow-[0_5px_20px_rgba(24,24,27,0.04)] flex items-center gap-2 sm:gap-3">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-md bg-red-50 text-red-600 border border-red-200/70 flex items-center justify-center shrink-0">
                 <HardDrive className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs sm:text-base font-black text-slate-950 leading-tight truncate">
+                <div className="font-display text-xs sm:text-base font-bold text-zinc-950 leading-tight truncate">
                   Google Drive
                 </div>
-                <div className="text-[9px] sm:text-[11px] font-semibold text-slate-500 truncate">
+                <div className="text-[9px] sm:text-[11px] font-medium text-zinc-500 truncate">
                   Instant Access
                 </div>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-2.5 sm:py-2.5 sm:px-4 shadow-sm flex items-center gap-2 sm:gap-3">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-red-50 text-red-600 border border-red-200/60 flex items-center justify-center shrink-0">
+            <div className="bg-white border border-zinc-200 rounded-lg p-2.5 sm:py-2.5 sm:px-4 shadow-[0_5px_20px_rgba(24,24,27,0.04)] flex items-center gap-2 sm:gap-3">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-md bg-red-50 text-red-600 border border-red-200/70 flex items-center justify-center shrink-0">
                 <IndianRupee className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs sm:text-base font-black text-slate-950 leading-tight truncate">
+                <div className="font-display text-xs sm:text-base font-bold text-zinc-950 leading-tight truncate">
                   ₹49.00
                 </div>
-                <div className="text-[9px] sm:text-[11px] font-semibold text-slate-500 truncate">
+                <div className="text-[9px] sm:text-[11px] font-medium text-zinc-500 truncate">
                   Starting from
                 </div>
               </div>
@@ -314,9 +315,9 @@ export default function ShopClient({
         <FreeBundleOfferBanner variant="home" />
 
         {/* PROMINENT SEARCH BAR */}
-        <div ref={shopSearchRef} className="relative rounded-3xl bg-white border border-slate-200/90 p-3.5 sm:p-6 shadow-sm space-y-3.5 z-30">
+        <div ref={shopSearchRef} className="relative rounded-xl bg-white border border-zinc-200 p-3.5 sm:p-5 shadow-[0_5px_20px_rgba(24,24,27,0.04)] space-y-3.5 z-30">
           <form onSubmit={handleSearchSubmit} className="relative flex items-center">
-            <div className="absolute inset-y-0 left-0 pl-3.5 sm:pl-5 flex items-center pointer-events-none text-red-600">
+            <div className="absolute inset-y-0 left-0 pl-3.5 sm:pl-4 flex items-center pointer-events-none text-red-600">
               <Search className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
 
@@ -330,7 +331,7 @@ export default function ShopClient({
                 if (searchTerm.trim()) setIsDropdownOpen(true);
               }}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="w-full pl-10 sm:pl-13 pr-28 sm:pr-36 py-3 sm:py-3.5 rounded-2xl bg-slate-50/70 border-2 border-slate-200 focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-500/10 text-xs sm:text-base font-bold text-slate-950 placeholder:text-slate-400 focus:outline-none shadow-sm transition-all"
+              className="w-full pl-10 sm:pl-12 pr-28 sm:pr-36 py-3 rounded-lg bg-zinc-50 border border-zinc-200 focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-500/10 text-xs sm:text-sm font-semibold text-zinc-950 placeholder:text-zinc-400 focus:outline-none transition-all"
             />
 
             <div className="absolute inset-y-0 right-1.5 sm:right-2 flex items-center gap-1 sm:gap-1.5">
@@ -338,7 +339,7 @@ export default function ShopClient({
                 <button
                   type="button"
                   onClick={handleClearSearch}
-                  className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="p-1.5 sm:p-2 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer"
                   title="Clear search"
                   aria-label="Clear search"
                 >
@@ -348,7 +349,7 @@ export default function ShopClient({
 
               <button
                 type="submit"
-                className="px-3.5 sm:px-5 py-2 sm:py-2 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white text-xs sm:text-sm font-black shadow-md shadow-red-500/20 hover:shadow-lg transition-all flex items-center gap-1.5 shrink-0 active:scale-95 cursor-pointer"
+                className="vz-btn-red px-3.5 sm:px-5 py-2 text-xs sm:text-sm flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span>Search</span>
@@ -423,7 +424,7 @@ export default function ShopClient({
           )}
 
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
-            <span className="text-[11px] sm:text-xs font-extrabold text-slate-600 shrink-0 flex items-center gap-1">
+            <span className="text-[11px] sm:text-xs font-bold text-zinc-600 shrink-0 flex items-center gap-1">
               <TrendingUp className="w-3 h-3 text-red-600" />
               <span>Popular:</span>
             </span>
@@ -434,10 +435,10 @@ export default function ShopClient({
                   key={tag.query}
                   type="button"
                   onClick={() => handlePopularTagClick(tag.query)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-bold shrink-0 transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-red-600 text-white border border-red-500 shadow-xs font-black'
-                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-red-50/70 hover:border-red-300 hover:text-red-600'
+                      ? 'bg-red-600 text-white border border-red-600 shadow-xs'
+                      : 'bg-zinc-50 border border-zinc-200 text-zinc-700 hover:bg-red-50/70 hover:border-red-300 hover:text-red-600'
                   }`}
                 >
                   {tag.label}
@@ -448,14 +449,14 @@ export default function ShopClient({
         </div>
 
         {/* Toolbar */}
-        <div className="flex flex-row items-center justify-between gap-2 bg-white p-3 sm:px-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+        <div className="flex flex-row items-center justify-between gap-2 bg-white p-3 sm:px-5 rounded-lg border border-zinc-200 shadow-2xs">
           <div className="flex items-center gap-2 truncate">
-            <span className="text-[11px] sm:text-[13px] font-bold text-slate-700 truncate">
+            <span className="text-[11px] sm:text-[13px] font-bold text-zinc-700 truncate">
               Showing {filteredBundles.length > 0 ? (safePage - 1) * ITEMS_PER_PAGE + 1 : 0}–
               {Math.min(safePage * ITEMS_PER_PAGE, filteredBundles.length)} of {filteredBundles.length} bundles
             </span>
             {searchTerm && (
-              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-red-50 text-red-800 border border-red-200">
+              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-bold bg-red-50 text-red-800 border border-red-200">
                 <span>&ldquo;{searchTerm}&rdquo;</span>
                 <button
                   type="button"
@@ -470,14 +471,14 @@ export default function ShopClient({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <span className="text-[11px] sm:text-xs font-bold text-slate-500 hidden sm:inline">Sort by:</span>
+            <span className="text-[11px] sm:text-xs font-bold text-zinc-500 hidden sm:inline">Sort by:</span>
             <select
               value={sortBy}
               onChange={(e) => {
                 setSortBy(e.target.value as any);
                 setCurrentPage(1);
               }}
-              className="px-2.5 sm:px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-red-500 shadow-2xs cursor-pointer"
+              className="px-2.5 sm:px-3.5 py-1.5 rounded-md border border-zinc-200 text-xs font-bold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-red-500 cursor-pointer"
             >
               <option value="popular">Popular</option>
               <option value="price-low">Price: Low to High</option>
@@ -488,19 +489,19 @@ export default function ShopClient({
         </div>
 
         {paginatedBundles.length === 0 && (
-          <div className="py-16 text-center bg-white rounded-3xl border border-slate-200/90 p-8 space-y-3">
-            <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-700 border border-red-200/60 flex items-center justify-center mx-auto text-2xl">
+          <div className="py-16 text-center bg-white rounded-xl border border-zinc-200 p-8 space-y-3">
+            <div className="w-12 h-12 rounded-lg bg-red-50 text-red-700 border border-red-200 flex items-center justify-center mx-auto text-xl">
               🔍
             </div>
-            <h3 className="text-lg font-bold text-slate-950">
+            <h3 className="font-display text-lg font-bold text-zinc-950">
               {searchTerm ? `No bundles found for "${searchTerm}"` : 'No bundles found'}
             </h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            <p className="text-xs text-zinc-500 max-w-sm mx-auto">
               Try searching with another keyword like AI, Horror, Gym, Premanand, Cartoon, or Cars.
             </p>
             <button
               onClick={handleClearSearch}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white text-xs font-black hover:from-red-700 hover:to-rose-700 transition-colors shadow-sm cursor-pointer"
+              className="vz-btn-red px-5 py-2.5 text-xs cursor-pointer"
             >
               Show All Bundles
             </button>
@@ -508,7 +509,7 @@ export default function ShopClient({
         )}
 
         {/* Product Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
           {paginatedBundles.map((bundle) => {
             const origPrice = bundle.personalOriginalPrice || 499;
             const currPrice = bundle.personalPrice || 99;
@@ -527,7 +528,7 @@ export default function ShopClient({
             return (
               <div
                 key={bundle.id}
-                className="bg-white rounded-2xl sm:rounded-[24px] border border-slate-200/90 shadow-[0_2px_12px_rgba(15,23,42,0.03)] hover:shadow-[0_12px_28px_rgba(239,68,68,0.14)] hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden group"
+                className="vz-card flex flex-col overflow-hidden group"
               >
                 <Link
                   href={`/product/${bundle.slug}`}
@@ -544,7 +545,7 @@ export default function ShopClient({
                       ],
                     })
                   }
-                  className="relative aspect-[4/3] overflow-hidden bg-slate-900 block"
+                  className="relative aspect-[4/3] overflow-hidden bg-zinc-950 block border-b border-zinc-200"
                 >
                   <img
                     src={optimizeImageUrl(bundle.thumbnail, 384, 75)}
@@ -556,32 +557,25 @@ export default function ShopClient({
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
 
-                  <div className="absolute top-0 right-0 overflow-hidden w-20 h-20 sm:w-24 sm:h-24 pointer-events-none">
-                    {isBestSelling ? (
-                      <div className="absolute transform rotate-45 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white font-black text-[7px] sm:text-[8px] py-0.5 sm:py-1 right-[-34px] sm:right-[-32px] top-[14px] sm:top-[18px] w-[110px] sm:w-[120px] text-center shadow-md flex items-center justify-center gap-0.5">
-                        <span>★</span>
-                        <span>BEST SELLER</span>
-                      </div>
-                    ) : isTrending ? (
-                      <div className="absolute transform rotate-45 bg-gradient-to-r from-slate-950 to-slate-900 text-red-400 border border-red-500/30 font-black text-[7px] sm:text-[8px] py-0.5 sm:py-1 right-[-34px] sm:right-[-32px] top-[14px] sm:top-[18px] w-[110px] sm:w-[120px] text-center shadow-md flex items-center justify-center gap-0.5">
-                        <span>↗</span>
-                        <span>TRENDING</span>
-                      </div>
-                    ) : (
-                      <div className="absolute transform rotate-45 bg-gradient-to-r from-red-600 to-rose-600 text-white font-black text-[7.5px] sm:text-[9px] py-0.5 sm:py-1 right-[-34px] sm:right-[-32px] top-[14px] sm:top-[18px] w-[110px] sm:w-[120px] text-center shadow-md flex items-center justify-center gap-0.5">
-                        <span>🔥</span>
-                        <span>HOT</span>
-                      </div>
-                    )}
-                  </div>
+                  <span
+                    className={`absolute top-2 left-2 px-2 py-0.5 rounded font-bold text-[9px] sm:text-[10px] uppercase tracking-wider shadow-xs ${
+                      isBestSelling
+                        ? 'bg-red-600 text-white'
+                        : isTrending
+                        ? 'bg-zinc-950 text-red-400 border border-red-500/40'
+                        : 'bg-red-600 text-white'
+                    }`}
+                  >
+                    {isBestSelling ? 'BEST SELLER' : isTrending ? 'TRENDING' : 'HOT'}
+                  </span>
 
-                  <span className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 px-1.5 py-0.5 sm:px-2 rounded-md text-[9px] sm:text-[10px] font-black bg-black/80 text-white backdrop-blur-md border border-white/20 flex items-center gap-1">
+                  <span className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 px-1.5 py-0.5 sm:px-2 rounded text-[9px] sm:text-[10px] font-bold bg-zinc-950/90 text-white border border-white/15 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                     <span>{String(bundle.resolution || '').includes('1080') ? '1080P' : 'HD'}</span>
                   </span>
                 </Link>
 
-                <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3.5">
+                <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between space-y-2.5 sm:space-y-3.5">
                   <div className="space-y-1.5 sm:space-y-2">
                     <Link
                       href={`/product/${bundle.slug}`}
@@ -599,33 +593,33 @@ export default function ShopClient({
                         })
                       }
                     >
-                      <h2 className="font-extrabold text-xs sm:text-[14px] text-slate-900 hover:text-red-600 transition-colors line-clamp-2 leading-snug min-h-[32px] sm:min-h-[40px]">
+                      <h2 className="font-display font-bold text-xs sm:text-[14.5px] text-zinc-950 hover:text-red-600 transition-colors line-clamp-2 leading-snug min-h-[32px] sm:min-h-[40px]">
                         {bundle.title}
                       </h2>
                     </Link>
 
                     <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap">
-                      <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-extrabold bg-red-50 text-red-800 border border-red-200/50">
+                      <span className="px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-bold bg-red-50 text-red-700 border border-red-200/70">
                         {bundle.reelCount}+ Reels
                       </span>
-                      <span className="px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold bg-slate-100 text-slate-600 flex items-center gap-0.5">
+                      <span className="px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-semibold bg-zinc-100 text-zinc-600 flex items-center gap-0.5">
                         <Film className="w-2.5 h-2.5" />
                         <span>MP4</span>
                       </span>
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 space-y-2 sm:space-y-2.5">
+                  <div className="pt-2 border-t border-zinc-100 space-y-2 sm:space-y-2.5">
                     <div className="flex items-baseline justify-between gap-1 flex-wrap">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-[10px] sm:text-xs text-slate-400 line-through font-semibold">
+                        <span className="text-[10px] sm:text-xs text-zinc-400 line-through font-medium">
                           ₹{bundle.personalOriginalPrice}.00
                         </span>
-                        <span className="text-sm sm:text-lg font-black text-slate-950">
+                        <span className="font-display text-sm sm:text-lg font-bold text-zinc-950">
                           ₹{bundle.personalPrice}.00
                         </span>
                       </div>
-                      <span className="px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         {discount}% OFF
                       </span>
                     </div>
@@ -634,7 +628,7 @@ export default function ShopClient({
                       <button
                         type="button"
                         onClick={() => addToCart(bundle, 'personal')}
-                        className="p-2 sm:p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-red-50 hover:border-red-300 text-slate-700 hover:text-red-700 transition-colors shadow-2xs shrink-0 flex items-center justify-center active:scale-95 cursor-pointer"
+                        className="vz-btn-outline p-2 sm:p-2.5 text-zinc-700 hover:text-red-600 shrink-0 flex items-center justify-center cursor-pointer"
                         aria-label="Add to cart"
                         title="Add to cart"
                       >
@@ -644,7 +638,7 @@ export default function ShopClient({
                       <button
                         type="button"
                         onClick={() => buyNow(bundle, 'personal')}
-                        className="flex-1 py-2 sm:py-2.5 px-2 sm:px-4 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-black text-[11px] sm:text-xs flex items-center justify-center shadow-md shadow-red-500/20 transition-all active:scale-95 cursor-pointer"
+                        className="flex-1 vz-btn-red py-2 sm:py-2.5 px-2 sm:px-4 text-[11px] sm:text-xs flex items-center justify-center cursor-pointer"
                       >
                         Buy Now
                       </button>

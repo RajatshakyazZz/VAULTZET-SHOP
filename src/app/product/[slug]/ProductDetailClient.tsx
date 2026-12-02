@@ -338,7 +338,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start vz-fade-in">
           {/* LEFT: Clean Framed Showcase & Thumbnails */}
           <div className="lg:col-span-6 space-y-3">
-            <div className="relative aspect-[4/3] rounded-2xl sm:rounded-3xl overflow-hidden bg-slate-950 border border-slate-200/90 shadow-[0_18px_45px_-16px_rgba(15,23,42,0.16)] group">
+            <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-zinc-950 border border-zinc-200 shadow-[0_18px_45px_-16px_rgba(24,24,27,0.16)] group">
               <img
                 src={optimizeImageUrl(currentImage, 1024)}
                 alt={
@@ -413,18 +413,18 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
 
           {/* RIGHT: Clean Unified Purchase Card */}
           <div className="lg:col-span-6">
-            <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-[0_18px_50px_-18px_rgba(15,23,42,0.08)] space-y-4">
+            <div className="bg-white rounded-xl border border-zinc-200 p-4 sm:p-6 shadow-[0_12px_36px_-16px_rgba(24,24,27,0.08)] space-y-4">
               {/* Top Meta Row + Title + Share */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link
                       href={`/category/${safeCategorySlug}`}
-                      className="px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200/70 font-bold text-[11px] uppercase tracking-wider hover:bg-red-100 transition-colors"
+                      className="px-2.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200/70 font-bold text-[11px] uppercase tracking-wider hover:bg-red-100 transition-colors"
                     >
                       {safeCategoryName}
                     </Link>
-                    <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                    <span className="text-[11px] font-bold text-zinc-500 tabular-nums">
                       {p.reelCount || 1000}+ Reels
                     </span>
                   </div>
@@ -432,14 +432,14 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                   <button
                     type="button"
                     onClick={handleShare}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-100 hover:bg-zinc-200/80 text-zinc-700 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
                   >
                     <Share2 className="w-3 h-3" />
                     <span>{copiedShare ? 'Copied!' : 'Share'}</span>
                   </button>
                 </div>
 
-                <h1 className="text-xl sm:text-[25px] font-black text-slate-950 tracking-[-0.02em] leading-[1.22]">
+                <h1 className="font-display text-xl sm:text-[26px] font-bold text-zinc-950 tracking-[-0.02em] leading-[1.2]">
                   {p.title}
                 </h1>
 
@@ -552,7 +552,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 <button
                   type="button"
                   onClick={triggerPrimaryBuy}
-                  className="vz-cta-sheen w-full py-3.5 sm:py-4 px-5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-black text-sm sm:text-base shadow-[0_12px_26px_-8px_rgba(220,38,38,0.45)] hover:-translate-y-0.5 active:scale-[0.985] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
+                  className="vz-cta-sheen vz-btn-red w-full py-3.5 sm:py-4 px-5 text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Zap className="w-4 h-4 fill-white" />
                   <span className="tabular-nums">
@@ -564,7 +564,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 <button
                   type="button"
                   onClick={() => addToCart(p, 'personal')}
-                  className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] cursor-pointer"
+                  className="vz-btn-outline w-full py-2.5 px-4 text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <ShoppingCart className="w-4 h-4 text-red-600" />
                   <span>Add to Cart</span>
@@ -634,13 +634,13 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         </section>
 
         {/* SECTION 2: "EVERYTHING YOU NEED TO CREATE" COLLAPSIBLE OVERVIEW CARD */}
-        <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-2xs space-y-3">
+        <section className="bg-white rounded-xl border border-zinc-200 p-4 sm:p-6 shadow-2xs space-y-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-lg bg-red-600 text-white flex items-center justify-center shrink-0">
               <Layers className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-base sm:text-lg font-black text-slate-950 tracking-tight">
+              <h2 className="font-display text-base sm:text-lg font-bold text-zinc-950 tracking-tight">
                 Everything You Need to Create
               </h2>
               <p className="text-[11px] font-semibold text-slate-500">
@@ -738,10 +738,10 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         </section>
 
         {/* SECTION 4: BUNDLE SPECS (CLEAN 2-COLUMN ICON GRID) */}
-        <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-2xs space-y-4">
+        <section className="bg-white rounded-xl border border-zinc-200 p-4 sm:p-6 shadow-2xs space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base sm:text-xl font-black text-slate-950 tracking-tight">
+              <h2 className="font-display text-base sm:text-xl font-bold text-zinc-950 tracking-tight">
                 Bundle Specs
               </h2>
               <p className="text-xs text-slate-500">
@@ -778,12 +778,12 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         </section>
 
         {/* SECTION 5: "MADE FOR EVERY CREATOR" (2-COL TINTED GRID) */}
-        <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-2xs space-y-4">
+        <section className="bg-white rounded-xl border border-zinc-200 p-4 sm:p-6 shadow-2xs space-y-4">
           <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-red-600 block">
+            <span className="vz-eyebrow block">
               Built for Growth
             </span>
-            <h2 className="text-base sm:text-xl font-black text-slate-950 tracking-tight">
+            <h2 className="font-display text-base sm:text-xl font-bold text-zinc-950 tracking-tight">
               Made for Every Creator
             </h2>
           </div>

@@ -75,202 +75,154 @@ export default function MembershipPlans({ initialMetrics }: MembershipPlansProps
   const targetProductSlug = isReseller ? 'all-bundles-reseller-rights' : 'all-bundles-personal-use';
 
   return (
-    <section id="vaultzet-plans" className="py-6 sm:py-10 [contain:layout_style]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Outer Section Card Wrapper */}
-        <div className="relative rounded-[28px] sm:rounded-[34px] bg-white border border-slate-200/90 p-4 sm:p-7 space-y-6 shadow-[0_12px_40px_rgba(15,23,42,0.04)] overflow-hidden">
-          
-          {/* Top Gradient Accent Bar */}
-          <div className="absolute top-0 left-6 right-6 h-[3px] bg-gradient-to-r from-red-600 via-rose-500 to-red-600 rounded-b-full" />
-
-          {/* Centered Midnight Slate & Imperial Red Header Banner */}
-          <div className="max-w-[660px] mx-auto relative rounded-[20px] bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 px-6 py-5 sm:px-8 sm:py-6 text-white border border-red-500/35 shadow-[0_14px_35px_rgba(0,0,0,0.3)] overflow-hidden">
-            {/* Subtle glossy curve in top-right */}
-            <div className="pointer-events-none absolute -top-12 -right-8 w-44 h-44 rounded-full bg-red-500/10 blur-xl" />
-            {/* Left vertical red indicator bar */}
-            <div className="hidden sm:block absolute left-3.5 top-4 bottom-4 w-[4px] bg-gradient-to-b from-red-500 to-rose-600 rounded-full shadow-[0_0_8px_rgba(239,68,68,0.5)]" />
-
-            <div className="relative text-center space-y-1.5">
-              <h2 className="text-xl sm:text-[29px] font-black text-white tracking-tight leading-tight">
-                Unlock Every Reels Bundle in One Plan
-              </h2>
-              <p className="text-xs sm:text-[13.5px] text-slate-300 font-medium max-w-md mx-auto leading-relaxed">
-                Choose Personal or Reseller access, pay once,
-                <br className="hidden sm:inline" /> and unlock every bundle included with your plan.
-              </p>
-            </div>
-          </div>
-
-          {/* Segmented Tab Switcher (Personal vs Reseller) */}
-          <div className="max-w-[530px] mx-auto bg-slate-100 p-1.5 rounded-[18px] grid grid-cols-2 gap-1.5 border border-slate-200">
-            <button
-              type="button"
-              onClick={() => setSelectedTab('personal')}
-              className={`py-2.5 px-4 rounded-[14px] text-left transition-all ${
-                !isReseller
-                  ? 'bg-white shadow-[0_2px_10px_rgba(15,23,42,0.06)] border border-slate-200/90'
-                  : 'hover:bg-white/50 border border-transparent'
-              }`}
-            >
-              <div
-                className={`text-xs sm:text-[13.5px] font-extrabold ${
-                  !isReseller ? 'text-red-600' : 'text-slate-600'
-                }`}
-              >
-                Personal
-              </div>
-              <div className="text-[11px] text-slate-500 font-medium mt-0.5">
-                For your own pages
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedTab('reseller')}
-              className={`py-2.5 px-4 rounded-[14px] text-left transition-all flex items-start justify-between gap-2 ${
-                isReseller
-                  ? 'bg-white shadow-[0_2px_10px_rgba(15,23,42,0.06)] border border-slate-200/90'
-                  : 'hover:bg-white/50 border border-transparent'
-              }`}
-            >
-              <div>
-                <div
-                  className={`text-xs sm:text-[13.5px] font-extrabold ${
-                    isReseller ? 'text-red-600' : 'text-slate-600'
-                  }`}
-                >
-                  Reseller
-                </div>
-                <div className="text-[11px] text-slate-500 font-medium mt-0.5">
-                  For resale &amp; clients
-                </div>
-              </div>
-              <span className="text-[9.5px] font-black uppercase tracking-wider text-red-900 bg-red-100/90 border border-red-300/60 px-2.5 py-0.5 rounded-full shrink-0">
-                POPULAR
-              </span>
-            </button>
-          </div>
-
-          {/* Main Plan Card */}
-          <div className="relative rounded-[26px] p-5 sm:p-7 space-y-6 transition-colors bg-slate-50/70 border border-slate-200/90 shadow-[0_10px_30px_rgba(15,23,42,0.03)]">
-            {/* 2-Column Content Grid: Left (Header + Price Box) | Right (Checklist Card) */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 items-stretch">
-              
-              {/* Left Column: Plan Header + One-Time Price Box */}
-              <div className="md:col-span-6 flex flex-col justify-between space-y-5">
-                {/* Icon + Badge + Title + Description */}
-                <div className="flex items-start gap-3.5">
-                  <div className="w-12 h-12 rounded-[16px] text-white flex items-center justify-center shrink-0 bg-gradient-to-br from-red-600 to-rose-600 shadow-[0_6px_16px_rgba(225,29,72,0.3)]">
-                    {isReseller ? (
-                      <ArrowUpRight className="w-5 h-5 text-white stroke-[2.5]" />
-                    ) : (
-                      <Play className="w-4 h-4 fill-white text-white ml-0.5" />
-                    )}
-                  </div>
-
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full inline-block bg-red-50 text-red-900 border border-red-200/60">
-                      {isReseller ? 'RESELLER ACCESS' : 'PERSONAL ACCESS'}
-                    </span>
-                    <h3 className="text-xl sm:text-[22px] font-black text-slate-950 leading-snug">
-                      <Link href={`/product/${targetProductSlug}`} className="hover:text-red-600 transition-colors">
-                        {currentPlan.name}
-                      </Link>
-                    </h3>
-                    <p className="text-xs sm:text-[13px] text-slate-600 font-medium leading-relaxed">
-                      {currentPlan.subtitle}
-                    </p>
-                  </div>
-                </div>
-
-                {/* One-Time Price Box */}
-                <div className="rounded-[20px] p-5 space-y-2.5 bg-white border border-slate-200/90">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10.5px] font-extrabold tracking-wider text-slate-500 uppercase">
-                      ONE-TIME PRICE
-                    </span>
-                    <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 font-extrabold text-[11px] px-3 py-0.5 rounded-full">
-                      {currentPlan.discountPercentage}% OFF
-                    </span>
-                  </div>
-
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="text-4xl sm:text-[42px] font-black leading-none tracking-tight text-red-600">
-                      ₹{currentPlan.price}
-                    </span>
-                    <span className="text-slate-400 text-base sm:text-[17px] line-through decoration-red-500/75 decoration-2 font-bold">
-                      ₹{currentPlan.originalPrice}
-                    </span>
-                  </div>
-
-                  <div className="text-[11.5px] text-slate-600 font-bold">
-                    Pay once • Instant access
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column: Enclosed White Checklist Card */}
-              <div className="md:col-span-6 relative rounded-[20px] bg-white px-5 py-3.5 flex flex-col justify-center border border-slate-200/90 divide-y divide-slate-100">
-                {/* Floating BEST VALUE pill on Reseller tab */}
-                {isReseller && (
-                  <span className="absolute -top-3 right-4 bg-gradient-to-r from-red-600 to-rose-600 text-white text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full shadow-sm">
-                    BEST VALUE
-                  </span>
-                )}
-
-                {currentPlan.features.map((item, index) => {
-                  const isImportRow = isReseller && index === 1;
-                  const resolvedItem = /Access to \d+\+? published reels bundles/i.test(item)
-                    ? `Access to ${metrics.bundleCount} published reels bundles`
-                    : item;
-                  return (
-                    <div
-                      key={index}
-                      className="py-2.5 flex items-center gap-3 first:pt-1 last:pb-1"
-                    >
-                      <div className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 bg-red-50 text-red-600">
-                        {isImportRow ? (
-                          <RotateCw className="w-3 h-3 stroke-[2.75]" />
-                        ) : (
-                          <Check className="w-3 h-3 stroke-[3]" />
-                        )}
-                      </div>
-                      <span
-                        className={`text-xs sm:text-[13px] ${
-                          isImportRow
-                            ? 'font-extrabold text-red-600'
-                            : 'font-bold text-slate-800'
-                        }`}
-                      >
-                        {resolvedItem}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
-            </div>
-
-            {/* Full-Width Imperial Red Gradient CTA Button: Navigates to respective product page */}
-            <Link
-              href={`/product/${targetProductSlug}`}
-              className="w-full py-3.5 sm:py-4 px-6 rounded-[16px] bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-black text-sm sm:text-[15px] flex items-center justify-center gap-2.5 shadow-[0_10px_26px_rgba(225,29,72,0.35)] transition-all hover:scale-[1.005]"
-            >
-              <span>
-                {isReseller ? 'Get Reseller Access' : 'Get Personal Access'}
-              </span>
-              <span className="w-5 h-5 rounded-full bg-white/25 flex items-center justify-center">
-                <ArrowRight className="w-3.5 h-3.5 text-white stroke-[2.5]" />
-              </span>
-            </Link>
-
-            {/* Bottom Accent Line */}
-            <div className="absolute bottom-0 left-10 right-10 h-[3px] rounded-t-full bg-gradient-to-r from-red-600 via-rose-500 to-red-600" />
-          </div>
-
+    <section id="vaultzet-plans" className="vz-section-muted py-12 sm:py-16 [contain:layout_style]">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        {/* Centered Editorial Heading */}
+        <div className="text-center max-w-2xl mx-auto space-y-2.5">
+          <span className="vz-eyebrow block">MEET YOUR ALL-ACCESS SHORTCUT</span>
+          <h2 className="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight leading-tight">
+            Unlock Every Reels Bundle in One Plan
+          </h2>
+          <p className="text-xs sm:text-sm text-zinc-500 font-normal leading-relaxed">
+            Choose Personal or Reseller access, pay once, and unlock every bundle included with your plan.
+          </p>
         </div>
 
+        {/* Segmented Tab Switcher (Personal vs Reseller) */}
+        <div className="max-w-[530px] mx-auto bg-zinc-200/70 p-1 rounded-lg grid grid-cols-2 gap-1 border border-zinc-200">
+          <button
+            type="button"
+            onClick={() => setSelectedTab('personal')}
+            className={`py-2.5 px-4 rounded-md text-left transition-all ${
+              !isReseller
+                ? 'bg-white shadow-xs border border-zinc-200'
+                : 'hover:bg-white/50 border border-transparent'
+            }`}
+          >
+            <div className={`text-xs sm:text-[13.5px] font-bold ${!isReseller ? 'text-red-600' : 'text-zinc-600'}`}>
+              Personal
+            </div>
+            <div className="text-[11px] text-zinc-500 font-medium mt-0.5">
+              For your own pages
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedTab('reseller')}
+            className={`py-2.5 px-4 rounded-md text-left transition-all flex items-start justify-between gap-2 ${
+              isReseller
+                ? 'bg-white shadow-xs border border-zinc-200'
+                : 'hover:bg-white/50 border border-transparent'
+            }`}
+          >
+            <div>
+              <div className={`text-xs sm:text-[13.5px] font-bold ${isReseller ? 'text-red-600' : 'text-zinc-600'}`}>
+                Reseller
+              </div>
+              <div className="text-[11px] text-zinc-500 font-medium mt-0.5">
+                For resale &amp; clients
+              </div>
+            </div>
+            <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded shrink-0">
+              POPULAR
+            </span>
+          </button>
+        </div>
+
+        {/* Main Crisp Plan Card */}
+        <div className="relative rounded-xl bg-white border border-zinc-200 p-5 sm:p-8 space-y-6 shadow-[0_8px_30px_rgba(24,24,27,0.05)]">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+            {/* Left Column: Plan Header + Price Box */}
+            <div className="md:col-span-6 flex flex-col justify-between space-y-5">
+              <div className="flex items-start gap-3.5">
+                <div className="w-11 h-11 rounded-lg bg-red-600 text-white flex items-center justify-center shrink-0">
+                  {isReseller ? (
+                    <ArrowUpRight className="w-5 h-5 text-white stroke-[2.5]" />
+                  ) : (
+                    <Play className="w-4 h-4 fill-white text-white ml-0.5" />
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <span className="vz-eyebrow block">
+                    {isReseller ? 'RESELLER ACCESS' : 'PERSONAL ACCESS'}
+                  </span>
+                  <h3 className="font-display text-xl sm:text-[22px] font-bold text-zinc-950 leading-snug">
+                    <Link href={`/product/${targetProductSlug}`} className="hover:text-red-600 transition-colors">
+                      {currentPlan.name}
+                    </Link>
+                  </h3>
+                  <p className="text-xs sm:text-[13px] text-zinc-500 leading-relaxed">
+                    {currentPlan.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-lg p-5 space-y-2 bg-zinc-50 border border-zinc-200">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-extrabold tracking-wider text-zinc-500 uppercase">
+                    ONE-TIME PRICE
+                  </span>
+                  <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px] px-2.5 py-0.5 rounded">
+                    {currentPlan.discountPercentage}% OFF
+                  </span>
+                </div>
+
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-display text-4xl font-bold leading-none tracking-tight text-red-600">
+                    ₹{currentPlan.price}
+                  </span>
+                  <span className="text-zinc-400 text-base line-through decoration-red-500/75 decoration-2 font-semibold">
+                    ₹{currentPlan.originalPrice}
+                  </span>
+                </div>
+
+                <div className="text-[11.5px] text-zinc-600 font-semibold">
+                  Pay once • Instant Google Drive access
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Checklist */}
+            <div className="md:col-span-6 relative rounded-lg bg-zinc-50/70 px-5 py-4 flex flex-col justify-center border border-zinc-200 divide-y divide-zinc-200/70">
+              {isReseller && (
+                <span className="absolute -top-3 right-4 bg-red-600 text-white text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded shadow-xs">
+                  BEST VALUE
+                </span>
+              )}
+
+              {currentPlan.features.map((item, index) => {
+                const isImportRow = isReseller && index === 1;
+                const resolvedItem = /Access to \d+\+? published reels bundles/i.test(item)
+                  ? `Access to ${metrics.bundleCount} published reels bundles`
+                  : item;
+                return (
+                  <div key={index} className="py-2.5 flex items-center gap-3 first:pt-1 last:pb-1">
+                    <div className="w-5 h-5 rounded flex items-center justify-center shrink-0 bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      {isImportRow ? (
+                        <RotateCw className="w-3 h-3 stroke-[2.75]" />
+                      ) : (
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      )}
+                    </div>
+                    <span className={`text-xs sm:text-[13px] ${isImportRow ? 'font-bold text-red-600' : 'font-semibold text-zinc-800'}`}>
+                      {resolvedItem}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <Link
+            href={`/product/${targetProductSlug}`}
+            className="w-full py-3.5 sm:py-4 px-6 vz-btn-red text-sm uppercase tracking-wide flex items-center justify-center gap-2"
+          >
+            <span>{isReseller ? 'Get Reseller Access' : 'Get Personal Access'}</span>
+            <ArrowRight className="w-4 h-4 text-white stroke-[2.5]" />
+          </Link>
+        </div>
       </div>
     </section>
   );

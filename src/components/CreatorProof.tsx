@@ -34,68 +34,64 @@ export default function CreatorProof() {
   ];
 
   return (
-    <section className="py-14 sm:py-20 border-t border-slate-100 [contain:layout_style]">
+    <section className="vz-section-muted py-14 sm:py-16 [contain:layout_style]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Heading */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-red-50 text-red-900 border border-red-200/60 text-xs font-black uppercase tracking-wider mb-2">
-            📊 Proven Results
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-black text-slate-950 tracking-tight">
+        {/* Centered Editorial Heading */}
+        <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
+          <span className="vz-eyebrow block">PROVEN RESULTS • CREATOR PROOF</span>
+          <h2 className="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight">
             Creator Growth in Real Numbers
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 mt-1 font-medium">
-            See how creators and page owners are dominating the algorithm with our ready-to-post reels.
+          <p className="text-xs sm:text-sm text-zinc-500 font-normal">
+            See how creators and page owners are scaling consistently with our ready-to-post reels.
           </p>
         </div>
 
-        {/* Stats 4-Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-12">
+        {/* Stats 4-Grid (Crisp Reference Cards) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
           {stats.map((stat, i) => {
             const Icon = stat.icon;
             return (
               <div
                 key={i}
-                className="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm text-center flex flex-col items-center justify-center space-y-2 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(239,68,68,0.1)] transition-all"
+                className="vz-card p-6 text-center flex flex-col items-center justify-center space-y-2"
               >
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${stat.color} mb-1`}>
-                  <Icon className="w-6 h-6" />
+                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${stat.color} mb-1`}>
+                  <Icon className="w-5 h-5" />
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-slate-950">{stat.value}</div>
-                <div className="text-xs font-semibold text-slate-500">{stat.label}</div>
+                <div className="font-display text-2xl sm:text-3xl font-bold text-zinc-950">{stat.value}</div>
+                <div className="text-xs font-medium text-zinc-500">{stat.label}</div>
               </div>
             );
           })}
         </div>
 
         {/* Testimonial Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
           {testimonials.map((t, i) => (
             <div
               key={i}
-              className="p-6 sm:p-7 rounded-3xl bg-white border border-slate-200/80 shadow-sm flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow"
+              className="vz-card p-6 flex flex-col justify-between space-y-4"
             >
               <div className="space-y-3">
-                <div className="inline-block px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <div className="inline-block px-2.5 py-0.5 rounded text-[10.5px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
                   {t.metric}
                 </div>
-                <p className="text-sm text-slate-800 font-medium leading-relaxed italic">
-                  "{t.quote}"
+                <p className="text-[13.5px] text-zinc-700 font-normal leading-relaxed">
+                  &ldquo;{t.quote}&rdquo;
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-4 border-t border-zinc-100 flex items-center justify-between">
                 <div>
-                  <h3 className="font-extrabold text-sm text-slate-950">{t.name}</h3>
-                  <p className="text-xs text-red-700 font-bold">{t.channel}</p>
+                  <h3 className="font-display font-bold text-sm text-zinc-950">{t.name}</h3>
+                  <p className="text-xs text-red-600 font-semibold">{t.channel}</p>
                 </div>
-                <span className="text-xs font-bold text-slate-500">{t.followers}</span>
+                <span className="text-xs font-semibold text-zinc-500">{t.followers}</span>
               </div>
             </div>
           ))}
         </div>
-
       </div>
     </section>
   );

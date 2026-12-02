@@ -1,7 +1,22 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { Suspense } from 'react';
+import { DM_Sans, Space_Grotesk } from 'next/font/google';
 import './globals.css';
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-display',
+  display: 'swap',
+});
 import { CartProvider } from '@/context/CartContext';
 import { StoreSettingsProvider } from '@/context/StoreSettingsContext';
 import { ResellerAuthProvider } from '@/context/ResellerAuthContext';
@@ -161,7 +176,7 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="en-IN">
+    <html lang="en-IN" className={`${dmSans.variable} ${spaceGrotesk.variable}`}>
       <head>
         <meta httpEquiv="Content-Security-Policy" content="upgrade-insecure-requests" />
         {GSC_VERIFICATION && (

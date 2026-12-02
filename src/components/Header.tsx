@@ -147,13 +147,13 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-slate-100 shadow-[0_2px_10px_rgba(20,10,50,0.02)]">
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-zinc-200">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-[66px] sm:h-[74px] gap-2 sm:gap-3">
+        <div className="flex items-center justify-between h-[68px] sm:h-[78px] gap-2 sm:gap-3">
           
           {/* Dynamic Brand Logo synced with Admin Panel */}
           <Link href="/" prefetch={false} className="flex items-center gap-2 sm:gap-2.5 group min-w-0 flex-1 md:flex-none md:shrink-0">
-            <div className="w-8 h-8 sm:w-10 sm:h-9 rounded-xl bg-black border border-slate-800/80 overflow-hidden flex items-center justify-center shrink-0 shadow-sm shadow-red-600/20 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 rounded-[8px] bg-zinc-950 border border-zinc-800 overflow-hidden flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <img
                 src="/logo.webp"
                 alt="Vaultzet Store Logo"
@@ -164,10 +164,11 @@ export default function Header() {
               />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="font-black text-[13px] sm:text-[17px] text-slate-950 tracking-tight leading-tight whitespace-nowrap">
+              <span className="font-display font-bold text-[15px] sm:text-[18px] text-zinc-950 tracking-tight leading-tight whitespace-nowrap">
                 {settings.storeName}
+                <span className="text-red-600">.</span>
               </span>
-              <span className="text-[9px] sm:text-[12px] font-medium text-slate-500 tracking-tight whitespace-nowrap">
+              <span className="text-[9px] sm:text-[11px] font-medium text-zinc-500 tracking-tight whitespace-nowrap">
                 {settings.tagline}
               </span>
             </div>
@@ -182,26 +183,26 @@ export default function Header() {
                   key={link.name}
                   href={link.href}
                   prefetch={false}
-                  className={`text-[15px] transition-all relative py-1 ${
-                    isActive ? 'text-slate-900 font-extrabold' : 'text-slate-600 font-bold hover:text-red-600'
+                  className={`text-[13.5px] transition-colors relative py-1 ${
+                    isActive ? 'text-zinc-950 font-bold' : 'text-zinc-500 font-semibold hover:text-red-600'
                   }`}
                 >
                   {link.name}
                   {isActive && (
-                    <span className="absolute -bottom-1 left-0 right-0 h-[3px] bg-red-600 rounded-full" />
+                    <span className="absolute -bottom-1 left-0 right-0 h-[2.5px] bg-red-600 rounded-full" />
                   )}
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right Tools matching Competitor Screenshots */}
+          {/* Right Tools */}
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            {/* Desktop Pill Search Box with Instant Live Autocomplete Dropdown */}
+            {/* Desktop Search Box */}
             <div ref={desktopSearchRef} className="relative hidden sm:block">
               <form
                 onSubmit={handleSearchSubmit}
-                className="flex items-center bg-slate-50 hover:bg-red-50/40 focus-within:bg-white border border-slate-200 rounded-full pl-3.5 pr-2 py-0.5 focus-within:ring-2 focus-within:ring-red-500/20 focus-within:border-red-500 transition-all"
+                className="flex items-center bg-zinc-50 hover:bg-white focus-within:bg-white border border-zinc-200 rounded-md pl-3 pr-2 py-0.5 focus-within:ring-2 focus-within:ring-red-500/15 focus-within:border-red-500 transition-all"
               >
                 <Search className="w-4 h-4 text-red-600 shrink-0" />
                 <input
@@ -215,14 +216,14 @@ export default function Header() {
                     if (searchQuery.trim()) setIsDropdownOpen(true);
                   }}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  className="w-44 lg:w-56 py-2 px-2 bg-transparent text-[13px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                  className="w-44 lg:w-52 py-1.5 px-2 bg-transparent text-[13px] font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
                 />
                 {searchQuery ? (
                   <button
                     type="button"
                     onClick={handleClearSearch}
                     aria-label="Clear search"
-                    className="p-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors shrink-0"
+                    className="p-1 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -231,43 +232,43 @@ export default function Header() {
 
               {/* Instant Dropdown Results for Desktop */}
               {isDropdownOpen && searchQuery.trim() && (
-                <div className="absolute top-full right-0 mt-2 w-80 lg:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="p-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold text-red-800 uppercase tracking-wider flex items-center gap-1">
+                <div className="absolute top-full right-0 mt-2 w-80 lg:w-96 bg-white rounded-lg shadow-2xl border border-zinc-200 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="p-2.5 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold text-red-600 uppercase tracking-wider flex items-center gap-1">
                       <Sparkles className="w-3 h-3 text-red-600" />
                       <span>{searchResults.length} Bundle{searchResults.length !== 1 ? 's' : ''} Found</span>
                     </span>
                     {searchResults.length > 0 && (
-                      <span className="text-[10px] text-slate-400 font-medium">Click to open</span>
+                      <span className="text-[10px] text-zinc-400 font-medium">Click to open</span>
                     )}
                   </div>
 
-                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 p-1">
+                  <div className="max-h-80 overflow-y-auto divide-y divide-zinc-100 p-1">
                     {searchResults.slice(0, 5).map((bundle) => (
                       <Link
                         key={bundle.id}
                         href={`/product/${bundle.slug}`}
                         onClick={() => setIsDropdownOpen(false)}
-                        className="flex items-center gap-3 p-2 rounded-xl hover:bg-red-50/70 transition-colors group"
+                        className="flex items-center gap-3 p-2 rounded-md hover:bg-red-50/70 transition-colors group"
                       >
                         <img
                           src={bundle.thumbnail}
                           alt={bundle.title}
-                          className="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-900 border border-slate-200"
+                          className="w-11 h-11 rounded-md object-cover shrink-0 bg-zinc-900 border border-zinc-200"
                         />
                         <div className="min-w-0 flex-1">
-                          <h4 className="text-xs font-bold text-slate-950 line-clamp-1 group-hover:text-red-600 transition-colors">
+                          <h4 className="text-xs font-bold text-zinc-950 line-clamp-1 group-hover:text-red-600 transition-colors">
                             {bundle.title}
                           </h4>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-200/60 px-1.5 py-0.5 rounded">
+                            <span className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-200/70 px-1.5 py-0.5 rounded">
                               {bundle.reelCount}+ Reels
                             </span>
-                            <span className="text-xs font-black text-slate-950">
+                            <span className="text-xs font-black text-zinc-950">
                               ₹{bundle.personalPrice || 49}
                             </span>
                             {bundle.personalOriginalPrice && (
-                              <span className="text-[10px] text-gray-400 line-through">
+                              <span className="text-[10px] text-zinc-400 line-through">
                                 ₹{bundle.personalOriginalPrice}
                               </span>
                             )}
@@ -277,9 +278,9 @@ export default function Header() {
                     ))}
 
                     {searchResults.length === 0 && (
-                      <div className="py-6 text-center text-xs text-gray-500 space-y-1">
-                        <p className="font-semibold text-gray-700">No matching bundles</p>
-                        <p className="text-[11px] text-gray-400">Try AI, Horror, Gym, Premanand, Car</p>
+                      <div className="py-6 text-center text-xs text-zinc-500 space-y-1">
+                        <p className="font-semibold text-zinc-700">No matching bundles</p>
+                        <p className="text-[11px] text-zinc-400">Try AI, Horror, Gym, Premanand, Car</p>
                       </div>
                     )}
                   </div>
@@ -288,7 +289,7 @@ export default function Header() {
                     <button
                       type="button"
                       onClick={handleViewAllResults}
-                      className="w-full py-2.5 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white text-xs font-bold text-center block transition-all"
+                      className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold text-center block transition-colors"
                     >
                       View all {searchResults.length} results in Shop &rarr;
                     </button>
@@ -297,7 +298,7 @@ export default function Header() {
               )}
             </div>
 
-            {/* Mobile Search Button matching Screenshots 1 & 4 */}
+            {/* Mobile Search Button */}
             <button
               type="button"
               onClick={() => {
@@ -305,32 +306,32 @@ export default function Header() {
                 if (isMobileMenuOpen) setIsMobileMenuOpen(false);
               }}
               aria-label="Search"
-              className="sm:hidden w-9 h-9 rounded-xl bg-red-50 text-red-800 border border-red-200/60 flex items-center justify-center hover:bg-red-100 transition-colors shrink-0"
+              className="sm:hidden w-9 h-9 rounded-md bg-white text-zinc-900 border border-zinc-200 flex items-center justify-center hover:border-red-400 transition-colors shrink-0"
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-4 h-4 text-red-600" />
             </button>
 
-            {/* Mobile Cart Button matching Screenshots 1 & 4 */}
+            {/* Mobile Cart Button */}
             <Link
               href="/cart"
               prefetch={false}
-              className="sm:hidden px-2.5 h-9 rounded-xl bg-red-50 text-red-900 border border-red-200/60 flex items-center gap-1.5 hover:bg-red-100 transition-colors text-xs font-bold relative shrink-0"
+              className="sm:hidden px-2.5 h-9 rounded-md bg-zinc-950 text-white border border-zinc-900 flex items-center gap-1.5 hover:bg-zinc-800 transition-colors text-xs font-bold relative shrink-0"
               aria-label="Cart"
             >
-              <ShoppingCart className="w-4 h-4 text-red-600" />
+              <ShoppingCart className="w-3.5 h-3.5 text-red-400" />
               <span>Cart</span>
               {cartCount > 0 && (
-                <span className="w-4 h-4 rounded-full bg-red-600 text-[9px] font-black text-white flex items-center justify-center shadow-xs">
+                <span className="w-4 h-4 rounded-full bg-red-600 text-[9px] font-black text-white flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
             </Link>
 
-            {/* Desktop Cart Button Pill */}
+            {/* Desktop Cart Button (Tactile Editorial Style) */}
             <Link
               href="/cart"
               prefetch={false}
-              className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 hover:bg-red-50/50 border border-slate-200 hover:border-red-200 text-slate-900 font-bold text-sm transition-all group"
+              className="hidden sm:flex items-center gap-2 px-4 py-2 vz-btn-outline text-xs group"
               aria-label="Cart"
             >
               <div className="relative">
@@ -352,7 +353,7 @@ export default function Header() {
               }}
               aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={isMobileMenuOpen}
-              className="md:hidden px-2.5 h-9 rounded-xl border border-slate-200 text-slate-900 flex items-center gap-1.5 hover:bg-slate-100 text-xs font-bold shrink-0"
+              className="md:hidden px-2.5 h-9 rounded-md border border-zinc-200 bg-white text-zinc-900 flex items-center gap-1.5 hover:border-zinc-300 text-xs font-bold shrink-0"
             >
               {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
               <span>Menu</span>
@@ -360,12 +361,12 @@ export default function Header() {
           </div>
         </div>
 
-        {/* Mobile Search Dropdown Bar with Instant Keystroke Search & Product Preview List */}
+        {/* Mobile Search Dropdown Bar */}
         {isMobileSearchOpen && (
-          <div className="sm:hidden border-t border-slate-100 bg-white py-2.5 px-1 animate-in fade-in duration-150">
+          <div className="sm:hidden border-t border-zinc-100 bg-white py-2.5 px-1 animate-in fade-in duration-150">
             <form
               onSubmit={handleSearchSubmit}
-              className="flex items-center bg-slate-50 border border-slate-200 rounded-full pl-3 pr-2 py-0.5 focus-within:bg-white focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/20"
+              className="flex items-center bg-zinc-50 border border-zinc-200 rounded-md pl-3 pr-2 py-0.5 focus-within:bg-white focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/15"
             >
               <Search className="w-4 h-4 text-red-600 shrink-0" />
               <input
@@ -376,27 +377,26 @@ export default function Header() {
                 placeholder="Type to search bundles instantly..."
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                className="w-full py-1.5 px-2 bg-transparent text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                className="w-full py-1.5 px-2 bg-transparent text-xs font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={handleClearSearch}
-                  className="p-1 rounded-full text-gray-400 hover:text-gray-700"
+                  className="p-1 rounded-md text-zinc-400 hover:text-zinc-700"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               ) : (
-                <div className="w-7 h-7 rounded-full bg-gradient-to-r from-red-600 to-rose-600 text-white flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-md bg-red-600 text-white flex items-center justify-center shrink-0">
                   <Search className="w-3 h-3" />
                 </div>
               )}
             </form>
 
-            {/* Mobile Instant Results List */}
             {searchQuery.trim() && (
-              <div className="mt-2.5 bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden animate-in fade-in duration-150">
-                <div className="p-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[11px] font-bold text-red-800">
+              <div className="mt-2.5 bg-white rounded-lg border border-zinc-200 shadow-lg overflow-hidden animate-in fade-in duration-150">
+                <div className="p-2 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between text-[11px] font-bold text-red-600">
                   <span>
                     {searchResults.length} Bundle{searchResults.length !== 1 ? 's' : ''} Found
                   </span>
@@ -411,7 +411,7 @@ export default function Header() {
                   )}
                 </div>
 
-                <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 p-1">
+                <div className="max-h-64 overflow-y-auto divide-y divide-zinc-100 p-1">
                   {searchResults.slice(0, 5).map((bundle) => (
                     <Link
                       key={bundle.id}
@@ -420,22 +420,22 @@ export default function Header() {
                         setIsMobileSearchOpen(false);
                         setIsDropdownOpen(false);
                       }}
-                      className="flex items-center gap-2.5 p-2 rounded-xl active:bg-red-50 transition-colors"
+                      className="flex items-center gap-2.5 p-2 rounded-md active:bg-red-50 transition-colors"
                     >
                       <img
                         src={bundle.thumbnail}
                         alt={bundle.title}
-                        className="w-10 h-10 rounded-lg object-cover shrink-0 bg-slate-900 border border-slate-200"
+                        className="w-10 h-10 rounded-md object-cover shrink-0 bg-zinc-900 border border-zinc-200"
                       />
                       <div className="min-w-0 flex-1">
-                        <h4 className="text-xs font-bold text-slate-950 line-clamp-1">
+                        <h4 className="text-xs font-bold text-zinc-950 line-clamp-1">
                           {bundle.title}
                         </h4>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="text-[9px] font-bold text-red-700 bg-red-50 px-1 py-0.2 rounded">
+                          <span className="text-[9px] font-bold text-red-700 bg-red-50 px-1 py-0.5 rounded">
                             {bundle.reelCount}+ Reels
                           </span>
-                          <span className="text-xs font-black text-slate-950">
+                          <span className="text-xs font-black text-zinc-950">
                             ₹{bundle.personalPrice || 49}
                           </span>
                         </div>
@@ -444,7 +444,7 @@ export default function Header() {
                   ))}
 
                   {searchResults.length === 0 && (
-                    <div className="py-4 text-center text-xs text-gray-500">
+                    <div className="py-4 text-center text-xs text-zinc-500">
                       No bundles found. Try AI, Horror, Gym, Premanand...
                     </div>
                   )}
@@ -454,7 +454,7 @@ export default function Header() {
                   <button
                     type="button"
                     onClick={handleViewAllResults}
-                    className="w-full py-2 bg-gradient-to-r from-red-600 to-rose-600 text-white text-xs font-bold text-center block"
+                    className="w-full py-2 bg-red-600 text-white text-xs font-bold text-center block"
                   >
                     View all {searchResults.length} results in Shop &rarr;
                   </button>
@@ -466,14 +466,14 @@ export default function Header() {
 
         {/* Mobile menu dropdown */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-3">
+          <div className="md:hidden border-t border-zinc-100 bg-white px-4 py-4 space-y-3">
             <div className="space-y-1">
               {navLinks.map((link) => (
                 <Link
                   key={link.name}
                   href={link.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="block px-3.5 py-2.5 rounded-xl text-[15px] font-bold text-slate-900 hover:bg-red-50 active:bg-red-100"
+                  className="block px-3.5 py-2.5 rounded-md text-[15px] font-bold text-zinc-900 hover:bg-red-50 active:bg-red-100"
                 >
                   {link.name}
                 </Link>
