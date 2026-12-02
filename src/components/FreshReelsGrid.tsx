@@ -36,7 +36,7 @@ export default function FreshReelsGrid() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Outer Section Card Wrapper */}
-        <div className="rounded-[28px] sm:rounded-[36px] bg-white/80 backdrop-blur-[2px] border border-slate-200/90 p-4 sm:p-6 space-y-6 shadow-sm">
+        <div className="rounded-[28px] sm:rounded-[36px] bg-white/90 backdrop-blur-[1px] border border-slate-200/90 p-4 sm:p-6 space-y-6 shadow-sm">
           
           {/* Header Banner */}
           <div className="rounded-[20px] bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 p-4 sm:p-5 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_10px_28px_rgba(2,6,23,0.35)] border border-red-500/30">

@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  --rb-bg: #f8fafc;
+  --rb-bg: #ffffff;
   --rb-text: #0f172a;
   --rb-muted: #64748b;
   --rb-red: #dc2626;
@@ -37,50 +37,16 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Eye-catching fixed red dots grid across the storefront */
-@keyframes vzDotAuraPulse {
-  0%, 100% {
-    opacity: 0.72;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.06);
-  }
-}
-
+/* Bold, crisp red dots grid on pure white background */
 .vz-store-dot-grid {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  background-color: #f8fafc;
-  background-image:
-    radial-gradient(circle, rgba(220, 38, 38, 0.36) 1.55px, transparent 1.65px),
-    radial-gradient(circle, rgba(244, 63, 94, 0.16) 1px, transparent 1.1px);
-  background-size: 22px 22px, 22px 22px;
-  background-position: 0 0, 11px 11px;
-}
-
-.vz-store-dot-grid::before {
-  content: '';
-  position: absolute;
-  inset: -15%;
-  background:
-    radial-gradient(circle at 14% 12%, rgba(239, 68, 68, 0.14) 0%, transparent 44%),
-    radial-gradient(circle at 86% 22%, rgba(244, 63, 94, 0.12) 0%, transparent 42%);
-  pointer-events: none;
-}
-
-.vz-store-dot-grid::after {
-  content: '';
-  position: absolute;
-  inset: -10%;
-  background:
-    radial-gradient(circle at 50% 78%, rgba(220, 38, 38, 0.1) 0%, transparent 48%);
-  animation: vzDotAuraPulse 8s ease-in-out infinite;
-  pointer-events: none;
+  background-color: #ffffff;
+  background-image: radial-gradient(circle, rgba(220, 38, 38, 0.55) 1.85px, transparent 1.95px);
+  background-size: 24px 24px;
 }
 
 /* Safe area helpers for iOS notch / Dynamic Island & Android gesture bars */
@@ -288,8 +254,7 @@ body {
   .vz-crossfade,
   .vz-modal-pop,
   .vz-cta-sheen::after,
-  .vz-live-dot,
-  .vz-store-dot-grid::after {
+  .vz-live-dot {
     animation: none !important;
     transition: none !important;
   }

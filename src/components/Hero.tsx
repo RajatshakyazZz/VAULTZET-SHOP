@@ -85,26 +85,15 @@ export default function Hero({ initialMetrics }: HeroProps) {
     <section className="pt-2 pb-2 sm:pt-6 sm:pb-6">
       <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
         
-        {/* Main Hero Card Container matching Red Dot Grid Aesthetic */}
+        {/* Main Hero Card Container with Pure White & Bold Red Dot Grid */}
         <div
-          className="relative rounded-[24px] sm:rounded-[36px] bg-gradient-to-br from-white/95 via-[#fffafa]/95 to-[#fef2f2]/95 border border-red-200/80 shadow-[0_12px_40px_rgba(220,38,38,0.06)] p-4 sm:p-10 lg:px-12 lg:py-11 overflow-hidden"
+          className="relative rounded-[24px] sm:rounded-[36px] bg-white border border-slate-200/90 shadow-[0_12px_36px_rgba(15,23,42,0.06)] p-4 sm:p-10 lg:px-12 lg:py-11 overflow-hidden"
           style={{
             backgroundImage:
-              'radial-gradient(circle, rgba(220, 38, 38, 0.24) 1.45px, transparent 1.55px)',
-            backgroundSize: '22px 22px',
+              'radial-gradient(circle, rgba(220, 38, 38, 0.34) 1.7px, transparent 1.8px)',
+            backgroundSize: '24px 24px',
           }}
         >
-          {/* Ambient Crimson & Rose Glow on the Right Side (Behind the 3 Phones) */}
-          <div
-            className="pointer-events-none absolute -right-16 top-0 bottom-0 w-full lg:w-[58%] z-0"
-            style={{
-              background:
-                'radial-gradient(circle at 65% 48%, rgba(244, 63, 94, 0.25) 0%, rgba(239, 68, 68, 0.16) 38%, rgba(254, 226, 226, 0.25) 68%, transparent 100%)',
-            }}
-          />
-
-          {/* Subtle bottom-left crimson wave shape */}
-          <div className="pointer-events-none absolute -left-12 -bottom-24 w-80 h-60 rounded-full bg-red-200/25 blur-2xl z-0" />
 
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-6 items-center">
             
