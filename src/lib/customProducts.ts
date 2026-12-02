@@ -281,8 +281,137 @@ export function isDummyProduct(p: Partial<BundleProduct> | null | undefined): bo
   return false;
 }
 
+/**
+ * Bundles permanently removed from the store because they are unavailable
+ * in the verified 117-bundle Master Access sheet. Blocking these identifiers
+ * ensures legacy Firestore documents or browser localStorage caches cannot
+ * resurrect removed products onto the live storefront.
+ */
+export const REMOVED_UNAVAILABLE_BUNDLE_IDENTIFIERS: ReadonlySet<string> = new Set([
+  // 14 static unavailable bundles (IDs, stripped IDs, slugs, rb-slugs, duplicate doc IDs, and legacy aliases)
+  'rb-dr-skeleton-500',
+  'dr-skeleton-500',
+  'rb-rb-dr-skeleton-500',
+  '500-dr-skeleton-health-reels-bundle',
+  'rb-500-dr-skeleton-health-reels-bundle',
+  '500-dr-skeleton-health-reels-bundle-health-awareness-medical-story-videos',
+  'dr-skeleton',
+
+  'rb-influencer-girls-500',
+  'influencer-girls-500',
+  '500-ai-influencer-girls-reels-bundle',
+  'rb-500-ai-influencer-girls-reels-bundle',
+  '500-ai-influencer-girls-reels-bundle-virtual-influencer-ai-girl-videos',
+  '2000-viral-ai-influencer-reel-bundle-trending-ai-influencer-style-content',
+  'viral-influencer',
+
+  'rb-1000-rust-restoration-reels-bundle',
+  '1000-rust-restoration-reels-bundle',
+
+  'rb-ai-motivational-reels-bundle',
+  'ai-motivational-reels-bundle',
+
+  'rb-mega-anime-reels-bundle',
+  'mega-anime-reels-bundle',
+
+  'rb-craft-reels-bundle',
+  'craft-reels-bundle',
+
+  'rb-zig-sharko-cartoon-reels-bundle',
+  'zig-sharko-cartoon-reels-bundle',
+
+  'rb-ai-islamic-reels-bundle',
+  'ai-islamic-reels-bundle',
+
+  'rb-ai-health-reels-bundle',
+  'ai-health-reels-bundle',
+
+  'rb-ai-fitness-reels-bundle',
+  'ai-fitness-reels-bundle',
+
+  'rb-mini-car-unboxing-reels-bundle',
+  'mini-car-unboxing-reels-bundle',
+
+  'rb-god-1000',
+  'god-1000',
+  'god-reels-bundle',
+  'rb-god-reels-bundle',
+  'god-reels',
+  'bhakti-reels',
+
+  'rb-baby-food-250',
+  'baby-food-250',
+  '250-baby-food-eating-reels-bundle',
+  'rb-250-baby-food-eating-reels-bundle',
+  '250-baby-food-eating-reels-bundle-cute-baby-food-eating-videos',
+  'baby-food',
+  'chini',
+  'dudh-dahi-freezer',
+  'pani-puri',
+  'maa-ki-ladli-pani-puri',
+
+  'rb-2000-viral-ai-influencer-reel-bundle',
+  '2000-viral-ai-influencer-reel-bundle',
+
+  // 2 orphaned Firestore-only non-PDF products
+  'prod-1791906379848',
+  'rb-prod-1791906379848',
+  'prod-1792810811274',
+  'rb-prod-1792810811274',
+  '4000-ready-to-upload-2d-3d-cartoon-videos-ready-to-upload',
+  '4000-ready-to-upload-2d-3d-cartoon-videos-ready-to-uploadq',
+  'rb-4000-ready-to-upload-2d-3d-cartoon-videos-ready-to-upload',
+  'rb-4000-ready-to-upload-2d-3d-cartoon-videos-ready-to-uploadq',
+
+  'prod-1792845913891',
+  'rb-prod-1792845913891',
+  'baby-toddler-recipe-collection-120-healthy-indian-recipes-complete-ebook-website-access-vaultzet',
+  'rb-baby-toddler-recipe-collection-120-healthy-indian-recipes-complete-ebook-website-access-vaultzet',
+]);
+
+function matchesRemovedKey(rawKey: string | null | undefined): boolean {
+  const key = String(rawKey || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+  if (!key) return false;
+  const norm = normalizeProductSlug(key).toLowerCase();
+  const stripped = key.replace(/^rb-/, '');
+  const normStripped = norm.replace(/^rb-/, '');
+  return (
+    REMOVED_UNAVAILABLE_BUNDLE_IDENTIFIERS.has(key) ||
+    REMOVED_UNAVAILABLE_BUNDLE_IDENTIFIERS.has(norm) ||
+    REMOVED_UNAVAILABLE_BUNDLE_IDENTIFIERS.has(stripped) ||
+    REMOVED_UNAVAILABLE_BUNDLE_IDENTIFIERS.has(normStripped) ||
+    REMOVED_UNAVAILABLE_BUNDLE_IDENTIFIERS.has(`rb-${stripped}`)
+  );
+}
+
+export function isRemovedUnavailableBundle(
+  input:
+    | string
+    | { id?: string; slug?: string; bundleId?: string; bundleSlug?: string; aliases?: string[] }
+    | null
+    | undefined
+): boolean {
+  if (!input) return false;
+  if (typeof input === 'string') {
+    return matchesRemovedKey(input);
+  }
+  if (
+    matchesRemovedKey(input.id) ||
+    matchesRemovedKey(input.slug) ||
+    matchesRemovedKey(input.bundleId) ||
+    matchesRemovedKey(input.bundleSlug)
+  ) {
+    return true;
+  }
+  if (Array.isArray(input.aliases) && input.aliases.some((alias) => matchesRemovedKey(alias))) {
+    return true;
+  }
+  return false;
+}
+
 export function getDeletedSlugsSync(): Set<string> {
   const set = new Set<string>(cachedDeletedSlugs);
+  REMOVED_UNAVAILABLE_BUNDLE_IDENTIFIERS.forEach((id) => set.add(id));
   if (typeof window !== 'undefined') {
     try {
       const raw = localStorage.getItem('vaultzet_deleted_slugs');
@@ -309,7 +438,13 @@ export function getLocalCustomProductsSync(): BundleProduct[] {
     if (Array.isArray(parsed)) {
       return parsed
         .map(mapFirestoreDocToBundleProduct)
-        .filter((p) => !deleted.has(p.slug.toLowerCase()) && !deleted.has(p.id.toLowerCase()) && !isDummyProduct(p));
+        .filter(
+          (p) =>
+            !isRemovedUnavailableBundle(p) &&
+            !deleted.has(p.slug.toLowerCase()) &&
+            !deleted.has(p.id.toLowerCase()) &&
+            !isDummyProduct(p)
+        );
     }
   } catch {}
   return [];
@@ -342,7 +477,12 @@ export async function fetchCustomProducts(force = false): Promise<BundleProduct[
         const rawSlug = String(data.slug || d.id || '').toLowerCase();
         const normSlug = normalizeProductSlug(rawSlug).toLowerCase();
         const rawTitle = (data.name || '').trim().toLowerCase();
-        const isDeleted = Boolean(data.is_deleted || data.status === 'trash' || data.status === 'draft');
+        const isRemoved =
+          isRemovedUnavailableBundle(d.id) ||
+          isRemovedUnavailableBundle(rawSlug) ||
+          isRemovedUnavailableBundle(normSlug) ||
+          isRemovedUnavailableBundle(String(data.id || ''));
+        const isDeleted = Boolean(data.is_deleted || data.status === 'trash' || data.status === 'draft' || isRemoved);
         const isDummy =
           !rawTitle ||
           rawTitle === 'reels bundle' ||
@@ -357,7 +497,7 @@ export async function fetchCustomProducts(force = false): Promise<BundleProduct[
           if (normSlug) rawTrashedKeys.add(normSlug);
         } else {
           const bundle = normalizeBundleProduct(mapFirestoreDocToBundleProduct({ id: d.id, ...data }));
-          if (!isDummyProduct(bundle)) {
+          if (!isDummyProduct(bundle) && !isRemovedUnavailableBundle(bundle)) {
             const bundleSlug = bundle.slug.toLowerCase();
             const existing = slugMap.get(bundleSlug);
             if (!existing || (bundle.personalPrice && !existing.personalPrice)) {
@@ -370,14 +510,18 @@ export async function fetchCustomProducts(force = false): Promise<BundleProduct[
       // Only mark a key as deleted when NO active published doc shares that slug/id
       const activeKeys = new Set<string>();
       slugMap.forEach((bundle) => {
-        if (bundle.slug) activeKeys.add(bundle.slug.toLowerCase());
-        if (bundle.id) activeKeys.add(bundle.id.toLowerCase());
-        (bundle.aliases || []).forEach((a) => activeKeys.add(a.toLowerCase()));
+        if (bundle.slug && !isRemovedUnavailableBundle(bundle.slug)) activeKeys.add(bundle.slug.toLowerCase());
+        if (bundle.id && !isRemovedUnavailableBundle(bundle.id)) activeKeys.add(bundle.id.toLowerCase());
+        (bundle.aliases || []).forEach((a) => {
+          if (!isRemovedUnavailableBundle(a)) activeKeys.add(a.toLowerCase());
+        });
       });
 
       activeKeys.forEach((k) => {
-        deletedSet.delete(k);
-        cachedDeletedSlugs.delete(k);
+        if (!isRemovedUnavailableBundle(k)) {
+          deletedSet.delete(k);
+          cachedDeletedSlugs.delete(k);
+        }
       });
       rawTrashedKeys.forEach((k) => {
         if (!activeKeys.has(k)) {
@@ -427,6 +571,7 @@ export function getAllCatalogBundles(
         p &&
           typeof p.slug === 'string' &&
           !isDummyProduct(p) &&
+          !isRemovedUnavailableBundle(p) &&
           !deletedSlugs.has(p.slug.toLowerCase()) &&
           !deletedSlugs.has(String(p.id || '').toLowerCase())
       )
@@ -536,6 +681,7 @@ export function getAllCatalogBundles(
       (b) =>
         b &&
         typeof b.slug === 'string' &&
+        !isRemovedUnavailableBundle(b) &&
         (activeCustomSlugs.has(b.slug.toLowerCase()) ||
           (!deletedSlugs.has(b.slug.toLowerCase()) &&
             !deletedSlugs.has(String(b.id || '').toLowerCase())))
@@ -573,9 +719,13 @@ export function getAllCatalogBundles(
       return normalizeBundleProduct(b);
     });
 
-  // Filter out any dummy/unconfigured products
-  const cleanBrandNew = brandNewCustom.map(normalizeBundleProduct).filter((b) => !isDummyProduct(b));
-  const merged = [...cleanBrandNew, ...updatedInitial].filter((b) => !isDummyProduct(b));
+  // Filter out any dummy/unconfigured or permanently removed products
+  const cleanBrandNew = brandNewCustom
+    .map(normalizeBundleProduct)
+    .filter((b) => !isDummyProduct(b) && !isRemovedUnavailableBundle(b));
+  const merged = [...cleanBrandNew, ...updatedInitial].filter(
+    (b) => !isDummyProduct(b) && !isRemovedUnavailableBundle(b)
+  );
 
   // Pin GTA 6 (the #1 flagship trending bundle) to index 0
   const gtaIndex = merged.findIndex(
@@ -602,7 +752,7 @@ export function getAllCatalogBundles(
 
   const seenMergedSlugs = new Set<string>();
   return merged.filter((item) => {
-    if (isDummyProduct(item)) return false;
+    if (isDummyProduct(item) || isRemovedUnavailableBundle(item)) return false;
     const key = String(item.slug || '').toLowerCase();
     if (!key || seenMergedSlugs.has(key)) return false;
     seenMergedSlugs.add(key);
@@ -685,6 +835,9 @@ const SERVER_SINGLE_CACHE_TTL = 30 * 1000; // 30 seconds
 export async function fetchCustomProductBySlug(slug: string, forceLive = false): Promise<BundleProduct | null> {
   const clean = slug.trim().toLowerCase();
   const normalizedClean = normalizeProductSlug(clean).toLowerCase();
+  if (isRemovedUnavailableBundle(clean) || isRemovedUnavailableBundle(normalizedClean)) {
+    return null;
+  }
   const legacyUploadqVariant =
     normalizedClean === '4000-ready-to-upload-2d-3d-cartoon-videos-ready-to-upload'
       ? '4000-ready-to-upload-2d-3d-cartoon-videos-ready-to-uploadq'
@@ -777,6 +930,9 @@ export async function fetchCustomProductBySlug(slug: string, forceLive = false):
           const data = snap.data();
           if (!data.is_deleted && data.status !== 'trash') {
             const mapped = mapFirestoreDocToBundleProduct({ id: snap.id, ...data });
+            if (isRemovedUnavailableBundle(mapped) || isRemovedUnavailableBundle(snap.id)) {
+              return null;
+            }
             const finalResult = normalizeBundleProduct(
               baseProd
                 ? {
@@ -848,6 +1004,9 @@ export async function fetchCustomProductBySlug(slug: string, forceLive = false):
 
         if (isMatch) {
           const mapped = mapFirestoreDocToBundleProduct({ id: d.id, ...data });
+          if (isRemovedUnavailableBundle(mapped) || isRemovedUnavailableBundle(d.id)) {
+            return null;
+          }
           const finalResult = normalizeBundleProduct(
             baseProd
               ? {

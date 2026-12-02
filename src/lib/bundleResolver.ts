@@ -1,7 +1,7 @@
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { initialStoreReels } from '@/lib/reels';
 import { BundleProduct, ReelItem } from '@/types';
-import { getLocalCustomProductsSync, fetchCustomProductBySlug } from '@/lib/customProducts';
+import { getLocalCustomProductsSync, fetchCustomProductBySlug, isRemovedUnavailableBundle } from '@/lib/customProducts';
 
 /**
  * Normalizes input slugs by stripping leading/trailing slashes, product prefixes,
@@ -27,10 +27,10 @@ const KEYWORD_MAP: Array<[string[], string]> = [
   [['premanand'], '1000-premanand-ji-maharaj-reels-bundle'],
   [['ulti-pulti', 'reverse-world', 'saamp', 'snake'], '1000-ulti-pulti-duniya-reverse-world-ai-reels-bundle'],
   [['kids', 'baby-videos'], '1500-ai-funny-kids-reels-bundle'],
-  [['skeleton', 'dr-skeleton'], '500-dr-skeleton-health-reels-bundle'],
+  [['skeleton', 'dr-skeleton'], '450-ai-health-awareness-reels-bundle'],
   [['baby-dance', 'dancing', 'mile-to-dil'], '500-ai-baby-dancing-reels-bundle'],
   [['health', 'wellness'], '450-ai-health-awareness-reels-bundle'],
-  [['influencer', 'viral-influencer'], '500-ai-influencer-girls-reels-bundle'],
+  [['influencer', 'viral-influencer'], 'ai-models-reels-bundle'],
   [['glamour', 'model'], '500-ai-glamour-model-reels-bundle'],
   [['glass', 'asmr'], '1200-ai-glass-cutting-asmr-reels-bundle'],
   [['hot-girls', 'hot-girl'], '10000-hot-girls-reels-bundle'],
@@ -40,8 +40,8 @@ const KEYWORD_MAP: Array<[string[], string]> = [
   [['hindi', 'kahani', 'motivational'], 'hindi-motivational-reels-bundle'],
   [['adult', 'talks'], 'adult-talks-reels-bundle'],
   [['couple', 'romantic'], 'aesthetic-couple-reels-bundle'],
-  [['god', 'spiritual', 'bhakti'], 'god-reels-bundle'],
-  [['baby-food', 'chini', 'dudh', 'puri'], '250-baby-food-eating-reels-bundle'],
+  [['god', 'spiritual', 'bhakti'], 'premanand-ji-maharaj-reel-bundle'],
+  [['baby-food', 'chini', 'dudh', 'puri'], '1500-ai-funny-kids-reels-bundle'],
   [['cartoon', 'unboxing', 'mini-car'], '2500-stickman-animation-reels-bundle'],
   [['hulk'], '3200-ultimate-twisted-world-reel-bundle'],
 ];
@@ -57,6 +57,7 @@ export function resolveBundleSlug(
 ): BundleProduct | undefined {
   const clean = normalizeSlug(rawSlug);
   if (!clean) return undefined;
+  if (!fallbackToDefault && isRemovedUnavailableBundle(clean)) return undefined;
 
   // 0. Search in extra list or local custom products first
   const customList = extraList || getLocalCustomProductsSync();
@@ -129,6 +130,7 @@ export async function resolveBundleSlugAsync(
 ): Promise<BundleProduct | undefined> {
   const clean = normalizeSlug(rawSlug);
   if (!clean) return undefined;
+  if (!fallbackToDefault && isRemovedUnavailableBundle(clean)) return undefined;
 
   const live = await fetchCustomProductBySlug(clean);
   if (live) return live;

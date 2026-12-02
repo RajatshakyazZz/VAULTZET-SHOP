@@ -1,24 +1,7 @@
 import { ReelItem } from '@/types';
+import { isRemovedUnavailableBundle } from '@/lib/customProducts';
 
 export const initialStoreReels: ReelItem[] = [
-  {
-    "id": "reel-baby-food",
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "videoUrl": "https://reelsbundlepro.com/wp-content/uploads/2026/04/250-Baby-Food-Eating-Food-Ai-Reels-1.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "Baby Reels",
-    "bundleId": "rb-baby-food-250",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 69,
-    "bundleOriginalPrice": 399,
-    "reelCount": 250,
-    "likes": 0,
-    "views": 4,
-    "isActive": true,
-    "order": 0
-  },
   {
     "id": "reel-1",
     "title": "1000+ Ulti Pulti Duniya / Ulti Duniya / Reverse World AI Reels Bundle",
@@ -36,42 +19,6 @@ export const initialStoreReels: ReelItem[] = [
     "views": 138,
     "isActive": true,
     "order": 1
-  },
-  {
-    "id": "reel-2",
-    "title": "2000+ Viral AI Influencer Reel Bundle – Trending AI Influencer-Style Content",
-    "videoUrl": "https://videobundlehub.com/wp-content/uploads/2026/07/6bafe9724fea4f12942f2b372e0a7b5b.mp4",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/09/2000-viral-ai-influencer-reel-bundle-reels-bundle-1-2-1.png",
-    "category": "AI Reels",
-    "bundleId": "rb-2000-viral-ai-influencer-reel-bundle",
-    "bundleSlug": "2000-viral-ai-influencer-reel-bundle",
-    "bundleTitle": "2000+ Viral AI Influencer Reel Bundle – Trending AI Influencer-Style Content",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 399,
-    "reelCount": 2000,
-    "likes": 86,
-    "views": 231,
-    "isActive": true,
-    "order": 2
-  },
-  {
-    "id": "reel-3",
-    "title": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "videoUrl": "https://bundles.digitalceoempire.com/wp-content/uploads/2026/03/instagram_1772870533472720p.mp4",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/10/500-ai-influencer-girls-reels-bundle-4-2-768x576.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-3",
-    "bundleSlug": "500-ai-influencer-girls-reels-bundle",
-    "bundleTitle": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 399,
-    "reelCount": 500,
-    "likes": 123,
-    "views": 324,
-    "isActive": true,
-    "order": 3
   },
   {
     "id": "reel-4",
@@ -92,24 +39,6 @@ export const initialStoreReels: ReelItem[] = [
     "order": 4
   },
   {
-    "id": "reel-5",
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "videoUrl": "https://reelsbundlepro.com/wp-content/uploads/2026/04/250-Baby-Food-Eating-Food-Ai-Reels-3.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "Baby Reels",
-    "bundleId": "rb-bundle-5",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 69,
-    "bundleOriginalPrice": 399,
-    "reelCount": 250,
-    "likes": 197,
-    "views": 510,
-    "isActive": true,
-    "order": 5
-  },
-  {
     "id": "reel-6",
     "title": "450+ AI Health Awareness Reels Bundle – Health, Wellness & Nutrition Videos",
     "videoUrl": "https://shop.worklinc.com/wp-content/uploads/2026/02/450-Health-Awareness-Ai-Reels-Bundle1.mp4",
@@ -126,24 +55,6 @@ export const initialStoreReels: ReelItem[] = [
     "views": 603,
     "isActive": true,
     "order": 6
-  },
-  {
-    "id": "reel-7",
-    "title": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "videoUrl": "https://digityl.shop/wp-content/uploads/2026/03/Video-682.mp4",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/10/500-ai-influencer-girls-reels-bundle-4-2-768x576.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-7",
-    "bundleSlug": "500-ai-influencer-girls-reels-bundle",
-    "bundleTitle": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 399,
-    "reelCount": 500,
-    "likes": 271,
-    "views": 696,
-    "isActive": true,
-    "order": 7
   },
   {
     "id": "reel-8",
@@ -182,24 +93,6 @@ export const initialStoreReels: ReelItem[] = [
     "order": 9
   },
   {
-    "id": "reel-10",
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "videoUrl": "https://betterbundle.in/wp-content/uploads/2026/01/BetterBundle.in-Food-with-Faces-Eating-Each-Other-Weirdly-Satisfying-ASMR-Snack-Show_1080p.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "Baby Reels",
-    "bundleId": "rb-bundle-10",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 69,
-    "bundleOriginalPrice": 399,
-    "reelCount": 250,
-    "likes": 32,
-    "views": 75,
-    "isActive": true,
-    "order": 10
-  },
-  {
     "id": "reel-11",
     "title": "AI 3D Cartoon Reels Bundle – Viral 3D Cartoon Story Videos",
     "videoUrl": "https://digitstore.xyz/wp-content/uploads/2025/07/3d-Cartoon-4.mp4",
@@ -236,42 +129,6 @@ export const initialStoreReels: ReelItem[] = [
     "order": 12
   },
   {
-    "id": "reel-13",
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "videoUrl": "https://betterbundle.in/wp-content/uploads/2026/01/BetterBundle.in-Four-fruits-four-faces-one-weirdly-satisfying-moment_480p.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "Baby Reels",
-    "bundleId": "rb-bundle-13",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 69,
-    "bundleOriginalPrice": 399,
-    "reelCount": 250,
-    "likes": 143,
-    "views": 354,
-    "isActive": true,
-    "order": 13
-  },
-  {
-    "id": "reel-14",
-    "title": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "videoUrl": "https://bundles.digitalceoempire.com/wp-content/uploads/2026/03/instagram_1772842939930720p.mp4",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/10/500-ai-influencer-girls-reels-bundle-4-2-768x576.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-14",
-    "bundleSlug": "500-ai-influencer-girls-reels-bundle",
-    "bundleTitle": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 399,
-    "reelCount": 500,
-    "likes": 180,
-    "views": 447,
-    "isActive": true,
-    "order": 14
-  },
-  {
     "id": "reel-15",
     "title": "AI Hindi Story Reels Bundle – 1-Minute Hindi Kahani & Story Videos",
     "videoUrl": "https://digitstore.xyz/wp-content/uploads/2025/06/Story-1-Min-1.mp4",
@@ -290,42 +147,6 @@ export const initialStoreReels: ReelItem[] = [
     "order": 15
   },
   {
-    "id": "reel-16",
-    "title": "500+ Dr Skeleton Health Reels Bundle – Health Awareness & Medical Story Videos",
-    "videoUrl": "https://bundles.digitalceoempire.com/wp-content/uploads/2026/03/DR-SKELETON.mp4",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/10/500-dr-skeleton-health-reels-bundle-1-2-768x576.png",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-16",
-    "bundleSlug": "500-dr-skeleton-health-reels-bundle",
-    "bundleTitle": "500+ Dr Skeleton Health Reels Bundle – Health Awareness & Medical Story Videos",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 399,
-    "reelCount": 500,
-    "likes": 254,
-    "views": 633,
-    "isActive": true,
-    "order": 16
-  },
-  {
-    "id": "reel-17",
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "videoUrl": "https://betterbundle.in/wp-content/uploads/2026/01/BetterBundle.in-Cupcake-eats-cake%E2%80%A6-and-enjoys-it-a-little-too-much-%F0%9F%A7%81%F0%9F%98%85-ASMR-AI-Animation_1080p.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "Baby Reels",
-    "bundleId": "rb-bundle-17",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 69,
-    "bundleOriginalPrice": 399,
-    "reelCount": 250,
-    "likes": 291,
-    "views": 726,
-    "isActive": true,
-    "order": 17
-  },
-  {
     "id": "reel-18",
     "title": "1000+ Ulti Pulti Duniya / Ulti Duniya / Reverse World AI Reels Bundle",
     "videoUrl": "https://reelsbundles.in/wp-content/uploads/2026/09/ai_animal_jokes_1789030266_3982995980797999061_24509764410.mp4",
@@ -342,42 +163,6 @@ export const initialStoreReels: ReelItem[] = [
     "views": 819,
     "isActive": true,
     "order": 18
-  },
-  {
-    "id": "reel-19",
-    "title": "500+ Mini Car Unboxing Reels Bundle",
-    "videoUrl": "https://drive.google.com/drive/folders/1tULTw9Q3zng9W0RqWsun3CPmRwfLf4bV",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/09/mini-car-unboxing-reels-bundle-2-1.png",
-    "category": "ASMR Reels",
-    "bundleId": "rb-mini-car-unboxing-reels-bundle",
-    "bundleSlug": "mini-car-unboxing-reels-bundle",
-    "bundleTitle": "500+ Mini Car Unboxing Reels Bundle",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 129,
-    "reelCount": 500,
-    "likes": 15,
-    "views": 912,
-    "isActive": true,
-    "order": 19
-  },
-  {
-    "id": "reel-20",
-    "title": "Chini",
-    "videoUrl": "https://reelsbundles.in/wp-content/uploads/2026/09/gigglee_toons_1787416995_3969463571233179389_28226841059.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-20",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 59,
-    "bundleOriginalPrice": 499,
-    "reelCount": 1000,
-    "likes": 52,
-    "views": 105,
-    "isActive": true,
-    "order": 20
   },
   {
     "id": "reel-21",
@@ -414,60 +199,6 @@ export const initialStoreReels: ReelItem[] = [
     "views": 291,
     "isActive": true,
     "order": 22
-  },
-  {
-    "id": "reel-23",
-    "title": "500+ Mini Car Unboxing Reels Bundle",
-    "videoUrl": "https://credibleearning.com/product/35329",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/09/mini-car-unboxing-reels-bundle-2-1.png",
-    "category": "ASMR Reels",
-    "bundleId": "rb-mini-car-unboxing-reels-bundle",
-    "bundleSlug": "mini-car-unboxing-reels-bundle",
-    "bundleTitle": "500+ Mini Car Unboxing Reels Bundle",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 129,
-    "reelCount": 500,
-    "likes": 163,
-    "views": 384,
-    "isActive": true,
-    "order": 23
-  },
-  {
-    "id": "reel-24",
-    "title": "Dudh Dahi Freezer",
-    "videoUrl": "https://brandigodigital.com/wp-content/uploads/2026/02/1-192.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-24",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 89,
-    "bundleOriginalPrice": 499,
-    "reelCount": 450,
-    "likes": 200,
-    "views": 477,
-    "isActive": true,
-    "order": 24
-  },
-  {
-    "id": "reel-25",
-    "title": "500+ Mini Car Unboxing Reels Bundle",
-    "videoUrl": "https://www.assetskart.shop/products",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/09/mini-car-unboxing-reels-bundle-2-1.png",
-    "category": "ASMR Reels",
-    "bundleId": "rb-mini-car-unboxing-reels-bundle",
-    "bundleSlug": "mini-car-unboxing-reels-bundle",
-    "bundleTitle": "500+ Mini Car Unboxing Reels Bundle",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 129,
-    "reelCount": 500,
-    "likes": 237,
-    "views": 570,
-    "isActive": true,
-    "order": 25
   },
   {
     "id": "reel-26",
@@ -596,24 +327,6 @@ export const initialStoreReels: ReelItem[] = [
     "order": 32
   },
   {
-    "id": "reel-33",
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "videoUrl": "https://reelsbundlepro.com/wp-content/uploads/2026/04/250-Baby-Food-Eating-Food-Ai-Reels-2.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "Baby Reels",
-    "bundleId": "rb-bundle-33",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 69,
-    "bundleOriginalPrice": 399,
-    "reelCount": 250,
-    "likes": 183,
-    "views": 414,
-    "isActive": true,
-    "order": 33
-  },
-  {
     "id": "reel-34",
     "title": "3200+ Ultimate Twisted World Reel Bundle – Fantasy Creature & Twisted World Stories",
     "videoUrl": "https://thesocialgame.in/cdn/shop/videos/c/vp/3db91d46167a4d9a9a13f774702351ee/3db91d46167a4d9a9a13f774702351ee.HD-1080p-2.5Mbps-93083443.mp4?v=0",
@@ -630,42 +343,6 @@ export const initialStoreReels: ReelItem[] = [
     "views": 507,
     "isActive": true,
     "order": 34
-  },
-  {
-    "id": "reel-35",
-    "title": "Pani Puri",
-    "videoUrl": "https://reelsbundles.in/wp-content/uploads/2026/09/gigglee_toons_1785564689_3953925385771531496_28226841059.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-35",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 59,
-    "bundleOriginalPrice": 499,
-    "reelCount": 1000,
-    "likes": 257,
-    "views": 600,
-    "isActive": true,
-    "order": 35
-  },
-  {
-    "id": "reel-36",
-    "title": "500+ Dr Skeleton Health Reels Bundle – Health Awareness & Medical Story Videos",
-    "videoUrl": "https://bundles.digitalceoempire.com/wp-content/uploads/2026/03/DR2.mp4",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/10/500-dr-skeleton-health-reels-bundle-1-2-768x576.png",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-36",
-    "bundleSlug": "500-dr-skeleton-health-reels-bundle",
-    "bundleTitle": "500+ Dr Skeleton Health Reels Bundle – Health Awareness & Medical Story Videos",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 399,
-    "reelCount": 500,
-    "likes": 294,
-    "views": 693,
-    "isActive": true,
-    "order": 36
   },
   {
     "id": "reel-37",
@@ -686,24 +363,6 @@ export const initialStoreReels: ReelItem[] = [
     "order": 37
   },
   {
-    "id": "reel-38",
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "videoUrl": "https://betterbundle.in/wp-content/uploads/2026/02/250-Baby-Food-Eating-AI-Reels-Bundle-3-betterbundle.in_.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "Baby Reels",
-    "bundleId": "rb-bundle-38",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 69,
-    "bundleOriginalPrice": 399,
-    "reelCount": 250,
-    "likes": 18,
-    "views": 879,
-    "isActive": true,
-    "order": 38
-  },
-  {
     "id": "reel-39",
     "title": "Mile to Dil - Baby Dancing",
     "videoUrl": "https://www.freebiesmockup.com/wp-content/uploads/2026/01/pin_335236766098802502.mp4",
@@ -720,24 +379,6 @@ export const initialStoreReels: ReelItem[] = [
     "views": 72,
     "isActive": true,
     "order": 39
-  },
-  {
-    "id": "reel-40",
-    "title": "Maa Ki ladli Pani Puri",
-    "videoUrl": "https://thesocialgame.in/cdn/shop/videos/c/vp/b8d198cc79bd4e488f6e866768527ad5/b8d198cc79bd4e488f6e866768527ad5.HD-1080p-2.5Mbps-91483054.mp4?v=0",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-40",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 249,
-    "reelCount": 1500,
-    "likes": 92,
-    "views": 165,
-    "isActive": true,
-    "order": 40
   },
   {
     "id": "reel-41",
@@ -758,24 +399,6 @@ export const initialStoreReels: ReelItem[] = [
     "order": 41
   },
   {
-    "id": "reel-42",
-    "title": "500+ Mini Car Unboxing Reels Bundle",
-    "videoUrl": "https://rtmcreator.com/blog/",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/09/mini-car-unboxing-reels-bundle-2-1.png",
-    "category": "ASMR Reels",
-    "bundleId": "rb-mini-car-unboxing-reels-bundle",
-    "bundleSlug": "mini-car-unboxing-reels-bundle",
-    "bundleTitle": "500+ Mini Car Unboxing Reels Bundle",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 129,
-    "reelCount": 500,
-    "likes": 166,
-    "views": 351,
-    "isActive": true,
-    "order": 42
-  },
-  {
     "id": "reel-43",
     "title": "500+ AI Hulk Story Reels Bundle – AI Action & Superhero Story Videos",
     "videoUrl": "https://betterbundle.in/wp-content/uploads/2026/01/Hulk-Ne-Li-Apne-Baadla-hulk-desihulk-aihulk-hulkai-hulkvsredhulk-kawasaki-ai-trendingaihulk_1080p.mp4",
@@ -792,24 +415,6 @@ export const initialStoreReels: ReelItem[] = [
     "views": 444,
     "isActive": true,
     "order": 43
-  },
-  {
-    "id": "reel-44",
-    "title": "Viral Influencer",
-    "videoUrl": "https://thesocialgame.in/cdn/shop/videos/c/vp/f7006eec2a644229ba678e63eca5e0e6/f7006eec2a644229ba678e63eca5e0e6.HD-1080p-2.5Mbps-89320744.mp4?v=0",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/10/500-ai-influencer-girls-reels-bundle-4-2-768x576.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-44",
-    "bundleSlug": "500-ai-influencer-girls-reels-bundle",
-    "bundleTitle": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 399,
-    "reelCount": 2000,
-    "likes": 240,
-    "views": 537,
-    "isActive": true,
-    "order": 44
   },
   {
     "id": "reel-45",
@@ -830,24 +435,6 @@ export const initialStoreReels: ReelItem[] = [
     "order": 45
   },
   {
-    "id": "reel-46",
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "videoUrl": "https://betterbundle.in/wp-content/uploads/2026/02/250-Baby-Food-Eating-AI-Reels-Bundle-2-betterbundle.in_.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "Baby Reels",
-    "bundleId": "rb-bundle-46",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 69,
-    "bundleOriginalPrice": 399,
-    "reelCount": 250,
-    "likes": 314,
-    "views": 723,
-    "isActive": true,
-    "order": 46
-  },
-  {
     "id": "reel-47",
     "title": "AI 3D Cartoon Reels Bundle – Viral 3D Cartoon Story Videos",
     "videoUrl": "https://digitstore.xyz/wp-content/uploads/2025/07/3d-Cartoon-2.mp4",
@@ -864,60 +451,6 @@ export const initialStoreReels: ReelItem[] = [
     "views": 816,
     "isActive": true,
     "order": 47
-  },
-  {
-    "id": "reel-48",
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "videoUrl": "https://betterbundle.in/wp-content/uploads/2026/02/250-Baby-Food-Eating-AI-Reels-Bundle-1-betterbundle.in_.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "Baby Reels",
-    "bundleId": "rb-bundle-48",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 69,
-    "bundleOriginalPrice": 399,
-    "reelCount": 250,
-    "likes": 38,
-    "views": 909,
-    "isActive": true,
-    "order": 48
-  },
-  {
-    "id": "reel-49",
-    "title": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "videoUrl": "https://thedigifyshop.com/wp-content/uploads/2026/05/1381731314.mp4",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/10/500-ai-influencer-girls-reels-bundle-4-2-768x576.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-49",
-    "bundleSlug": "500-ai-influencer-girls-reels-bundle",
-    "bundleTitle": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 399,
-    "reelCount": 500,
-    "likes": 75,
-    "views": 102,
-    "isActive": true,
-    "order": 49
-  },
-  {
-    "id": "reel-50",
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "videoUrl": "https://betterbundle.in/wp-content/uploads/2026/02/250-Baby-Food-Eating-AI-Reels-Bundle-4-betterbundle.in_.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "Baby Reels",
-    "bundleId": "rb-bundle-50",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 69,
-    "bundleOriginalPrice": 399,
-    "reelCount": 250,
-    "likes": 112,
-    "views": 195,
-    "isActive": true,
-    "order": 50
   },
   {
     "id": "reel-51",
@@ -938,24 +471,6 @@ export const initialStoreReels: ReelItem[] = [
     "order": 51
   },
   {
-    "id": "reel-52",
-    "title": "Viral Influencer",
-    "videoUrl": "https://thesocialgame.in/cdn/shop/videos/c/vp/aa0dbac015134b8d81194bd94ca5b187/aa0dbac015134b8d81194bd94ca5b187.HD-1080p-7.2Mbps-89320742.mp4?v=0",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/10/500-ai-influencer-girls-reels-bundle-4-2-768x576.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-52",
-    "bundleSlug": "500-ai-influencer-girls-reels-bundle",
-    "bundleTitle": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 399,
-    "reelCount": 2000,
-    "likes": 186,
-    "views": 381,
-    "isActive": true,
-    "order": 52
-  },
-  {
     "id": "reel-53",
     "title": "500+ AI Hulk Story Reels Bundle – AI Action & Superhero Story Videos",
     "videoUrl": "https://betterbundle.in/wp-content/uploads/2026/01/Hulk-Liya-Panga-Tun-Tun-Sahur-Se-hulk-aihulk-desihulk-hulkvstuntunsahur-ai-tungtungtungsahur_1080p.mp4",
@@ -972,24 +487,6 @@ export const initialStoreReels: ReelItem[] = [
     "views": 474,
     "isActive": true,
     "order": 53
-  },
-  {
-    "id": "reel-54",
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "videoUrl": "https://reelsbundlepro.com/wp-content/uploads/2026/04/250-Baby-Food-Eating-Food-Ai-Reels-4.mp4",
-    "videoType": "direct",
-    "poster": "/baby-strawberry-reel.jpg",
-    "category": "Baby Reels",
-    "bundleId": "rb-bundle-54",
-    "bundleSlug": "250-baby-food-eating-reels-bundle",
-    "bundleTitle": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "bundlePrice": 69,
-    "bundleOriginalPrice": 399,
-    "reelCount": 250,
-    "likes": 260,
-    "views": 567,
-    "isActive": true,
-    "order": 54
   },
   {
     "id": "reel-55",
@@ -1026,24 +523,6 @@ export const initialStoreReels: ReelItem[] = [
     "views": 753,
     "isActive": true,
     "order": 56
-  },
-  {
-    "id": "reel-57",
-    "title": "Viral Influencer",
-    "videoUrl": "https://thesocialgame.in/cdn/shop/videos/c/vp/8a16b1fadb3b4d47b0a2fda21cc4a820/8a16b1fadb3b4d47b0a2fda21cc4a820.HD-1080p-2.5Mbps-89317244.mp4?v=0",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/10/500-ai-influencer-girls-reels-bundle-4-2-768x576.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-57",
-    "bundleSlug": "500-ai-influencer-girls-reels-bundle",
-    "bundleTitle": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 399,
-    "reelCount": 2000,
-    "likes": 21,
-    "views": 846,
-    "isActive": true,
-    "order": 57
   },
   {
     "id": "reel-58",
@@ -1188,24 +667,6 @@ export const initialStoreReels: ReelItem[] = [
     "views": 690,
     "isActive": true,
     "order": 65
-  },
-  {
-    "id": "reel-66",
-    "title": "Viral Influencer",
-    "videoUrl": "https://thesocialgame.in/cdn/shop/videos/c/vp/e88b17865f844fa5ae9f2499c90e0d5b/e88b17865f844fa5ae9f2499c90e0d5b.HD-1080p-2.5Mbps-89317324.mp4?v=0",
-    "videoType": "direct",
-    "poster": "https://reelsbundles.in/wp-content/uploads/2026/10/500-ai-influencer-girls-reels-bundle-4-2-768x576.jpg",
-    "category": "AI Reels",
-    "bundleId": "rb-bundle-66",
-    "bundleSlug": "500-ai-influencer-girls-reels-bundle",
-    "bundleTitle": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "bundlePrice": 99,
-    "bundleOriginalPrice": 399,
-    "reelCount": 2000,
-    "likes": 354,
-    "views": 783,
-    "isActive": true,
-    "order": 66
   }
 ];
 
@@ -1249,17 +710,6 @@ function canonicalizeReelMetadata(reel: ReelItem): ReelItem {
       bundleTitle: '1200+ AI Glass Cutting ASMR Reels Bundle – Satisfying ASMR Videos for Reels & Shorts',
     };
   }
-  if (t.includes('2000+ viral ai influencer')) {
-    return {
-      ...reel,
-      bundleId: 'rb-2000-viral-ai-influencer-reel-bundle',
-      bundleSlug: '2000-viral-ai-influencer-reel-bundle',
-      bundleTitle: '2000+ Viral AI Influencer Reel Bundle – Trending AI Influencer-Style Content',
-      bundlePrice: 99,
-      bundleOriginalPrice: 399,
-      reelCount: 2000,
-    };
-  }
   if (t.includes('ai 3d cartoon')) {
     return {
       ...reel,
@@ -1291,17 +741,6 @@ function canonicalizeReelMetadata(reel: ReelItem): ReelItem {
       bundlePrice: 59,
       bundleOriginalPrice: 399,
       reelCount: 1000,
-    };
-  }
-  if (t.includes('mini car unboxing')) {
-    return {
-      ...reel,
-      bundleId: 'rb-mini-car-unboxing-reels-bundle',
-      bundleSlug: 'mini-car-unboxing-reels-bundle',
-      bundleTitle: '500+ Mini Car Unboxing Reels Bundle',
-      bundlePrice: 99,
-      bundleOriginalPrice: 129,
-      reelCount: 500,
     };
   }
   return reel;
@@ -1366,14 +805,23 @@ export async function getStoreReels(): Promise<ReelItem[]> {
     });
 
     const missingInitial = initialStoreReels.filter(
-      (r) => !dbIdSet.has(String(r.id).toLowerCase()) && !deletedSet.has(String(r.id).toLowerCase())
+      (r) =>
+        !dbIdSet.has(String(r.id).toLowerCase()) &&
+        !deletedSet.has(String(r.id).toLowerCase()) &&
+        !isRemovedUnavailableBundle(r)
     );
 
     return [...fetched, ...missingInitial]
       .map(canonicalizeReelMetadata)
-      .filter((r) => r.isActive && r.videoUrl && !deletedSet.has(String(r.id).toLowerCase()));
+      .filter(
+        (r) =>
+          r.isActive &&
+          r.videoUrl &&
+          !deletedSet.has(String(r.id).toLowerCase()) &&
+          !isRemovedUnavailableBundle(r)
+      );
   } catch (err) {
     console.warn('Failed to load reels from Firestore, using initial:', err);
-    return initialStoreReels.map(canonicalizeReelMetadata);
+    return initialStoreReels.map(canonicalizeReelMetadata).filter((r) => !isRemovedUnavailableBundle(r));
   }
 }

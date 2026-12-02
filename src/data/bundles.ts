@@ -533,58 +533,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     ]
   },
   {
-    "id": "rb-dr-skeleton-500",
-    "slug": "500-dr-skeleton-health-reels-bundle",
-    "aliases": [
-      "500-dr-skeleton-health-reels-bundle-health-awareness-medical-story-videos",
-      "dr-skeleton"
-    ],
-    "title": "500+ Dr Skeleton Health Reels Bundle – Health Awareness & Medical Story Videos",
-    "shortDescription": "Dr Skeleton Reels Bundle: This Dr Skeleton Reels Bundle features a doctor-skeleton character in health-awareness and medical-style stories. Review bundle specifications, previews and the selected licence before ordering.",
-    "category": "Health Reels",
-    "categorySlug": "health-reels",
-    "reelCount": 500,
-    "personalPrice": 99,
-    "personalOriginalPrice": 399,
-    "resellerPrice": 149,
-    "resellerOriginalPrice": 798,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/10/500-dr-skeleton-health-reels-bundle-1-2-768x576.png",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/10/500-dr-skeleton-health-reels-bundle-1-2.png"
-    ],
-    "previewVideoUrl": "https://bundles.digitalceoempire.com/wp-content/uploads/2026/03/DR-SKELETON.mp4",
-    "tags": [
-      "HOT",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": true,
-    "isTrending": true,
-    "rating": 4.9,
-    "reviewCount": 311,
-    "resolution": "1080P",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-skeleton",
-    "features": [
-      "500+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
     "id": "rb-baby-dance-500",
     "slug": "500-ai-baby-dancing-reels-bundle",
     "aliases": [
@@ -689,59 +637,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     ]
   },
   {
-    "id": "rb-influencer-girls-500",
-    "slug": "500-ai-influencer-girls-reels-bundle",
-    "aliases": [
-      "500-ai-influencer-girls-reels-bundle-virtual-influencer-ai-girl-videos",
-      "2000-viral-ai-influencer-reel-bundle-trending-ai-influencer-style-content",
-      "viral-influencer"
-    ],
-    "title": "500+ AI Influencer Girls Reels Bundle – Virtual Influencer & AI Girl Videos",
-    "shortDescription": "AI Girl Influencer Reels Bundle: This AI Girl Influencer Reels Bundle is the collection listed as AI Influencer Girls Reels Bundle. Review bundle specifications, previews and the selected licence before ordering.",
-    "category": "Influencer Reels",
-    "categorySlug": "influencer-reels",
-    "reelCount": 500,
-    "personalPrice": 99,
-    "personalOriginalPrice": 399,
-    "resellerPrice": 149,
-    "resellerOriginalPrice": 798,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/10/500-ai-influencer-girls-reels-bundle-4-2-768x576.jpg",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/10/500-ai-influencer-girls-reels-bundle-4-2.jpg"
-    ],
-    "previewVideoUrl": "https://bundles.digitalceoempire.com/wp-content/uploads/2026/03/instagram_1772870533472720p.mp4",
-    "tags": [
-      "HOT",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": true,
-    "isTrending": true,
-    "rating": 4.9,
-    "reviewCount": 422,
-    "resolution": "1080P",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-influencer",
-    "features": [
-      "500+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
     "id": "rb-snake-ulti-500",
     "slug": "500-snake-ulti-duniya-ai-reels-bundle",
     "aliases": [
@@ -828,54 +723,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     "format": "MP4",
     "audioIncluded": true,
     "googleDriveLink": "https://drive.google.com/drive/folders/demo-premanand-ji-maharaj-reel-bundle",
-    "features": [
-      "1000+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
-    "id": "rb-1000-rust-restoration-reels-bundle",
-    "slug": "1000-rust-restoration-reels-bundle",
-    "title": "1000+ Rust Restoration Reels Bundle – Satisfying Before & After Videos",
-    "shortDescription": "Rust Restoration Reels Bundle: The Rust Restoration Reels Bundle focuses on rust removal, cleaning, repair, polishing and transformations of old tools or metal objects. Review bundle specifications, previews and the s...",
-    "category": "DIY Reels",
-    "categorySlug": "diy-reels",
-    "reelCount": 1000,
-    "personalPrice": 99,
-    "personalOriginalPrice": 199,
-    "resellerPrice": 149,
-    "resellerOriginalPrice": 398,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/09/1000-rust-restoration-reels-bundle-2-1.png",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/09/1000-rust-restoration-reels-bundle-2-1.png"
-    ],
-    "previewVideoUrl": "https://www.buyreels.in/assets/videos/reels/6.mp4",
-    "tags": [
-      "HOT",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": true,
-    "isTrending": true,
-    "rating": 4.9,
-    "reviewCount": 213,
-    "resolution": "1080P",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-1000-rust-restoration-reels-bundle",
     "features": [
       "1000+ High Quality Viral Reels",
       "Ready to Post with Trending Audio",
@@ -2075,54 +1922,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     ]
   },
   {
-    "id": "rb-ai-motivational-reels-bundle",
-    "slug": "ai-motivational-reels-bundle",
-    "title": "600+ AI Motivational Reels Bundle – Viral Motivation & Success Videos",
-    "shortDescription": "AI-styled motivation, mindset and success-oriented videos Files: MP4 · 9:16 vertical. For creators planning niche-focused Reels, Shorts and social posts. Check the listed details and license before ordering.",
-    "category": "Motivation & Mindset",
-    "categorySlug": "motivation-reels",
-    "reelCount": 600,
-    "personalPrice": 69,
-    "personalOriginalPrice": 299,
-    "resellerPrice": 149,
-    "resellerOriginalPrice": 598,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/10/ai-motivational-reels-bundle-5-2.jpg",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/10/ai-motivational-reels-bundle-5-2.jpg"
-    ],
-    "previewVideoUrl": "https://thesocialgame.in/cdn/shop/videos/c/vp/3db91d46167a4d9a9a13f774702351ee/3db91d46167a4d9a9a13f774702351ee.HD-1080p-2.5Mbps-93083443.mp4?v=0",
-    "tags": [
-      "TRENDING",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": false,
-    "isTrending": false,
-    "rating": 5,
-    "reviewCount": 498,
-    "resolution": "1080P",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-ai-motivational-reels-bundle",
-    "features": [
-      "600+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
     "id": "rb-satisfying-reels-bundle",
     "slug": "satisfying-reels-bundle",
     "title": "500+ Satisfying Reels Bundle – Premium 720p Videos",
@@ -3275,54 +3074,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     ]
   },
   {
-    "id": "rb-mega-anime-reels-bundle",
-    "slug": "mega-anime-reels-bundle",
-    "title": "3,100+ Mega Anime Reels Bundle – Premium 720p Videos",
-    "shortDescription": "✨ Mega Anime Reels Bundle includes 3,100+ niche-focused vertical videos for faster content planning. 🎬 720p HD MP4 reels for Instagram, Facebook and YouTube Shorts. 📱 Hindi & English content with an estimated file s...",
-    "category": "Art & Animation Reels",
-    "categorySlug": "animation-reels",
-    "reelCount": 3100,
-    "personalPrice": 99,
-    "personalOriginalPrice": 495,
-    "resellerPrice": 149,
-    "resellerOriginalPrice": 990,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/09/mega-anime-reels-bundle-1.jpg",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/09/mega-anime-reels-bundle-1.jpg"
-    ],
-    "previewVideoUrl": "https://reelsbundles.in/wp-content/uploads/2026/09/nanha_sitara__1788183006_3975890080589331884_16711909525.mp4",
-    "tags": [
-      "TRENDING",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": false,
-    "isTrending": false,
-    "rating": 5,
-    "reviewCount": 463,
-    "resolution": "720P HD",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-mega-anime-reels-bundle",
-    "features": [
-      "3100+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
     "id": "rb-football-reels-bundle",
     "slug": "football-reels-bundle",
     "title": "100+ Football Reels Bundle – Premium 720p Videos",
@@ -3355,54 +3106,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     "googleDriveLink": "https://drive.google.com/drive/folders/demo-football-reels-bundle",
     "features": [
       "100+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
-    "id": "rb-craft-reels-bundle",
-    "slug": "craft-reels-bundle",
-    "title": "500+ Craft Reels Bundle – Premium 720p Videos",
-    "shortDescription": "✨ Craft Reels Bundle includes 500+ niche-focused vertical videos for faster content planning. 🎬 720p HD MP4 reels for Instagram, Facebook and YouTube Shorts. 📱 Hindi & English content with an estimated file size of ...",
-    "category": "Art & Animation Reels",
-    "categorySlug": "animation-reels",
-    "reelCount": 500,
-    "personalPrice": 59,
-    "personalOriginalPrice": 295,
-    "resellerPrice": 129,
-    "resellerOriginalPrice": 590,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/09/craft-reels-bundle-1.jpg",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/09/craft-reels-bundle-1.jpg"
-    ],
-    "previewVideoUrl": "https://reelsbundles.in/wp-content/uploads/2026/09/alexzone310_1785394558_3952496305152321964_46626949812.mp4",
-    "tags": [
-      "TRENDING",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": false,
-    "isTrending": false,
-    "rating": 5,
-    "reviewCount": 217,
-    "resolution": "720P HD",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-craft-reels-bundle",
-    "features": [
-      "500+ High Quality Viral Reels",
       "Ready to Post with Trending Audio",
       "Clean Without Watermarks",
       "Instant Lifetime Google Drive Access"
@@ -3851,54 +3554,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     ]
   },
   {
-    "id": "rb-zig-sharko-cartoon-reels-bundle",
-    "slug": "zig-sharko-cartoon-reels-bundle",
-    "title": "500+ Zig & Sharko Cartoon Reels Bundle – Premium 720p Videos",
-    "shortDescription": "✨ Zig & Sharko Cartoon Reels Bundle includes 500+ niche-focused vertical videos for faster content planning. 🎬 720p HD MP4 reels for Instagram, Facebook and YouTube Shorts. 📱 Hindi & English content with an estimate...",
-    "category": "Art & Animation Reels",
-    "categorySlug": "animation-reels",
-    "reelCount": 500,
-    "personalPrice": 59,
-    "personalOriginalPrice": 295,
-    "resellerPrice": 129,
-    "resellerOriginalPrice": 590,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/09/zig-sharko-cartoon-reels-bundle-1.jpg",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/09/zig-sharko-cartoon-reels-bundle-1.jpg"
-    ],
-    "previewVideoUrl": "https://shop.worklinc.com/wp-content/uploads/2026/02/450-Health-Awareness-Ai-Reels-Bundle3.mp4",
-    "tags": [
-      "TRENDING",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": false,
-    "isTrending": false,
-    "rating": 5,
-    "reviewCount": 267,
-    "resolution": "720P HD",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-zig-sharko-cartoon-reels-bundle",
-    "features": [
-      "500+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
     "id": "rb-car-luxury-lifestyle-reels-bundle",
     "slug": "car-luxury-lifestyle-reels-bundle",
     "title": "500+ Car & Luxury Reels Bundle – Premium 720p Videos",
@@ -3929,54 +3584,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     "format": "MP4",
     "audioIncluded": true,
     "googleDriveLink": "https://drive.google.com/drive/folders/demo-car-luxury-lifestyle-reels-bundle",
-    "features": [
-      "500+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
-    "id": "rb-ai-islamic-reels-bundle",
-    "slug": "ai-islamic-reels-bundle",
-    "title": "500+ AI Islamic Reels Bundle – Premium 720p Videos",
-    "shortDescription": "✨ AI Islamic Reels Bundle includes 500+ niche-focused vertical videos for faster content planning. 🎬 720p HD MP4 reels for Instagram, Facebook and YouTube Shorts. 📱 Hindi & English content with an estimated file siz...",
-    "category": "AI Reels",
-    "categorySlug": "ai-reels",
-    "reelCount": 500,
-    "personalPrice": 59,
-    "personalOriginalPrice": 295,
-    "resellerPrice": 129,
-    "resellerOriginalPrice": 590,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/09/ai-islamic-reels-bundle-1.jpg",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/09/ai-islamic-reels-bundle-1.jpg"
-    ],
-    "previewVideoUrl": "https://shop.worklinc.com/wp-content/uploads/2026/02/450-Health-Awareness-Ai-Reels-Bundle1.mp4",
-    "tags": [
-      "TRENDING",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": false,
-    "isTrending": false,
-    "rating": 5,
-    "reviewCount": 341,
-    "resolution": "720P HD",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-ai-islamic-reels-bundle",
     "features": [
       "500+ High Quality Viral Reels",
       "Ready to Post with Trending Audio",
@@ -4187,54 +3794,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     ]
   },
   {
-    "id": "rb-ai-health-reels-bundle",
-    "slug": "ai-health-reels-bundle",
-    "title": "500+ AI Health Reels Bundle – Premium 720p Videos",
-    "shortDescription": "✨ AI Health Reels Bundle includes 500+ niche-focused vertical videos for faster content planning. 🎬 720p HD MP4 reels for Instagram, Facebook and YouTube Shorts. 📱 Hindi & English content with an estimated file size...",
-    "category": "Health Reels",
-    "categorySlug": "health-reels",
-    "reelCount": 500,
-    "personalPrice": 69,
-    "personalOriginalPrice": 345,
-    "resellerPrice": 149,
-    "resellerOriginalPrice": 690,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/09/ai-health-reels-bundle-3-1.jpg",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/09/ai-health-reels-bundle-3-1.jpg"
-    ],
-    "previewVideoUrl": "https://digitstore.xyz/wp-content/uploads/2025/07/3d-Cartoon-4.mp4",
-    "tags": [
-      "TRENDING",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": false,
-    "isTrending": true,
-    "rating": 4.9,
-    "reviewCount": 206,
-    "resolution": "720P HD",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-ai-health-reels-bundle",
-    "features": [
-      "500+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
     "id": "rb-ai-tech-reels-bundle",
     "slug": "ai-tech-reels-bundle",
     "title": "500+ AI Tech Reels Bundle – Premium 720p Videos",
@@ -4283,54 +3842,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     ]
   },
   {
-    "id": "rb-ai-fitness-reels-bundle",
-    "slug": "ai-fitness-reels-bundle",
-    "title": "500+ AI Fitness Reels Bundle – Premium 720p Videos",
-    "shortDescription": "✨ AI Fitness Reels Bundle includes 500+ niche-focused vertical videos for faster content planning. 🎬 720p HD MP4 reels for Instagram, Facebook and YouTube Shorts. 📱 Hindi & English content with an estimated file siz...",
-    "category": "Fitness & Sports",
-    "categorySlug": "fitness-reels",
-    "reelCount": 500,
-    "personalPrice": 69,
-    "personalOriginalPrice": 345,
-    "resellerPrice": 149,
-    "resellerOriginalPrice": 690,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/09/ai-fitness-reels-bundle-3-1.jpg",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/09/ai-fitness-reels-bundle-3-1.jpg"
-    ],
-    "previewVideoUrl": "https://betterbundle.in/wp-content/uploads/2026/01/BetterBundle.in-Four-fruits-four-faces-one-weirdly-satisfying-moment_480p.mp4",
-    "tags": [
-      "TRENDING",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": false,
-    "isTrending": false,
-    "rating": 5,
-    "reviewCount": 280,
-    "resolution": "720P HD",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-ai-fitness-reels-bundle",
-    "features": [
-      "500+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
     "id": "rb-indian-cricket-reels-bundle",
     "slug": "indian-cricket-reels-bundle",
     "title": "500+ Indian Cricket Reels Bundle – Premium 720p Videos",
@@ -4361,54 +3872,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     "format": "MP4",
     "audioIncluded": true,
     "googleDriveLink": "https://drive.google.com/drive/folders/demo-indian-cricket-reels-bundle",
-    "features": [
-      "500+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
-    "id": "rb-mini-car-unboxing-reels-bundle",
-    "slug": "mini-car-unboxing-reels-bundle",
-    "title": "500+ Mini Car Unboxing Reels Bundle",
-    "shortDescription": "Mini Car Unboxing Files: MP4 · 1080p HD. For creators planning niche-focused Reels, Shorts and social posts. Check the listed details and license before ordering.",
-    "category": "Cars & Vehicles",
-    "categorySlug": "cars-reels",
-    "reelCount": 500,
-    "personalPrice": 99,
-    "personalOriginalPrice": 129,
-    "resellerPrice": 149,
-    "resellerOriginalPrice": 258,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/09/mini-car-unboxing-reels-bundle-2-1.png",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/09/mini-car-unboxing-reels-bundle-2-1.png"
-    ],
-    "previewVideoUrl": "https://digitstore.xyz/wp-content/uploads/2025/06/Story-1-Min-1.mp4",
-    "tags": [
-      "TRENDING",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": false,
-    "isTrending": false,
-    "rating": 5,
-    "reviewCount": 354,
-    "resolution": "1080P",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-mini-car-unboxing-reels-bundle",
     "features": [
       "500+ High Quality Viral Reels",
       "Ready to Post with Trending Audio",
@@ -5201,58 +4664,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     ]
   },
   {
-    "id": "rb-god-1000",
-    "slug": "god-reels-bundle",
-    "aliases": [
-      "god-reels",
-      "bhakti-reels"
-    ],
-    "title": "1000+ God Reels Bundle – Devotional & Spiritual Videos",
-    "shortDescription": "Devotional, divine and spiritual short-form videos Files: MP4 · 9:16 vertical. For creators planning niche-focused Reels, Shorts and social posts. Check the listed details and license before ordering.",
-    "category": "Devotional & Spiritual",
-    "categorySlug": "devotional-reels",
-    "reelCount": 1000,
-    "personalPrice": 59,
-    "personalOriginalPrice": 249,
-    "resellerPrice": 129,
-    "resellerOriginalPrice": 498,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/09/god-reels-bundle-5-2-1-768x576.jpg",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/09/god-reels-bundle-5-2-1.jpg"
-    ],
-    "previewVideoUrl": "https://reelsbundles.in/wp-content/uploads/2026/09/nanha_sitara__1786042855_3957936752362456535_16711909525.mp4",
-    "tags": [
-      "TRENDING",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": false,
-    "isTrending": true,
-    "rating": 4.9,
-    "reviewCount": 343,
-    "resolution": "1080P",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-god",
-    "features": [
-      "1000+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
     "id": "rb-korean-girl-reels-bundle",
     "slug": "korean-girl-reels-bundle",
     "title": "500+ Korean Girl Reels Bundle – Aesthetic Fashion & Lifestyle Videos",
@@ -5768,62 +5179,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     "googleDriveLink": "https://drive.google.com/drive/folders/1DaIU_BeG5NCj6TfbxABFT_ORhJRcjAid",
     "features": [
       "10000+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
-    "id": "rb-baby-food-250",
-    "slug": "250-baby-food-eating-reels-bundle",
-    "aliases": [
-      "250-baby-food-eating-reels-bundle-cute-baby-food-eating-videos",
-      "baby-food",
-      "chini",
-      "dudh-dahi-freezer",
-      "pani-puri",
-      "maa-ki-ladli-pani-puri"
-    ],
-    "title": "250+ Baby Food Eating Reels Bundle – Cute Baby Food & Eating Videos",
-    "shortDescription": "Cute baby eating, food-reaction and family-friendly short videos Files: MP4 · 9:16 vertical · HD / Full HD (varies by clip). For creators planning niche-focused Reels, Shorts and social posts. Check the listed details...",
-    "category": "Kids & Baby Reels",
-    "categorySlug": "kids-reels",
-    "reelCount": 250,
-    "personalPrice": 69,
-    "personalOriginalPrice": 399,
-    "resellerPrice": 149,
-    "resellerOriginalPrice": 798,
-    "thumbnail": "/baby-strawberry-reel.jpg",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/09/250-baby-food-eating-reels-bundle-4-2-1.jpg"
-    ],
-    "previewVideoUrl": "https://reelsbundlepro.com/wp-content/uploads/2026/04/250-Baby-Food-Eating-Food-Ai-Reels-1.mp4",
-    "tags": [
-      "TRENDING",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": false,
-    "isTrending": true,
-    "rating": 4.9,
-    "reviewCount": 467,
-    "resolution": "1080P",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-baby-food",
-    "features": [
-      "250+ High Quality Viral Reels",
       "Ready to Post with Trending Audio",
       "Clean Without Watermarks",
       "Instant Lifetime Google Drive Access"
@@ -6500,54 +5855,6 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     "googleDriveLink": "https://drive.google.com/drive/folders/demo-9000-foreign-models-reels-bundle-pack",
     "features": [
       "9000+ High Quality Viral Reels",
-      "Ready to Post with Trending Audio",
-      "Clean Without Watermarks",
-      "Instant Lifetime Google Drive Access"
-    ],
-    "faqs": [
-      {
-        "question": "How do I access the reels after payment?",
-        "answer": "You will receive an instant Google Drive download link immediately on the success page and via email."
-      },
-      {
-        "question": "Can I edit these reels or add my logo?",
-        "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
-      }
-    ]
-  },
-  {
-    "id": "rb-2000-viral-ai-influencer-reel-bundle",
-    "slug": "2000-viral-ai-influencer-reel-bundle",
-    "title": "2000+ Viral AI Influencer Reel Bundle – Trending AI Influencer-Style Content",
-    "shortDescription": "AI influencer-style fashion, lifestyle, travel and creator-focused visuals Files: MP4 · 9:16 vertical · HD / Full HD (varies by file). For creators planning niche-focused Reels, Shorts and social posts. Check the list...",
-    "category": "Influencer Reels",
-    "categorySlug": "influencer-reels",
-    "reelCount": 2000,
-    "personalPrice": 99,
-    "personalOriginalPrice": 399,
-    "resellerPrice": 149,
-    "resellerOriginalPrice": 798,
-    "thumbnail": "https://reelsbundles.in/wp-content/uploads/2026/09/2000-viral-ai-influencer-reel-bundle-reels-bundle-1-2-1.png",
-    "galleryImages": [
-      "https://reelsbundles.in/wp-content/uploads/2026/09/2000-viral-ai-influencer-reel-bundle-reels-bundle-1-2-1.png"
-    ],
-    "previewVideoUrl": "https://reelsbundles.in/wp-content/uploads/2026/09/nanha_sitara__1788183006_3975890080589331884_16711909525.mp4",
-    "tags": [
-      "TRENDING",
-      "HD",
-      "Google Drive"
-    ],
-    "isHot": false,
-    "isTrending": true,
-    "rating": 4.9,
-    "reviewCount": 382,
-    "resolution": "1080P",
-    "aspectRatio": "9:16 Vertical",
-    "format": "MP4",
-    "audioIncluded": true,
-    "googleDriveLink": "https://drive.google.com/drive/folders/demo-2000-viral-ai-influencer-reel-bundle",
-    "features": [
-      "2000+ High Quality Viral Reels",
       "Ready to Post with Trending Audio",
       "Clean Without Watermarks",
       "Instant Lifetime Google Drive Access"
