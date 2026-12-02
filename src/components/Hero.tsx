@@ -85,13 +85,13 @@ export default function Hero({ initialMetrics }: HeroProps) {
     <section className="pt-2 pb-2 sm:pt-6 sm:pb-6">
       <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
         
-        {/* Main Hero Card Container matching Competitor Screenshot Exactly */}
+        {/* Main Hero Card Container matching Red Dot Grid Aesthetic */}
         <div
-          className="relative rounded-[24px] sm:rounded-[36px] bg-gradient-to-br from-[#ffffff] via-[#fffafa] to-[#fef2f2] border border-red-200/80 shadow-[0_12px_40px_rgba(220,38,38,0.06)] p-4 sm:p-10 lg:px-12 lg:py-11 overflow-hidden"
+          className="relative rounded-[24px] sm:rounded-[36px] bg-gradient-to-br from-white/95 via-[#fffafa]/95 to-[#fef2f2]/95 border border-red-200/80 shadow-[0_12px_40px_rgba(220,38,38,0.06)] p-4 sm:p-10 lg:px-12 lg:py-11 overflow-hidden"
           style={{
             backgroundImage:
-              'linear-gradient(to right, rgba(220, 38, 38, 0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(220, 38, 38, 0.03) 1px, transparent 1px)',
-            backgroundSize: '26px 26px',
+              'radial-gradient(circle, rgba(220, 38, 38, 0.24) 1.45px, transparent 1.55px)',
+            backgroundSize: '22px 22px',
           }}
         >
           {/* Ambient Crimson & Rose Glow on the Right Side (Behind the 3 Phones) */}
