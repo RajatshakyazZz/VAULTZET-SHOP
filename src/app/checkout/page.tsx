@@ -756,7 +756,7 @@ function CheckoutContent() {
   // 1. Sleek loading state while bundle hydrates
   if (isLoadingBundle) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center space-y-4 bg-slate-50">
+      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center space-y-4 bg-transparent">
         <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-600 animate-pulse">
           <Loader2 className="w-8 h-8 animate-spin" />
         </div>
@@ -808,7 +808,7 @@ function CheckoutContent() {
   }
 
   return (
-    <div className="py-8 sm:py-12 pb-56 lg:pb-12 bg-slate-50">
+    <div className="py-8 sm:py-12 pb-56 lg:pb-12 bg-transparent">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           
           {/* Checkout Header (Clean & Minimal for Resellers, Standard for Store) */}

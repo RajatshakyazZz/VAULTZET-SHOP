@@ -70,7 +70,7 @@ export default function CartPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8f7fc] text-[#182044] py-6 sm:py-8 md:py-10">
+    <div className="min-h-screen bg-transparent text-zinc-900 py-6 sm:py-8 md:py-10">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
         {/* =========================================================================

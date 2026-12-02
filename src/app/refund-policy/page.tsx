@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function RefundPolicyPage() {
   return (
-    <div className="py-12 sm:py-20 bg-slate-50/50">
+    <div className="py-12 sm:py-20 bg-transparent">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <h1 className="text-3xl sm:text-4xl font-black text-slate-950">Refund & Cancellation Policy</h1>
         

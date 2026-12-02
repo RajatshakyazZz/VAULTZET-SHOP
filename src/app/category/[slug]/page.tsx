@@ -331,7 +331,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
 
-      <div className="py-6 sm:py-10 bg-slate-50 min-h-screen text-slate-900">
+      <div className="py-6 sm:py-10 bg-transparent min-h-screen text-zinc-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           
           {/* Breadcrumb Navigation */}

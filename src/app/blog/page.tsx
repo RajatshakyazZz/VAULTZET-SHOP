@@ -80,7 +80,7 @@ export default function BlogIndexPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/60 pb-20">
+    <div className="min-h-screen bg-transparent pb-20">
       {/* Schema.org Blog Microdata */}
       <script
         type="application/ld+json"

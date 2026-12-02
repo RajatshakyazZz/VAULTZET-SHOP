@@ -296,7 +296,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
     );
 
   return (
-    <div className="bg-slate-50/90 min-h-screen text-slate-900 pb-48 sm:pb-52 md:pb-16 antialiased">
+    <div className="bg-transparent min-h-screen text-zinc-900 pb-48 sm:pb-52 md:pb-16 antialiased">
       <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3 sm:pt-6 space-y-5 sm:space-y-7">
         {/* TOP BREADCRUMB / MOBILE BACK BAR */}
         <div className="flex items-center justify-between gap-3 text-xs font-semibold text-slate-500">

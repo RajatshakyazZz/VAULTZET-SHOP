@@ -142,7 +142,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       : null;
 
   return (
-    <div className="min-h-screen bg-slate-50/70 pb-20">
+    <div className="min-h-screen bg-transparent pb-20">
       {/* Schema.org Structured Microdata */}
       <script
         type="application/ld+json"

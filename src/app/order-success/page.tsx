@@ -283,7 +283,7 @@ function OrderSuccessContent() {
   const cleanWhatsappNumber = (settings?.supportWhatsapp || '+91 7895317940').replace(/[^0-9]/g, '');
 
   return (
-    <div className="rbt-page py-6 sm:py-12 bg-gradient-to-b from-white via-[#faf9f6] to-[#f8fafc] min-h-screen text-slate-950">
+    <div className="rbt-page py-6 sm:py-12 bg-transparent min-h-screen text-slate-950">
       <div className="rbt-container max-w-[1180px] mx-auto px-4 sm:px-6 space-y-6 sm:space-y-8">
 
         {/* 1. STATE: VERIFYING PAYMENT */}

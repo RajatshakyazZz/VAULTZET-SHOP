@@ -93,7 +93,7 @@ export default function ClaimOfferClient() {
   const claimedCount = freeBundles.length;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 sm:pb-16">
+    <div className="min-h-screen bg-transparent text-zinc-900 pb-24 sm:pb-16">
       {/* =========================================================================
           1. STICKY TOP OFFER BAR & LIVE CART VALUE TRACKER
           ========================================================================= */}

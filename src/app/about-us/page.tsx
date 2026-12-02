@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default async function AboutUsPage() {
   const metrics = await getLiveStoreMetrics();
   return (
-    <div className="py-12 sm:py-20 bg-slate-50/50">
+    <div className="py-12 sm:py-20 bg-transparent">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         
         <div className="text-center space-y-4">
