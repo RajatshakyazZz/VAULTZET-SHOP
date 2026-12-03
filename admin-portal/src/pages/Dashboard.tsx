@@ -667,18 +667,18 @@ export default function Dashboard() {
       {/* Backend Warning */}
       {status !== 'connected' && (
         <div
-          className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg ${
+          className={`p-4 rounded-lg border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg ${
             status === 'error'
-              ? 'bg-rose-950/60 border-rose-500/50 text-rose-200'
-              : 'bg-amber-950/60 border-amber-500/50 text-amber-200'
+              ? 'bg-red-50 border-red-200 text-red-700'
+              : 'bg-amber-50 border-amber-200 text-amber-700'
           }`}
         >
           <div className="flex items-center gap-3">
             <AlertTriangle
-              className={`w-5 h-5 shrink-0 ${status === 'error' ? 'text-rose-400' : 'text-amber-400'}`}
+              className={`w-5 h-5 shrink-0 ${status === 'error' ? 'text-red-700' : 'text-amber-700'}`}
             />
             <div>
-              <div className="text-xs sm:text-sm font-black text-white">
+              <div className="text-xs sm:text-sm font-black text-zinc-950">
                 {status === 'error' ? 'Backend Connection Error' : 'Firebase Demo Mode Active'}
               </div>
               <p className="text-xs opacity-90 mt-0.5">
@@ -688,7 +688,7 @@ export default function Dashboard() {
           </div>
           <button
             onClick={openModal}
-            className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-black text-white shrink-0"
+            className="px-3.5 py-2 rounded-md bg-amber-600 hover:bg-amber-500 text-xs font-black text-white shrink-0"
           >
             Diagnostics
           </button>
@@ -696,20 +696,20 @@ export default function Dashboard() {
       )}
 
       {/* TOP EXECUTIVE CONTROL BAR */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-zinc-200">
         <div>
-          <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-black uppercase tracking-wider">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Live Analytics • vaultzet.shop</span>
+          <div className="flex flex-wrap items-center gap-3 mb-1">
+            <span className="vz-eyebrow inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+              LIVE ANALYTICS • VAULTZET.SHOP
             </span>
             <button
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-black uppercase tracking-wider transition-all ${
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10.5px] font-bold uppercase tracking-wider transition-colors ${
                 autoRefresh
-                  ? 'bg-sky-500/10 border-sky-500/30 text-sky-300'
-                  : 'bg-slate-900 border-slate-800 text-slate-400'
+                  ? 'bg-zinc-100 border-zinc-200 text-zinc-700'
+                  : 'bg-white border-zinc-200 text-zinc-500'
               }`}
               title="Toggle 30-second automatic refresh"
             >
@@ -717,17 +717,17 @@ export default function Dashboard() {
               <span>Auto-Sync: {autoRefresh ? '30s ON' : 'OFF'}</span>
             </button>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight">
             Sales &amp; Ads Command Center
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 font-medium mt-0.5">
+          <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-0.5">
             Real-time revenue, Meta Ads attribution, ROAS profit math &amp; 1-click checkout recovery
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Timeframe Bar */}
-          <div className="inline-flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+          <div className="inline-flex items-center bg-zinc-100 p-0.5 rounded-md border border-zinc-200 overflow-x-auto max-w-full">
             {(
               [
                 { key: 'today', label: 'Today' },
@@ -743,10 +743,10 @@ export default function Dashboard() {
                 key={t.key}
                 type="button"
                 onClick={() => setTimeframe(t.key)}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded text-xs font-bold whitespace-nowrap transition-colors ${
                   timeframe === t.key
-                    ? 'bg-emerald-500 text-slate-950 shadow-xs'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                    ? 'bg-red-600 text-white'
+                    : 'text-zinc-600 hover:text-zinc-950'
                 }`}
               >
                 {t.label}
@@ -755,12 +755,12 @@ export default function Dashboard() {
           </div>
 
           {/* Live Currency Switcher */}
-          <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-zinc-100 border border-zinc-200 rounded-md p-0.5">
             <button
               type="button"
               onClick={() => setCurrency('INR')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-black transition-all ${
-                currency === 'INR' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-400 hover:text-white'
+              className={`px-2.5 py-1.5 rounded text-xs font-bold transition-colors ${
+                currency === 'INR' ? 'bg-zinc-950 text-white' : 'text-zinc-600 hover:text-zinc-950'
               }`}
             >
               ₹
@@ -768,8 +768,8 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setCurrency('USD')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-black transition-all ${
-                currency === 'USD' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-400 hover:text-white'
+              className={`px-2.5 py-1.5 rounded text-xs font-bold transition-colors ${
+                currency === 'USD' ? 'bg-zinc-950 text-white' : 'text-zinc-600 hover:text-zinc-950'
               }`}
             >
               $
@@ -778,7 +778,7 @@ export default function Dashboard() {
               type="button"
               onClick={refreshRate}
               disabled={isRefreshingRate}
-              className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[10.5px] font-mono text-emerald-300 hover:border-emerald-500/40"
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-zinc-200 text-[10.5px] font-mono text-zinc-700 hover:border-zinc-300"
               title={`Click to refresh live FX rate (${rateSource})`}
             >
               <span>₹{usdInrRate.toFixed(1)}</span>
@@ -799,10 +799,10 @@ export default function Dashboard() {
               );
               success('CSV Downloaded', `Exported ${periodStats.curAllAttempts.length} order rows.`);
             }}
-            className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"
+            className="px-3 py-2 rounded-md bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-900 text-xs font-bold inline-flex items-center gap-1.5"
             title="Download filtered orders as CSV"
           >
-            <Download className="w-3.5 h-3.5 text-purple-400" />
+            <Download className="w-3.5 h-3.5 text-red-600" />
             <span className="hidden sm:inline">CSV</span>
           </button>
 
@@ -812,9 +812,9 @@ export default function Dashboard() {
               refetchSummary();
               refetchOrders();
             }}
-            className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"
+            className="px-3 py-2 rounded-md bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-900 text-xs font-bold inline-flex items-center gap-1.5"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-emerald-400' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-emerald-700' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
         </div>
@@ -822,32 +822,32 @@ export default function Dashboard() {
 
       {/* Custom Date Range Pickers */}
       {timeframe === 'custom' && (
-        <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-emerald-500/30 flex flex-wrap items-center gap-3 text-xs">
-          <div className="flex items-center gap-1.5 font-bold text-emerald-300">
+        <div className="p-3.5 rounded-lg bg-white border border-emerald-200 flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex items-center gap-1.5 font-bold text-emerald-700">
             <Calendar className="w-4 h-4" />
             <span>Custom IST Date Range:</span>
           </div>
-          <label className="flex items-center gap-2 text-slate-300">
+          <label className="flex items-center gap-2 text-zinc-700">
             <span>From</span>
             <input
               type="date"
               value={customStart}
               max={todayKey}
               onChange={(e) => setCustomStart(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono"
+              className="px-2.5 py-1.5 rounded-lg bg-zinc-50 border border-zinc-300 text-zinc-950 font-mono"
             />
           </label>
-          <label className="flex items-center gap-2 text-slate-300">
+          <label className="flex items-center gap-2 text-zinc-700">
             <span>To</span>
             <input
               type="date"
               value={customEnd}
               max={todayKey}
               onChange={(e) => setCustomEnd(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono"
+              className="px-2.5 py-1.5 rounded-lg bg-zinc-50 border border-zinc-300 text-zinc-950 font-mono"
             />
           </label>
-          <span className="text-slate-400 ml-auto font-medium">
+          <span className="text-zinc-500 ml-auto font-medium">
             {periodStats.curOrders} paid / {periodStats.curAttempts} attempts in range
           </span>
         </div>
@@ -928,25 +928,25 @@ export default function Dashboard() {
       </div>
 
       {/* LIVE IST SNAPSHOT STRIP: TODAY vs YESTERDAY vs LIFETIME */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3 sm:p-4">
-        <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white border border-zinc-200 rounded-lg p-3 sm:p-4">
+        <div className="p-3 rounded-md bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-3">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-              <Flame className="w-3 h-3" /> Today (IST)
+            <span className="text-[10.5px] font-bold uppercase tracking-wider text-red-600 block">
+              Today (IST)
             </span>
-            <div className="text-lg font-black text-white mt-0.5">
+            <div className="font-display text-lg font-bold text-zinc-950 mt-0.5 tabular-nums">
               {formatMoney(todayNetRevenue)}
             </div>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] text-zinc-500">
               {todayPaidOrders.length} orders • ≈ {formatAltMoney(todayNetRevenue)}
             </span>
           </div>
           {computeDelta(todayNetRevenue, yesterdayNetRevenue) && (
             <span
-              className={`px-2 py-1 rounded-lg text-[11px] font-black ${
+              className={`px-2 py-0.5 rounded text-[11px] font-bold tabular-nums ${
                 todayNetRevenue >= yesterdayNetRevenue
-                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                  : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  : 'bg-red-50 text-red-700 border border-red-200'
               }`}
             >
               {computeDelta(todayNetRevenue, yesterdayNetRevenue)?.value}
@@ -954,33 +954,33 @@ export default function Dashboard() {
           )}
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-3">
+        <div className="p-3 rounded-md bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-3">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-              <Clock className="w-3 h-3" /> Yesterday (IST)
+            <span className="text-[10.5px] font-bold uppercase tracking-wider text-zinc-500 block">
+              Yesterday (IST)
             </span>
-            <div className="text-lg font-black text-white mt-0.5">
+            <div className="font-display text-lg font-bold text-zinc-950 mt-0.5 tabular-nums">
               {formatMoney(yesterdayNetRevenue)}
             </div>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] text-zinc-500">
               {yesterdayPaidOrders.length} orders • ≈ {formatAltMoney(yesterdayNetRevenue)}
             </span>
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-3">
+        <div className="p-3 rounded-md bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-3">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
-              <TrendingUp className="w-3 h-3" /> Lifetime Gross Sales
+            <span className="text-[10.5px] font-bold uppercase tracking-wider text-zinc-500 block">
+              Lifetime Gross Sales
             </span>
-            <div className="text-lg font-black text-white mt-0.5">
+            <div className="font-display text-lg font-bold text-zinc-950 mt-0.5 tabular-nums">
               {formatMoney(totalNetRevenue)}
             </div>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] text-zinc-500">
               {paidOrders.length} total orders • ≈ {formatAltMoney(totalNetRevenue)}
             </span>
           </div>
-          <span className="text-[10px] font-mono text-slate-400 bg-slate-900 px-2 py-1 rounded-lg border border-slate-800">
+          <span className="text-[10px] font-mono text-zinc-600 bg-white px-2 py-1 rounded border border-zinc-200">
             1 USD = ₹{usdInrRate.toFixed(2)}
           </span>
         </div>
@@ -989,26 +989,26 @@ export default function Dashboard() {
       {/* PRIMARY SALES CURVE + SALES BY PRODUCT */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left 8 Cols: Sales Curve */}
-        <div className="lg:col-span-8 p-4 sm:p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+        <div className="lg:col-span-8 p-4 sm:p-6 rounded-lg bg-white border border-zinc-200 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm sm:text-base font-black text-white">
+                <h2 className="font-display text-sm sm:text-base font-bold text-zinc-950">
                   {timeframeHeading[timeframe]}
                 </h2>
-                <span className="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] font-bold text-slate-300">
+                <span className="px-2 py-0.5 rounded bg-zinc-100 text-[10px] font-bold text-zinc-700">
                   {chartMode === 'orders' ? 'ORDERS' : currency}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-zinc-500 mt-0.5">
                 {timeframe === 'today' && chartMode === 'revenue'
-                  ? 'Solid emerald: Today hourly • Dashed gray: Yesterday same hour'
+                  ? 'Solid red: Today hourly • Dashed gray: Yesterday same hour'
                   : 'Verified paid transactions in Asia/Kolkata timezone'}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[11px] font-bold">
+              <div className="inline-flex items-center bg-zinc-100 p-0.5 rounded-md border border-zinc-200 text-[11px] font-bold">
                 {(
                   [
                     { id: 'revenue', label: 'Revenue' },
@@ -1020,10 +1020,10 @@ export default function Dashboard() {
                     key={m.id}
                     type="button"
                     onClick={() => setChartMode(m.id)}
-                    className={`px-2.5 py-1 rounded-md transition-all ${
+                    className={`px-2.5 py-1 rounded transition-colors ${
                       chartMode === m.id
-                        ? 'bg-emerald-500 text-slate-950 font-black'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-zinc-950 text-white font-bold'
+                        : 'text-zinc-600 hover:text-zinc-950'
                     }`}
                   >
                     {m.label}
@@ -1031,9 +1031,9 @@ export default function Dashboard() {
                 ))}
               </div>
 
-              <div className="px-3 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs">
-                <span className="text-slate-400">Peak: </span>
-                <strong className="text-emerald-400">
+              <div className="px-2.5 py-1 rounded bg-zinc-50 border border-zinc-200 text-xs">
+                <span className="text-zinc-500">Peak: </span>
+                <strong className="text-red-600">
                   {peakPoint.revenueInr > 0
                     ? `${peakPoint.fullLabel.split(',')[0]} (${formatMoney(peakPoint.revenueInr)})`
                     : 'No sales'}
@@ -1047,21 +1047,21 @@ export default function Dashboard() {
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -6, bottom: 0 }}>
                 <defs>
                   <linearGradient id="shopifySalesGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#dc2626" stopOpacity={0.14} />
+                    <stop offset="95%" stopColor="#dc2626" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" vertical={false} />
                 <XAxis
                   dataKey="displayLabel"
-                  stroke="#64748b"
+                  stroke="#71717a"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
                   interval="preserveStartEnd"
                 />
                 <YAxis
-                  stroke="#64748b"
+                  stroke="#71717a"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
@@ -1076,12 +1076,12 @@ export default function Dashboard() {
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: '#334155',
-                    borderRadius: '12px',
+                    backgroundColor: '#ffffff',
+                    borderColor: '#e4e4e7',
+                    borderRadius: '6px',
                     fontSize: '12px',
-                    color: '#fff',
-                    boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
+                    color: '#18181b',
+                    boxShadow: '0 8px 24px rgba(24,24,27,0.08)',
                   }}
                   formatter={(value: any, name: any): [string, string] => {
                     if (chartMode === 'orders') {
@@ -1105,7 +1105,7 @@ export default function Dashboard() {
                     type="monotone"
                     dataKey="compareDisplay"
                     name="compareDisplay"
-                    stroke="#64748b"
+                    stroke="#a1a1aa"
                     strokeWidth={1.75}
                     strokeDasharray="4 4"
                     fill="none"
@@ -1116,41 +1116,41 @@ export default function Dashboard() {
                   type="monotone"
                   dataKey="metricValue"
                   name="metricValue"
-                  stroke="#10b981"
-                  strokeWidth={2.75}
+                  stroke="#dc2626"
+                  strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#shopifySalesGrad)"
-                  dot={{ r: 2.5, fill: '#10b981', strokeWidth: 0 }}
-                  activeDot={{ r: 5.5, fill: '#34d399', stroke: '#0f172a', strokeWidth: 2 }}
+                  dot={{ r: 2.5, fill: '#dc2626', strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: '#dc2626', stroke: '#ffffff', strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
 
-          <div className="pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <div className="pt-2.5 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
             <span>
               Selected Range Revenue:{' '}
-              <strong className="text-white">{formatMoney(periodStats.curRevenue)}</strong>{' '}
-              <span className="text-slate-500">({formatAltMoney(periodStats.curRevenue)})</span>
+              <strong className="text-zinc-950">{formatMoney(periodStats.curRevenue)}</strong>{' '}
+              <span className="text-zinc-500">({formatAltMoney(periodStats.curRevenue)})</span>
             </span>
             <span>
-              Paid: <strong className="text-white">{periodStats.curOrders}</strong> • Attempts:{' '}
-              <strong className="text-slate-300">{periodStats.curAttempts}</strong>
+              Paid: <strong className="text-zinc-950">{periodStats.curOrders}</strong> • Attempts:{' '}
+              <strong className="text-zinc-700">{periodStats.curAttempts}</strong>
             </span>
           </div>
         </div>
 
         {/* Right 4 Cols: Fixed Period-Accurate Sales By Product + Fulfillment */}
         <div className="lg:col-span-4 space-y-5">
-          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+          <div className="p-5 rounded-lg bg-white border border-zinc-200 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-black text-white">Top Bundles Sold</h3>
-              <div className="inline-flex bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[10.5px] font-bold">
+              <h3 className="font-display text-sm font-bold text-zinc-950">Top Bundles Sold</h3>
+              <div className="inline-flex bg-zinc-100 p-0.5 rounded-md border border-zinc-200 text-[10.5px] font-bold">
                 <button
                   type="button"
                   onClick={() => setProductScope('period')}
-                  className={`px-2 py-1 rounded-md transition-colors ${
-                    productScope === 'period' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                  className={`px-2 py-1 rounded transition-colors ${
+                    productScope === 'period' ? 'bg-zinc-950 text-white' : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
                   Period
@@ -1158,8 +1158,8 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setProductScope('all')}
-                  className={`px-2 py-1 rounded-md transition-colors ${
-                    productScope === 'all' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                  className={`px-2 py-1 rounded transition-colors ${
+                    productScope === 'all' ? 'bg-zinc-950 text-white' : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
                   All-Time
@@ -1168,12 +1168,12 @@ export default function Dashboard() {
             </div>
 
             {topBundles.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500 space-y-2">
+              <div className="py-8 text-center text-xs text-zinc-500 space-y-2">
                 <p>No completed bundle sales in this period yet.</p>
                 <button
                   type="button"
                   onClick={() => setProductScope('all')}
-                  className="text-emerald-400 font-bold hover:underline"
+                  className="text-emerald-700 font-bold hover:underline"
                 >
                   View All-Time Top Bundles →
                 </button>
@@ -1188,24 +1188,24 @@ export default function Dashboard() {
                   return (
                     <div key={b.id} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-slate-200 truncate">{b.name}</span>
+                        <span className="font-semibold text-zinc-900 truncate">{b.name}</span>
                         {b.isFreeBonusOnly ? (
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-black shrink-0">
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-black shrink-0">
                             FREE BONUS
                           </span>
                         ) : (
-                          <span className="font-black text-white shrink-0 tabular-nums">
+                          <span className="font-black text-zinc-950 shrink-0 tabular-nums">
                             {formatMoney(b.revenueInr)}
                           </span>
                         )}
                       </div>
-                      <div className="w-full h-2 rounded-full bg-slate-950 overflow-hidden border border-slate-800/80">
+                      <div className="w-full h-1.5 rounded bg-zinc-100 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400"
+                          className="bg-red-600 h-full rounded"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <div className="flex items-center justify-between text-[10.5px] text-slate-400">
+                      <div className="flex items-center justify-between text-[10.5px] text-zinc-500">
                         <span>{b.sales_count} units included</span>
                         <span>{b.isFreeBonusOnly ? '₹0 Add-on' : formatAltMoney(b.revenueInr)}</span>
                       </div>
@@ -1216,36 +1216,35 @@ export default function Dashboard() {
             )}
           </div>
 
-          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+          <div className="p-5 rounded-lg bg-white border border-zinc-200 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-300">
+              <h4 className="text-xs font-black uppercase tracking-wider text-zinc-700">
                 Lifetime Order Status
               </h4>
-              <span className="text-[11px] font-bold text-emerald-400">
+              <span className="text-[11px] font-bold text-emerald-700">
                 {orders.length} Total
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                <div className="text-base font-black text-emerald-300">{paidOrders.length}</div>
-                <div className="text-[10px] font-bold text-slate-400">Paid</div>
+              <div className="p-2.5 rounded-md bg-emerald-50 border border-emerald-200">
+                <div className="text-base font-black text-emerald-700">{paidOrders.length}</div>
+                <div className="text-[10px] font-bold text-zinc-500">Paid</div>
               </div>
-              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
-                <div className="text-base font-black text-amber-300">{livePendingOrders}</div>
-                <div className="text-[10px] font-bold text-slate-400">Pending</div>
+              <div className="p-2.5 rounded-md bg-amber-50 border border-amber-200">
+                <div className="text-base font-black text-amber-700">{livePendingOrders}</div>
+                <div className="text-[10px] font-bold text-zinc-500">Pending</div>
               </div>
-              <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                <div className="text-base font-black text-rose-300">{liveFailedOrders}</div>
-                <div className="text-[10px] font-bold text-slate-400">Failed</div>
+              <div className="p-2.5 rounded-md bg-red-50 border border-red-200">
+                <div className="text-base font-black text-red-700">{liveFailedOrders}</div>
+                <div className="text-[10px] font-bold text-zinc-500">Failed</div>
               </div>
             </div>
 
             <Link
               to="/orders"
-              className="w-full py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-extrabold text-emerald-300 flex items-center justify-center gap-1.5 transition-colors"
+              className="w-full py-2.5 px-3 rounded-md bg-zinc-950 hover:bg-zinc-800 text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-colors"
             >
-              <Send className="w-3.5 h-3.5" />
               <span>Pending Orders &amp; Resend Mail</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </Link>
@@ -1256,18 +1255,17 @@ export default function Dashboard() {
       {/* TRAFFIC CHANNELS + ROAS PROFIT CALCULATOR */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left 7 Cols: Traffic Channel Attribution */}
-        <div className="lg:col-span-7 p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+        <div className="lg:col-span-7 p-5 rounded-lg bg-white border border-zinc-200 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
-                <Layers className="w-4 h-4 text-purple-400" />
-                <span>Sales by Traffic Channel</span>
+              <h3 className="font-display text-sm sm:text-base font-bold text-zinc-950">
+                Sales by Traffic Channel
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Classified via <code className="text-purple-300">fbc</code>, UTM source, referrer &amp; reseller slugs
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Classified via <code className="text-red-600 font-mono">fbc</code>, UTM source, referrer &amp; reseller slugs
               </p>
             </div>
-            <span className="text-xs font-bold text-slate-400">
+            <span className="text-xs font-bold text-zinc-500">
               {periodStats.curOrders} paid
             </span>
           </div>
@@ -1283,21 +1281,21 @@ export default function Dashboard() {
               const conv = ch.attempts > 0 ? Math.round((ch.paidOrders / ch.attempts) * 100) : 0;
 
               return (
-                <div key={ch.channel} className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2">
+                <div key={ch.channel} className="p-3 rounded-md bg-zinc-50 border border-zinc-200 space-y-2">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-white">{ch.channel}</span>
+                    <span className="font-bold text-zinc-950">{ch.channel}</span>
                     <div className="flex items-center gap-3 tabular-nums">
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[11px] text-zinc-500">
                         {ch.paidOrders}/{ch.attempts} ({conv}% conv)
                       </span>
-                      <span className="font-black text-emerald-300">
+                      <span className="font-bold text-zinc-950">
                         {formatMoney(ch.revenueInr)}
                       </span>
                     </div>
                   </div>
-                  <div className="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
+                  <div className="w-full h-1.5 rounded bg-zinc-200 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-purple-500 to-emerald-400"
+                      className="bg-red-600 h-full rounded"
                       style={{ width: `${barPct}%` }}
                     />
                   </div>
@@ -1308,71 +1306,70 @@ export default function Dashboard() {
         </div>
 
         {/* Right 5 Cols: Meta Ads ROAS & Profit Calculator */}
-        <div className="lg:col-span-5 p-5 rounded-2xl bg-slate-900/80 border border-purple-500/25 space-y-4">
+        <div className="lg:col-span-5 p-5 rounded-lg bg-white border border-zinc-200 space-y-4">
           <div>
-            <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-emerald-400" />
-              <span>ROAS &amp; Net Profit Calculator</span>
+            <h3 className="font-display text-sm sm:text-base font-bold text-zinc-950">
+              ROAS &amp; Net Profit Calculator
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-zinc-500 mt-0.5">
               Enter your Meta Ad Spend (₹) for this timeframe to compute live ROI
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300 block">
+            <label className="text-xs font-bold text-zinc-700 block">
               Ad Spend for "{timeframe.toUpperCase()}" (INR)
             </label>
             <div className="relative">
-              <span className="absolute left-3.5 top-2.5 text-sm font-black text-slate-400">₹</span>
+              <span className="absolute left-3.5 top-2.5 text-sm font-bold text-zinc-500">₹</span>
               <input
                 type="text"
                 inputMode="decimal"
                 value={adSpendInput}
                 onChange={(e) => handleAdSpendChange(e.target.value)}
                 placeholder="e.g. 1300"
-                className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 text-sm font-mono font-bold text-white outline-none"
+                className="w-full pl-8 pr-4 py-2.5 rounded-md bg-white border border-zinc-300 focus:border-red-600 text-sm font-mono font-bold text-zinc-950 outline-none"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="p-3.5 rounded-md bg-zinc-50 border border-zinc-200">
+              <div className="text-[10.5px] font-bold uppercase tracking-wider text-zinc-500">
                 Store ROAS
               </div>
               <div
                 className={`text-xl font-black mt-0.5 tabular-nums ${
-                  totalRoas >= 2 ? 'text-emerald-400' : totalRoas >= 1 ? 'text-amber-300' : 'text-slate-200'
+                  totalRoas >= 2 ? 'text-emerald-700' : totalRoas >= 1 ? 'text-amber-700' : 'text-zinc-900'
                 }`}
               >
                 {adSpendInr > 0 ? `${totalRoas.toFixed(2)}x` : '—'}
               </div>
-              <div className="text-[10.5px] text-slate-500">
+              <div className="text-[10.5px] text-zinc-500">
                 Meta-only: {adSpendInr > 0 ? `${metaOnlyRoas.toFixed(2)}x` : '—'}
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="p-3.5 rounded-md bg-zinc-50 border border-zinc-200">
+              <div className="text-[10.5px] font-bold uppercase tracking-wider text-zinc-500">
                 Cost / Order (CPA)
               </div>
-              <div className="text-xl font-black text-sky-300 mt-0.5 tabular-nums">
+              <div className="text-xl font-black text-zinc-700 mt-0.5 tabular-nums">
                 {blendedCpa > 0 ? formatMoney(Math.round(blendedCpa)) : '—'}
               </div>
-              <div className="text-[10.5px] text-slate-500">
+              <div className="text-[10.5px] text-zinc-500">
                 Across {periodStats.curOrders} paid orders
               </div>
             </div>
 
-            <div className="col-span-2 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between">
+            <div className="col-span-2 p-3.5 rounded-md bg-zinc-50 border border-zinc-200 flex items-center justify-between">
               <div>
-                <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="text-[10.5px] font-bold uppercase tracking-wider text-zinc-500">
                   Net Profit (Sales − Ad Spend)
                 </div>
                 <div
                   className={`text-xl font-black mt-0.5 tabular-nums ${
-                    netProfitInr >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                    netProfitInr >= 0 ? 'text-emerald-700' : 'text-red-700'
                   }`}
                 >
                   {formatMoney(netProfitInr)}
@@ -1381,8 +1378,8 @@ export default function Dashboard() {
               <span
                 className={`px-2.5 py-1 rounded-lg text-xs font-black ${
                   netProfitInr >= 0
-                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                    : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-red-50 text-red-700 border border-red-200'
                 }`}
               >
                 {periodStats.curRevenue > 0 ? `${netMarginPct}% margin` : '0%'}
@@ -1393,19 +1390,18 @@ export default function Dashboard() {
       </div>
 
       {/* META ADS ATTRIBUTION LEADERBOARD */}
-      <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+      <div className="p-5 rounded-lg bg-white border border-zinc-200 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
-              <Megaphone className="w-4 h-4 text-emerald-400" />
-              <span>Meta Ads Performance Breakdown</span>
+            <h3 className="font-display text-sm sm:text-base font-bold text-zinc-950">
+              Meta Ads Performance Breakdown
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-zinc-500 mt-0.5">
               Track winning Ad Sets, Creatives, Campaigns, and IG/FB Placements directly from checkout UTMs
             </p>
           </div>
 
-          <div className="inline-flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold overflow-x-auto">
+          <div className="inline-flex bg-zinc-100 p-0.5 rounded-md border border-zinc-200 text-xs font-bold overflow-x-auto">
             {(
               [
                 { id: 'adset', label: 'Ad Sets' },
@@ -1418,8 +1414,8 @@ export default function Dashboard() {
                 key={tab.id}
                 type="button"
                 onClick={() => setAttrDim(tab.id)}
-                className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
-                  attrDim === tab.id ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+                className={`px-3 py-1.5 rounded whitespace-nowrap transition-colors ${
+                  attrDim === tab.id ? 'bg-zinc-950 text-white' : 'text-zinc-600 hover:text-zinc-950'
                 }`}
               >
                 {tab.label}
@@ -1429,14 +1425,14 @@ export default function Dashboard() {
         </div>
 
         {metaLeaderboard.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-400 bg-slate-950/60 rounded-xl border border-slate-800/80">
+          <div className="py-8 text-center text-xs text-zinc-500 bg-zinc-50 rounded-md border border-zinc-200">
             No Meta Ads UTM/click attribution records found in this timeframe yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs min-w-[580px]">
               <thead>
-                <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] font-black">
+                <tr className="border-b border-zinc-200 text-zinc-500 uppercase text-[10px] font-black">
                   <th className="py-2.5 px-3">Name</th>
                   <th className="py-2.5 px-3">Paid</th>
                   <th className="py-2.5 px-3">Attempts</th>
@@ -1446,7 +1442,7 @@ export default function Dashboard() {
                   <th className="py-2.5 px-3">Meta Share</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-zinc-200">
                 {metaLeaderboard.map((row) => {
                   const conv = row.attempts > 0 ? Math.round((row.paidOrders / row.attempts) * 100) : 0;
                   const aov = row.paidOrders > 0 ? Math.round(row.revenueInr / row.paidOrders) : 0;
@@ -1455,24 +1451,24 @@ export default function Dashboard() {
                       ? Math.round((row.revenueInr / periodStats.metaRevenue) * 100)
                       : 0;
                   return (
-                    <tr key={row.name} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="py-2.5 px-3 font-bold text-white max-w-[260px] truncate" title={row.name}>
+                    <tr key={row.name} className="hover:bg-zinc-100 transition-colors">
+                      <td className="py-2.5 px-3 font-bold text-zinc-950 max-w-[260px] truncate" title={row.name}>
                         {row.name}
                       </td>
-                      <td className="py-2.5 px-3 font-black text-emerald-300 tabular-nums">{row.paidOrders}</td>
-                      <td className="py-2.5 px-3 text-slate-400 tabular-nums">{row.attempts}</td>
-                      <td className="py-2.5 px-3 text-slate-300 tabular-nums">{conv}%</td>
-                      <td className="py-2.5 px-3 font-black text-white tabular-nums">{formatMoney(row.revenueInr)}</td>
-                      <td className="py-2.5 px-3 text-slate-300 tabular-nums">{formatMoney(aov)}</td>
+                      <td className="py-2.5 px-3 font-black text-emerald-700 tabular-nums">{row.paidOrders}</td>
+                      <td className="py-2.5 px-3 text-zinc-500 tabular-nums">{row.attempts}</td>
+                      <td className="py-2.5 px-3 text-zinc-700 tabular-nums">{conv}%</td>
+                      <td className="py-2.5 px-3 font-black text-zinc-950 tabular-nums">{formatMoney(row.revenueInr)}</td>
+                      <td className="py-2.5 px-3 text-zinc-700 tabular-nums">{formatMoney(aov)}</td>
                       <td className="py-2.5 px-3 w-36">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                          <div className="flex-1 h-1.5 bg-zinc-100 rounded overflow-hidden">
                             <div
-                              className="h-full bg-emerald-400 rounded-full"
+                              className="h-full bg-red-600 rounded"
                               style={{ width: `${Math.min(100, Math.max(4, share))}%` }}
                             />
                           </div>
-                          <span className="text-[10.5px] text-slate-400 tabular-nums w-8 text-right">
+                          <span className="text-[10.5px] text-zinc-500 tabular-nums w-8 text-right">
                             {share}%
                           </span>
                         </div>
@@ -1487,26 +1483,25 @@ export default function Dashboard() {
       </div>
 
       {/* LIVE ABANDONED CHECKOUT RECOVERY QUEUE */}
-      <div className="p-5 rounded-2xl bg-slate-900/80 border border-amber-500/25 space-y-4">
+      <div className="p-5 rounded-lg bg-white border border-zinc-200 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
-              <MessageCircle className="w-4 h-4 text-[#25d366]" />
-              <span>Checkout Recovery Queue (1-Click WhatsApp &amp; Cashfree Verify)</span>
+            <h3 className="font-display text-sm sm:text-base font-bold text-zinc-950">
+              Checkout Recovery Queue (1-Click WhatsApp &amp; Cashfree Verify)
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-zinc-500 mt-0.5">
               {recoveryQueue.isFallback48h
                 ? 'Showing pending & failed checkouts from the last 48 hours'
                 : `Showing pending & failed checkouts in ${timeframe.toUpperCase()} (${periodStats.periodPending.length} total)`}
             </p>
           </div>
-          <Link to="/orders" className="text-xs font-bold text-amber-300 hover:underline">
+          <Link to="/orders" className="text-xs font-bold text-red-600 hover:underline">
             Open Full Orders →
           </Link>
         </div>
 
         {recoveryQueue.items.length === 0 ? (
-          <div className="py-6 text-center text-xs text-slate-500">
+          <div className="py-6 text-center text-xs text-zinc-500">
             Zero pending or failed checkouts to recover right now.
           </div>
         ) : (
@@ -1520,23 +1515,23 @@ export default function Dashboard() {
               return (
                 <div
                   key={o.id}
-                  className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-md bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] font-bold text-amber-300">
+                      <span className="font-mono text-[11px] font-bold text-amber-700">
                         {o.order_number}
                       </span>
-                      <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                      <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">
                         {o.status}
                       </span>
-                      <span className="text-[10.5px] text-slate-500">{formatTimeAgo(o.date_created)}</span>
+                      <span className="text-[10.5px] text-zinc-500">{formatTimeAgo(o.date_created)}</span>
                     </div>
-                    <div className="text-xs font-bold text-white truncate">
+                    <div className="text-xs font-bold text-zinc-950 truncate">
                       {o.customer.first_name} {o.customer.last_name || ''} •{' '}
-                      <span className="text-emerald-400">{formatMoney(o.total)}</span>
+                      <span className="text-emerald-700">{formatMoney(o.total)}</span>
                     </div>
-                    <div className="text-[11px] text-slate-400 truncate">{bundleName}</div>
+                    <div className="text-[11px] text-zinc-500 truncate">{bundleName}</div>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -1545,7 +1540,7 @@ export default function Dashboard() {
                         href={waHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-2.5 py-1.5 rounded-lg bg-[#25d366] hover:bg-[#20ba5a] text-slate-950 font-black text-[11px] inline-flex items-center gap-1 transition-colors"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#25d366] hover:bg-[#20ba5a] text-white font-black text-[11px] inline-flex items-center gap-1 transition-colors"
                         title="Send WhatsApp checkout follow-up"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
@@ -1556,7 +1551,7 @@ export default function Dashboard() {
                       type="button"
                       onClick={() => handleQuickVerifyCashfree(o)}
                       disabled={verifyingOrderId === String(o.id)}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] disabled:opacity-50"
+                      className="px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-900 font-bold text-[11px] disabled:opacity-50"
                       title="Verify live status on Cashfree PG"
                     >
                       {verifyingOrderId === String(o.id) ? '...' : 'Verify'}
@@ -1570,17 +1565,17 @@ export default function Dashboard() {
       </div>
 
       {/* RECENT STORE ORDERS SNAPSHOT */}
-      <div className="p-4 sm:p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+      <div className="p-4 sm:p-6 rounded-lg bg-white border border-zinc-200 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-black text-white">Recent Store Orders</h3>
-            <p className="text-xs text-slate-400 font-medium">
+            <h3 className="text-sm font-black text-zinc-950">Recent Store Orders</h3>
+            <p className="text-xs text-zinc-500 font-medium">
               Live checkout feed • displaying amounts in {currency}
             </p>
           </div>
           <Link
             to="/orders"
-            className="px-3.5 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 text-purple-300 text-xs font-bold transition-all shrink-0"
+            className="px-3.5 py-1.5 rounded-md bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold transition-colors shrink-0"
           >
             All Orders ({orders.length}) →
           </Link>
@@ -1589,7 +1584,7 @@ export default function Dashboard() {
         <div className="overflow-x-auto -mx-1 px-1">
           <table className="w-full text-left border-collapse text-xs min-w-[680px]">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] font-black whitespace-nowrap">
+              <tr className="border-b border-zinc-200 text-zinc-500 uppercase text-[10px] font-black whitespace-nowrap">
                 <th className="py-2.5 px-3">Order</th>
                 <th className="py-2.5 px-3">Customer</th>
                 <th className="py-2.5 px-3">Items</th>
@@ -1600,14 +1595,14 @@ export default function Dashboard() {
                 <th className="py-2.5 px-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 text-slate-200">
+            <tbody className="divide-y divide-zinc-200 text-zinc-900">
               {orders.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500">
+                  <td colSpan={8} className="py-12 text-center text-zinc-500">
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <ShoppingCart className="w-8 h-8 text-slate-600" />
-                      <p className="text-sm font-bold text-slate-300">No orders yet</p>
-                      <p className="text-xs text-slate-500 max-w-sm">
+                      <ShoppingCart className="w-8 h-8 text-zinc-500" />
+                      <p className="text-sm font-bold text-zinc-700">No orders yet</p>
+                      <p className="text-xs text-zinc-500 max-w-sm">
                         Incoming customer transactions will appear here live.
                       </p>
                     </div>
@@ -1615,27 +1610,27 @@ export default function Dashboard() {
                 </tr>
               ) : (
                 orders.slice(0, 6).map((order) => (
-                  <tr key={order.id} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3 px-3 font-mono font-bold text-purple-300 whitespace-nowrap">
+                  <tr key={order.id} className="hover:bg-zinc-100 transition-colors">
+                    <td className="py-3 px-3 font-mono font-bold text-red-600 whitespace-nowrap">
                       {order.order_number}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
-                      <div className="font-bold text-white">
+                      <div className="font-bold text-zinc-950">
                         {order.customer.first_name} {order.customer.last_name || ''}
                       </div>
-                      <div className="text-[11px] text-slate-400">{order.customer.email}</div>
+                      <div className="text-[11px] text-zinc-500">{order.customer.email}</div>
                     </td>
                     <td className="py-3 px-3 max-w-[200px] truncate">
                       {order.items.map((it) => it.name).join(', ')}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-300">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-100 text-zinc-700">
                         {classifyOrderChannel(order)}
                       </span>
                     </td>
-                    <td className="py-3 px-3 font-black text-white whitespace-nowrap tabular-nums">
+                    <td className="py-3 px-3 font-black text-zinc-950 whitespace-nowrap tabular-nums">
                       <div>{formatMoney(order.total)}</div>
-                      <div className="text-[10px] font-medium text-slate-400">
+                      <div className="text-[10px] font-medium text-zinc-500">
                         {formatAltMoney(order.total)}
                       </div>
                     </td>
@@ -1643,12 +1638,12 @@ export default function Dashboard() {
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
                           order.status === 'completed'
-                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : order.status === 'processing'
-                            ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                            ? 'bg-zinc-100 text-zinc-700 border border-zinc-200'
                             : order.status === 'pending'
-                            ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                            : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                            ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                            : 'bg-red-50 text-red-700 border border-red-200'
                         }`}
                       >
                         {order.status}
@@ -1656,12 +1651,12 @@ export default function Dashboard() {
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       {order.google_drive_sent ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Delivered</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-400">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700">
                           <AlertTriangle className="w-3.5 h-3.5" />
                           <span>Pending</span>
                         </span>
@@ -1670,7 +1665,7 @@ export default function Dashboard() {
                     <td className="py-3 px-3 text-right whitespace-nowrap">
                       <button
                         onClick={() => handleDelete(order)}
-                        className="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 border border-rose-500/20 hover:border-rose-500/40 transition-colors"
+                        className="p-2 rounded-lg bg-red-50 hover:bg-red-50 text-red-700 border border-red-200 hover:border-red-200 transition-colors"
                         title="Delete order"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

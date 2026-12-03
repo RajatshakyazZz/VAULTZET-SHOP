@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -77,35 +77,30 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto p-4 rounded-2xl shadow-2xl border flex items-start gap-3 backdrop-blur-xl animate-in slide-in-from-bottom-3 duration-200 ${
+            className={`pointer-events-auto p-3.5 rounded-lg shadow-lg bg-white border border-zinc-200 border-l-[3px] flex items-start gap-3 text-zinc-900 animate-in slide-in-from-bottom-3 duration-200 ${
               t.type === 'success'
-                ? 'bg-slate-900/95 border-emerald-500/40 text-emerald-100'
+                ? 'border-l-emerald-600'
                 : t.type === 'error'
-                ? 'bg-slate-900/95 border-rose-500/40 text-rose-100'
+                ? 'border-l-red-600'
                 : t.type === 'warning'
-                ? 'bg-slate-900/95 border-amber-500/40 text-amber-100'
-                : 'bg-slate-900/95 border-purple-500/40 text-purple-100'
+                ? 'border-l-amber-500'
+                : 'border-l-zinc-900'
             }`}
           >
-            <div className="shrink-0 mt-0.5">
-              {t.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-400" />}
-              {t.type === 'error' && <AlertCircle className="w-5 h-5 text-rose-400" />}
-              {t.type === 'warning' && <AlertCircle className="w-5 h-5 text-amber-400" />}
-              {t.type === 'info' && <Info className="w-5 h-5 text-purple-400" />}
-            </div>
-
             <div className="flex-1 min-w-0">
-              <h5 className="text-xs font-bold leading-tight">{t.title}</h5>
+              <h5 className="text-xs font-bold text-zinc-950 leading-tight">{t.title}</h5>
               {t.message && (
-                <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed font-normal">
+                <p className="text-[11px] text-zinc-600 mt-0.5 leading-relaxed font-normal">
                   {t.message}
                 </p>
               )}
             </div>
 
             <button
+              type="button"
               onClick={() => removeToast(t.id)}
-              className="text-slate-400 hover:text-white p-0.5 transition-colors shrink-0"
+              aria-label="Dismiss notification"
+              className="text-zinc-400 hover:text-zinc-950 p-0.5 transition-colors shrink-0"
             >
               <X className="w-4 h-4" />
             </button>

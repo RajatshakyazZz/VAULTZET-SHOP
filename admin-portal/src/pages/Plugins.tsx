@@ -45,9 +45,9 @@ export default function Plugins() {
       accessorKey: 'name',
       cell: (p) => (
         <div>
-          <div className="font-bold text-white text-xs">{p.name}</div>
-          <div className="text-[11px] text-slate-400 font-mono mt-0.5">{p.plugin_file}</div>
-          <p className="text-[11px] text-slate-500 mt-1 max-w-md">{p.description}</p>
+          <div className="font-bold text-zinc-950 text-xs">{p.name}</div>
+          <div className="text-[11px] text-zinc-500 font-mono mt-0.5">{p.plugin_file}</div>
+          <p className="text-[11px] text-zinc-500 mt-1 max-w-md">{p.description}</p>
         </div>
       ),
     },
@@ -55,9 +55,9 @@ export default function Plugins() {
       header: 'Version',
       cell: (p) => (
         <div>
-          <span className="font-mono text-xs font-bold text-purple-300">v{p.version}</span>
+          <span className="font-mono text-xs font-bold text-red-600">v{p.version}</span>
           {p.has_update && (
-            <div className="text-[10px] text-amber-400 font-bold mt-0.5">
+            <div className="text-[10px] text-amber-700 font-bold mt-0.5">
               Update: v{p.latest_version}
             </div>
           )}
@@ -70,8 +70,8 @@ export default function Plugins() {
         <span
           className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
             p.active
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-              : 'bg-slate-800 text-slate-400 border border-slate-700'
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              : 'bg-zinc-100 text-zinc-500 border border-zinc-300'
           }`}
         >
           {p.active ? 'Active' : 'Inactive'}
@@ -92,8 +92,8 @@ export default function Plugins() {
             }
             className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
               p.active
-                ? 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20'
-                : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20'
+                ? 'bg-amber-50 hover:bg-amber-50 text-amber-700 border border-amber-200'
+                : 'bg-emerald-50 hover:bg-emerald-50 text-emerald-700 border border-emerald-200'
             }`}
           >
             {p.active ? 'Deactivate' : 'Activate'}
@@ -108,7 +108,7 @@ export default function Plugins() {
                   pluginFile: p.plugin_file,
                 })
               }
-              className="px-2.5 py-1 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-xs font-bold transition-all flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-700/30 text-red-600 border border-red-200 text-xs font-bold transition-all flex items-center gap-1"
             >
               <ArrowUpCircle className="w-3.5 h-3.5" />
               <span>Update</span>
@@ -123,10 +123,10 @@ export default function Plugins() {
     <div className="space-y-6">
       
       <div>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-black text-zinc-950 tracking-tight">
           WordPress Plugins Manager
         </h1>
-        <p className="text-xs sm:text-sm text-slate-400 font-medium mt-0.5">
+        <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-0.5">
           View installed server extensions, toggle activation status, and apply plugin updates.
         </p>
       </div>

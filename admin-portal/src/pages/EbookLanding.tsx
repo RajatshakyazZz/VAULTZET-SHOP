@@ -74,8 +74,8 @@ export default function EbookLanding() {
 
   if (isLoading) {
     return (
-      <div className="p-8 flex items-center justify-center gap-3 text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin text-sky-400" />
+      <div className="p-8 flex items-center justify-center gap-3 text-zinc-500">
+        <Loader2 className="w-5 h-5 animate-spin text-zinc-700" />
         <span className="text-sm font-medium">Loading Ebook Landing Controller...</span>
       </div>
     );
@@ -89,33 +89,28 @@ export default function EbookLanding() {
 
   return (
     <form onSubmit={handleSave} className="space-y-6 pb-16">
-      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0">
-            <BookOpen className="w-5 h-5" />
+      <div className="bg-white border border-zinc-200 rounded-lg p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-xl font-bold text-zinc-950 tracking-tight">
+              Ebook Standalone Landing (/ebook)
+            </h1>
+            <span className="px-2 py-0.5 rounded bg-zinc-100 border border-zinc-200 text-zinc-700 text-[10px] font-bold uppercase tracking-wider">
+              2-in-1 PDFs · Unlisted
+            </span>
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-extrabold text-white tracking-tight">
-                Ebook Standalone Landing (/ebook)
-              </h1>
-              <span className="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[10px] font-bold uppercase tracking-wider">
-                2-in-1 PDFs · Unlisted
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-1">
-              Controls Hindi &amp; English PDF links, ImgBB cover mockups, pricing, and clear-cut landing points on vaultzet.shop/ebook.
-            </p>
-          </div>
+          <p className="text-xs text-zinc-500 mt-1">
+            Controls Hindi &amp; English PDF links, ImgBB cover mockups, pricing, and clear-cut landing points on vaultzet.shop/ebook.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-slate-300 cursor-pointer">
+          <label className="flex items-center gap-2 px-3 py-2 rounded-md bg-zinc-50 border border-zinc-200 text-xs font-bold text-zinc-700 cursor-pointer">
             <input
               type="checkbox"
               checked={form.enabled}
               onChange={(e) => setForm((p) => ({ ...p, enabled: e.target.checked }))}
-              className="rounded border-slate-700 text-sky-600 focus:ring-sky-500"
+              className="rounded border-zinc-300 text-zinc-700 focus:ring-sky-500"
             />
             <span>{form.enabled ? 'Page Live' : 'Page Paused'}</span>
           </label>
@@ -124,7 +119,7 @@ export default function EbookLanding() {
             href="https://www.vaultzet.shop/100-non-negotiable-rules-for-men"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+            className="px-3.5 py-2 rounded-md bg-zinc-100 hover:bg-zinc-200 text-zinc-900 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>Open Live Page</span>
@@ -133,7 +128,7 @@ export default function EbookLanding() {
           <button
             type="submit"
             disabled={saveMutation.isPending}
-            className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-60"
+            className="px-5 py-2.5 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-60"
           >
             {saveMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -154,10 +149,10 @@ export default function EbookLanding() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
+              className={`px-4 py-2.5 rounded-md text-xs font-bold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-sky-600 border-sky-500 text-white'
-                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                  ? 'bg-sky-600 border-zinc-200 text-white'
+                  : 'bg-white border-zinc-200 text-zinc-500 hover:text-zinc-950'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -169,78 +164,78 @@ export default function EbookLanding() {
 
       {activeTab === 'basics' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <h2 className="text-sm font-extrabold text-white uppercase tracking-wider">
+          <div className="bg-white border border-zinc-200 rounded-lg p-6 space-y-4">
+            <h2 className="text-sm font-extrabold text-zinc-950 uppercase tracking-wider">
               Pricing &amp; Titles
             </h2>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">Book Title</label>
+              <label className="block text-xs font-bold text-zinc-700 mb-1.5">Book Title</label>
               <input
                 type="text"
                 value={form.title}
                 onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"
+                className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-sm text-zinc-950"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">Hindi Title</label>
+                <label className="block text-xs font-bold text-zinc-700 mb-1.5">Hindi Title</label>
                 <input
                   type="text"
                   value={form.hindiTitle}
                   onChange={(e) => setForm((p) => ({ ...p, hindiTitle: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"
+                  className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-sm text-zinc-950"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">Timer (Minutes)</label>
+                <label className="block text-xs font-bold text-zinc-700 mb-1.5">Timer (Minutes)</label>
                 <input
                   type="number"
                   min={1}
                   value={form.timerMinutes}
                   onChange={(e) => setForm((p) => ({ ...p, timerMinutes: Number(e.target.value) }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"
+                  className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-sm text-zinc-950"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">Sale Price (INR)</label>
+                <label className="block text-xs font-bold text-zinc-700 mb-1.5">Sale Price (INR)</label>
                 <input
                   type="number"
                   min={1}
                   value={form.price}
                   onChange={(e) => setForm((p) => ({ ...p, price: Number(e.target.value) }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-emerald-400"
+                  className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-sm font-bold text-emerald-700"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">Original Price</label>
+                <label className="block text-xs font-bold text-zinc-700 mb-1.5">Original Price</label>
                 <input
                   type="number"
                   min={1}
                   value={form.regularPrice}
                   onChange={(e) => setForm((p) => ({ ...p, regularPrice: Number(e.target.value) }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-300"
+                  className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-sm text-zinc-700"
                 />
               </div>
             </div>
           </div>
 
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <h2 className="text-sm font-extrabold text-white uppercase tracking-wider">
+          <div className="bg-white border border-zinc-200 rounded-lg p-6 space-y-4">
+            <h2 className="text-sm font-extrabold text-zinc-950 uppercase tracking-wider">
               2-in-1 PDF Delivery Links (Google Drive)
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-zinc-500">
               Dono Hindi PDF aur English PDF links Cashfree payment ke baad `/ebook/success` aur Gmail par bheje jate hain.
             </p>
 
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-300 mb-1.5">
-                <FileText className="w-3.5 h-3.5 text-sky-400" />
+              <label className="flex items-center gap-1.5 text-xs font-bold text-zinc-700 mb-1.5">
+                <FileText className="w-3.5 h-3.5 text-zinc-700" />
                 <span>1. Hindi Edition PDF Drive URL</span>
               </label>
               <input
@@ -248,13 +243,13 @@ export default function EbookLanding() {
                 value={form.hindiPdfUrl}
                 onChange={(e) => setForm((p) => ({ ...p, hindiPdfUrl: e.target.value }))}
                 placeholder="https://drive.google.com/..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono"
+                className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-xs text-zinc-950 font-mono"
               />
             </div>
 
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-300 mb-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-sky-300" />
+              <label className="flex items-center gap-1.5 text-xs font-bold text-zinc-700 mb-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-zinc-700" />
                 <span>2. English Edition PDF Drive URL</span>
               </label>
               <input
@@ -262,17 +257,17 @@ export default function EbookLanding() {
                 value={form.englishPdfUrl}
                 onChange={(e) => setForm((p) => ({ ...p, englishPdfUrl: e.target.value }))}
                 placeholder="https://drive.google.com/..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono"
+                className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-xs text-zinc-950 font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">CTA Button Label</label>
+              <label className="block text-xs font-bold text-zinc-700 mb-1.5">CTA Button Label</label>
               <input
                 type="text"
                 value={form.ctaPrimaryLabel}
                 onChange={(e) => setForm((p) => ({ ...p, ctaPrimaryLabel: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"
+                className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-sm text-zinc-950"
               />
             </div>
           </div>
@@ -280,12 +275,12 @@ export default function EbookLanding() {
       )}
 
       {activeTab === 'media' && (
-        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div className="bg-white border border-zinc-200 rounded-lg p-6 space-y-5">
           <div>
-            <h2 className="text-base font-extrabold text-white">
+            <h2 className="text-base font-extrabold text-zinc-950">
               Product Cover Mockup &amp; Page Preview Gallery (ImgBB)
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-zinc-500 mt-1">
               Upload your main cover mockup and Hindi/English inside page spreads via ImgBB.
             </p>
           </div>
@@ -305,30 +300,30 @@ export default function EbookLanding() {
 
       {activeTab === 'copy' && (
         <div className="space-y-6">
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <h2 className="text-sm font-extrabold text-white uppercase tracking-wider">
+          <div className="bg-white border border-zinc-200 rounded-lg p-6 space-y-4">
+            <h2 className="text-sm font-extrabold text-zinc-950 uppercase tracking-wider">
               Animated Header Headline &amp; Clear-Cut Points
             </h2>
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">Main Headline (Animated Bold Header)</label>
+              <label className="block text-xs font-bold text-zinc-700 mb-1.5">Main Headline (Animated Bold Header)</label>
               <input
                 type="text"
                 value={form.heroHeadline}
                 onChange={(e) => setForm((p) => ({ ...p, heroHeadline: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white font-semibold"
+                className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-sm text-zinc-950 font-semibold"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">Short Tagline (1-Line)</label>
+              <label className="block text-xs font-bold text-zinc-700 mb-1.5">Short Tagline (1-Line)</label>
               <input
                 type="text"
                 value={form.heroSubheadline}
                 onChange={(e) => setForm((p) => ({ ...p, heroSubheadline: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"
+                className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-sm text-zinc-950"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                 Clear-Cut Transcript Points (One per line)
               </label>
               <textarea
@@ -340,14 +335,14 @@ export default function EbookLanding() {
                     heroBullets: e.target.value.split('\n').filter((l) => l.trim()),
                   }))
                 }
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-xs text-zinc-950"
               />
             </div>
           </div>
 
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <div className="bg-white border border-zinc-200 rounded-lg p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-extrabold text-white uppercase tracking-wider">
+              <h2 className="text-sm font-extrabold text-zinc-950 uppercase tracking-wider">
                 FAQs ({form.faqs.length})
               </h2>
               <button
@@ -358,7 +353,7 @@ export default function EbookLanding() {
                     faqs: [...p.faqs, { question: '', answer: '' }],
                   }))
                 }
-                className="px-3 py-1.5 rounded-lg bg-sky-600/20 border border-sky-500/40 text-sky-300 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Add FAQ
               </button>
@@ -366,9 +361,9 @@ export default function EbookLanding() {
 
             <div className="space-y-3">
               {form.faqs.map((faq, idx) => (
-                <div key={idx} className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
+                <div key={idx} className="p-4 rounded-md bg-zinc-50 border border-zinc-200 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-slate-400">FAQ #{idx + 1}</span>
+                    <span className="text-[11px] font-bold text-zinc-500">FAQ #{idx + 1}</span>
                     <button
                       type="button"
                       onClick={() =>
@@ -377,7 +372,7 @@ export default function EbookLanding() {
                           faqs: p.faqs.filter((_, i) => i !== idx),
                         }))
                       }
-                      className="text-rose-400 hover:text-rose-300 p-1 cursor-pointer"
+                      className="text-red-700 hover:text-red-700 p-1 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -394,7 +389,7 @@ export default function EbookLanding() {
                         ),
                       }))
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white font-semibold"
+                    className="w-full px-3 py-2 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-950 font-semibold"
                   />
                   <textarea
                     rows={2}
@@ -408,7 +403,7 @@ export default function EbookLanding() {
                         ),
                       }))
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300"
+                    className="w-full px-3 py-2 rounded-lg bg-white border border-zinc-200 text-xs text-zinc-700"
                   />
                 </div>
               ))}
@@ -417,9 +412,9 @@ export default function EbookLanding() {
         </div>
       )}
 
-      <div className="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-2xl px-5 py-3.5">
-        <span className="text-xs text-slate-400 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-sky-400" />
+      <div className="flex items-center justify-between bg-white border border-zinc-200 rounded-lg px-5 py-3.5">
+        <span className="text-xs text-zinc-500 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-zinc-700" />
           <span>
             Updates Firestore <code>products/ebook-100-non-negotiable-rules</code> cleanly as unlisted (`status: &apos;private&apos;`).
           </span>
@@ -427,7 +422,7 @@ export default function EbookLanding() {
         <button
           type="submit"
           disabled={saveMutation.isPending}
-          className="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          className="px-5 py-2 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
         >
           <Save className="w-3.5 h-3.5" />
           <span>Save All</span>

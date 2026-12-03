@@ -1,30 +1,18 @@
 import Link from 'next/link';
-import {
-  ArrowRight,
-  BarChart3,
-  ExternalLink,
-  ImagePlus,
-  MailCheck,
-  MessageCircle,
-  ShieldCheck,
-  Users,
-} from 'lucide-react';
+import { ArrowRight, ExternalLink } from 'lucide-react';
 import { DEFAULT_GROWTH_PROOF_SLUG } from '@/lib/growthScreenshots';
 
 export default function AdminHubPage() {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-8">
+    <div className="min-h-screen bg-transparent text-zinc-900 p-4 sm:p-8">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-200">
           <div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Vaultzet Store Admin
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-black text-white mt-2">
-              Control Center
+            <span className="vz-eyebrow block">VAULTZET STORE ADMIN</span>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight mt-1">
+              Control Center<span className="text-red-600">.</span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1">
+            <p className="text-xs sm:text-sm text-zinc-500 mt-1">
               Manage orders, reseller payouts, growth proof screenshots, WhatsApp broadcasts, and full sales analytics.
             </p>
           </div>
@@ -33,18 +21,17 @@ export default function AdminHubPage() {
               href="https://adminp.vaultzet.shop"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-xs font-black text-slate-950 inline-flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
+              className="px-4 py-2 rounded-md bg-red-600 hover:bg-red-700 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors"
             >
-              <BarChart3 className="w-3.5 h-3.5" />
-              Sales Portal
+              <span>Sales Portal</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
             <Link
               href="/"
-              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5"
+              className="px-4 py-2 rounded-md bg-white hover:bg-zinc-100 border border-zinc-200 text-xs font-bold text-zinc-900 inline-flex items-center gap-1.5 transition-colors"
             >
-              Back to Store
-              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Back to Store</span>
+              <ExternalLink className="w-3.5 h-3.5 text-zinc-400" />
             </Link>
           </div>
         </div>
@@ -54,130 +41,115 @@ export default function AdminHubPage() {
             href="https://adminp.vaultzet.shop"
             target="_blank"
             rel="noopener noreferrer"
-            className="group p-6 rounded-2xl bg-gradient-to-br from-emerald-950/50 via-slate-900 to-slate-900 border border-emerald-500/40 hover:border-emerald-400 transition-all shadow-lg flex flex-col justify-between gap-4"
+            className="group p-6 rounded-lg bg-white border border-zinc-200 hover:border-red-300 transition-colors shadow-xs flex flex-col justify-between gap-5"
           >
             <div>
-              <div className="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center mb-4">
-                <BarChart3 className="w-6 h-6" />
-              </div>
-              <h2 className="text-lg font-black text-white">
+              <span className="vz-eyebrow block">ANALYTICS &amp; ADS</span>
+              <h2 className="font-display text-lg font-bold text-zinc-950 mt-1.5">
                 Full Sales &amp; Analytics Portal
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+              <p className="text-xs sm:text-sm text-zinc-600 mt-1.5 leading-relaxed">
                 Revenue charts, Meta Ads attribution, ROAS calculator, products, coupons, and WhatsApp cart recovery.
               </p>
             </div>
-            <span className="text-xs font-extrabold text-emerald-300 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-              Open adminp.vaultzet.shop
+            <span className="text-xs font-bold text-red-600 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+              <span>Open adminp.vaultzet.shop</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </span>
           </a>
 
           <Link
             href="/admin/orders"
-            className="group p-6 rounded-2xl bg-slate-900/90 hover:bg-slate-900 border border-sky-500/35 hover:border-sky-400 transition-all shadow-lg flex flex-col justify-between gap-4"
+            className="group p-6 rounded-lg bg-white border border-zinc-200 hover:border-red-300 transition-colors shadow-xs flex flex-col justify-between gap-5"
           >
             <div>
-              <div className="flex items-start justify-between mb-4">
-                <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 flex items-center justify-center">
-                  <MailCheck className="w-6 h-6" />
-                </div>
-                <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">
-                  Resend Mail
-                </span>
-              </div>
-              <h2 className="text-lg font-extrabold text-white group-hover:text-sky-300 transition-colors">
+              <span className="vz-eyebrow block">FULFILLMENT • RESEND MAIL</span>
+              <h2 className="font-display text-lg font-bold text-zinc-950 mt-1.5">
                 Pending Orders &amp; Resend Email
               </h2>
-              <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+              <p className="text-xs sm:text-sm text-zinc-600 mt-1.5 leading-relaxed">
                 Send Google Drive delivery emails via Resend to pending orders, edit typo emails, and sync Cashfree status.
               </p>
             </div>
-            <span className="text-xs font-extrabold text-sky-300 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-              Manage Orders
-              <ArrowRight className="w-4 h-4" />
+            <span className="text-xs font-bold text-red-600 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+              <span>Manage Orders</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </Link>
 
           <Link
             href="/admin/resellers"
-            className="group p-6 rounded-2xl bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-amber-400/50 transition-all shadow-lg flex flex-col justify-between gap-4"
+            className="group p-6 rounded-lg bg-white border border-zinc-200 hover:border-red-300 transition-colors shadow-xs flex flex-col justify-between gap-5"
           >
             <div>
-              <div className="w-11 h-11 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center mb-4">
-                <Users className="w-6 h-6" />
-              </div>
-              <h2 className="text-lg font-black text-white">
+              <span className="vz-eyebrow block">PARTNERS &amp; PAYOUTS</span>
+              <h2 className="font-display text-lg font-bold text-zinc-950 mt-1.5">
                 Resell &amp; Earn Admin
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+              <p className="text-xs sm:text-sm text-zinc-600 mt-1.5 leading-relaxed">
                 Manage resellers, withdrawal requests, product listings, and global commission settings.
               </p>
             </div>
-            <span className="text-xs font-extrabold text-amber-300 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-              Open Reseller Control
-              <ArrowRight className="w-4 h-4" />
+            <span className="text-xs font-bold text-red-600 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+              <span>Open Reseller Control</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </Link>
 
           <Link
             href="/admin/growth-proof"
-            className="group p-6 rounded-2xl bg-slate-900/90 hover:bg-slate-900 border border-red-500/30 hover:border-red-400 transition-all shadow-lg flex flex-col justify-between gap-4"
+            className="group p-6 rounded-lg bg-white border border-zinc-200 hover:border-red-300 transition-colors shadow-xs flex flex-col justify-between gap-5"
           >
             <div>
-              <div className="w-11 h-11 rounded-xl bg-red-500/20 text-red-300 flex items-center justify-center mb-4">
-                <ImagePlus className="w-6 h-6" />
-              </div>
-              <h2 className="text-lg font-black text-white">
+              <span className="vz-eyebrow block">CONVERSION ASSETS</span>
+              <h2 className="font-display text-lg font-bold text-zinc-950 mt-1.5">
                 Growth Page Screenshots
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+              <p className="text-xs sm:text-sm text-zinc-600 mt-1.5 leading-relaxed">
                 Upload Instagram / YouTube Insights proof screenshots for ad landing pages.
               </p>
             </div>
-            <span className="text-xs font-extrabold text-red-300 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-              Open Screenshot Uploader
-              <ArrowRight className="w-4 h-4" />
+            <span className="text-xs font-bold text-red-600 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+              <span>Open Screenshot Uploader</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </Link>
 
           <Link
             href="/broad"
-            className="group p-6 rounded-2xl bg-slate-900/90 hover:bg-slate-900 border border-purple-500/30 hover:border-purple-400 transition-all shadow-lg flex flex-col justify-between gap-4"
+            className="group p-6 rounded-lg bg-white border border-zinc-200 hover:border-red-300 transition-colors shadow-xs flex flex-col justify-between gap-5"
           >
             <div>
-              <div className="w-11 h-11 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center mb-4">
-                <MessageCircle className="w-6 h-6" />
-              </div>
-              <h2 className="text-lg font-black text-white">
+              <span className="vz-eyebrow block">BROADCAST CRM</span>
+              <h2 className="font-display text-lg font-bold text-zinc-950 mt-1.5">
                 WhatsApp Broadcast Tool
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+              <p className="text-xs sm:text-sm text-zinc-600 mt-1.5 leading-relaxed">
                 Protected buyer list for targeted 1-click WhatsApp new-bundle announcements.
               </p>
             </div>
-            <span className="text-xs font-extrabold text-purple-300 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-              Open Broadcast Tool
-              <ArrowRight className="w-4 h-4" />
+            <span className="text-xs font-bold text-red-600 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+              <span>Open Broadcast Tool</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </Link>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-lg bg-white border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
           <div>
-            <p className="text-xs font-bold text-slate-300">
+            <p className="text-xs font-bold text-zinc-900">
               Sheru Bhai Paid Ad Landing Page (Admin Preview Mode)
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-[11px] text-zinc-500 mt-0.5">
               Includes interactive video samples, 2 free bonus packs, growth proof, and exclusive bundle bump.
             </p>
           </div>
           <Link
             href={`/product/${DEFAULT_GROWTH_PROOF_SLUG}?admin=1`}
             target="_blank"
-            className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0"
+            className="px-4 py-2 rounded-md bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
           >
-            Open Live Page
+            <span>Open Live Page</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
         </div>

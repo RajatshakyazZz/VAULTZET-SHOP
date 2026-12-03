@@ -54,8 +54,8 @@ export default function Coupons() {
       accessorKey: 'code',
       cell: (c) => (
         <div className="flex items-center gap-2">
-          <Ticket className="w-4 h-4 text-purple-400" />
-          <span className="font-mono font-extrabold text-white text-xs bg-purple-500/10 border border-purple-500/20 px-2.5 py-0.5 rounded-lg">
+          <Ticket className="w-4 h-4 text-red-600" />
+          <span className="font-mono font-extrabold text-zinc-950 text-xs bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-lg">
             {c.code}
           </span>
         </div>
@@ -64,7 +64,7 @@ export default function Coupons() {
     {
       header: 'Discount',
       cell: (c) => (
-        <span className="font-black text-emerald-400 text-xs">
+        <span className="font-black text-emerald-700 text-xs">
           {c.discount_type === 'percent' ? `${c.amount}% OFF` : `₹${c.amount} OFF`}
         </span>
       ),
@@ -72,7 +72,7 @@ export default function Coupons() {
     {
       header: 'Usage Count',
       cell: (c) => (
-        <span className="text-slate-300 text-xs">
+        <span className="text-zinc-700 text-xs">
           {c.usage_count} {c.usage_limit ? `/ ${c.usage_limit}` : 'uses'}
         </span>
       ),
@@ -83,8 +83,8 @@ export default function Coupons() {
         <span
           className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
             c.is_active
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-              : 'bg-slate-800 text-slate-400 border border-slate-700'
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              : 'bg-zinc-100 text-zinc-500 border border-zinc-300'
           }`}
         >
           {c.is_active ? 'Active' : 'Disabled'}
@@ -104,8 +104,8 @@ export default function Coupons() {
             }
             className={`p-1.5 rounded-lg border transition-colors ${
               c.is_active
-                ? 'bg-amber-500/10 border-amber-500/20 text-amber-400 hover:bg-amber-500/20'
-                : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20'
+                ? 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-50'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-50'
             }`}
             title="Toggle Status"
           >
@@ -118,7 +118,7 @@ export default function Coupons() {
                 data: { id: c.id },
               })
             }
-            className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 transition-colors"
+            className="p-1.5 rounded-lg bg-red-50 border border-red-200 text-red-700 hover:bg-red-50 transition-colors"
             title="Delete Coupon"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -133,17 +133,17 @@ export default function Coupons() {
       
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-black text-zinc-950 tracking-tight">
             Coupons & Discounts
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 font-medium mt-0.5">
+          <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-0.5">
             Create promotional discount codes and track checkout redemptions.
           </p>
         </div>
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all shadow-md shadow-purple-600/20 flex items-center gap-2 self-start sm:self-auto"
+          className="px-4 py-2.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-all shadow-md flex items-center gap-2 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Create Coupon</span>
@@ -160,73 +160,73 @@ export default function Coupons() {
 
       {/* Create Coupon Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white border border-zinc-200 rounded-lg max-w-md w-full p-6 sm:p-8 space-y-5 shadow-xl relative">
             <button
               onClick={() => setIsModalOpen(false)}
-              className="absolute top-6 right-6 p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+              className="absolute top-6 right-6 p-1.5 text-zinc-500 hover:text-zinc-950 rounded-lg hover:bg-zinc-100 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div>
-              <span className="text-[10px] font-black uppercase text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">
+              <span className="text-[10px] font-black uppercase text-red-600 bg-red-50 px-2 py-0.5 rounded">
                 Promotional Code
               </span>
-              <h3 className="text-lg font-black text-white mt-1">Create New Store Coupon</h3>
+              <h3 className="text-lg font-black text-zinc-950 mt-1">Create New Store Coupon</h3>
             </div>
 
             <form onSubmit={handleCreateCoupon} className="space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 block">Coupon Code</label>
+                <label className="font-bold text-zinc-700 block">Coupon Code</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. VIRAL50"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono uppercase focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-zinc-950 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-red-600/20"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300 block">Type</label>
+                  <label className="font-bold text-zinc-700 block">Type</label>
                   <select
                     value={discountType}
                     onChange={(e) => setDiscountType(e.target.value as any)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none"
+                    className="w-full px-3 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-zinc-950 focus:outline-none"
                   >
                     <option value="percent">Percentage (%)</option>
                     <option value="fixed_cart">Fixed Cart (₹)</option>
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300 block">Amount</label>
+                  <label className="font-bold text-zinc-700 block">Amount</label>
                   <input
                     type="number"
                     required
                     value={amount}
                     onChange={(e) => setAmount(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-zinc-950 focus:outline-none focus:ring-2 focus:ring-red-600/20"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 block">Description (Optional)</label>
+                <label className="font-bold text-zinc-700 block">Description (Optional)</label>
                 <input
                   type="text"
                   placeholder="e.g. 50% discount for viral reels pack"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 text-zinc-950 focus:outline-none focus:ring-2 focus:ring-red-600/20"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs shadow-lg shadow-purple-600/25 transition-all mt-2"
+                className="w-full py-3 rounded-md bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-lg transition-all mt-2"
               >
                 Publish Coupon Code
               </button>

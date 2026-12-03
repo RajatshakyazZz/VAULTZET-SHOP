@@ -2,46 +2,91 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   Vaultzet Admin — editorial design system (matches vaultzet.shop storefront)
+   Pure white surfaces, jet ink text, a single red accent, 40px graph grid.
+   ========================================================================== */
+
 @layer base {
   :root {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
+    --background: 60 9% 99%;
+    --foreground: 240 6% 10%;
 
-    --card: 222 47% 13%;
-    --card-foreground: 210 40% 98%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 6% 10%;
 
-    --popover: 222 47% 11%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 6% 10%;
 
-    --primary: 262 83% 58%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 10%;
 
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
 
-    --accent: 217 33% 20%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 240 5% 96%;
+    --accent-foreground: 240 6% 10%;
 
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 217 33% 20%;
-    --input: 217 33% 20%;
-    --ring: 262 83% 58%;
+    --border: 240 6% 90%;
+    --input: 240 6% 90%;
+    --ring: 0 72% 51%;
 
-    --radius: 0.75rem;
+    --radius: 0.5rem;
+
+    --vz-bg: #fcfcfb;
+    --vz-ink: #18181b;
+    --vz-red: #dc2626;
+    --vz-line: #e4e4e7;
+    --vz-grid-line: rgba(24, 24, 27, 0.05);
   }
-}
 
-body {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #090d16;
-  color: #f1f5f9;
-  overflow-x: hidden;
-  -webkit-tap-highlight-color: transparent;
+  html {
+    background-color: var(--vz-bg);
+  }
+
+  body {
+    font-family: 'DM Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--vz-ink);
+    background-color: var(--vz-bg);
+    background-image:
+      linear-gradient(var(--vz-grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--vz-grid-line) 1px, transparent 1px);
+    background-size: 40px 40px;
+    background-attachment: fixed;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Space Grotesk', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  input,
+  select,
+  textarea {
+    color: var(--vz-ink);
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--vz-red);
+    outline-offset: 2px;
+  }
 }
 
 /* Prevent iOS Safari auto-zoom on form inputs on mobile screens */
@@ -57,33 +102,66 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Custom Scrollbar */
+/* Quiet scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 9999px;
+  background: #d4d4d8;
+  border-radius: 8px;
+  border: 2px solid #fcfcfb;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #a1a1aa;
 }
 
-/* Glass panel utility */
+/* Legacy panel utility — now a plain white editorial card */
 .glass-panel {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ffffff;
+  border: 1px solid var(--vz-line);
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
 }
 
 .glass-panel-hover:hover {
-  border-color: rgba(139, 92, 246, 0.3);
-  box-shadow: 0 8px 30px rgba(109, 54, 232, 0.12);
+  border-color: #d4d4d8;
+  box-shadow: 0 6px 18px rgba(24, 24, 27, 0.06);
+}
+
+/* Editorial helpers */
+.vz-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--vz-red);
+}
+
+.vz-label {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  color: #71717a;
+}
+
+/* Recharts on light surfaces */
+.recharts-cartesian-grid line {
+  stroke: #ececee;
+}
+
+.recharts-text {
+  fill: #71717a;
+}
+
+.recharts-default-tooltip {
+  border-radius: 6px !important;
+  border: 1px solid #e4e4e7 !important;
+  box-shadow: 0 8px 24px rgba(24, 24, 27, 0.08) !important;
 }

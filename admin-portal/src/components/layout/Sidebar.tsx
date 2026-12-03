@@ -1,28 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Package,
-  ShoppingCart,
-  Users,
-  Ticket,
-  FileText,
-  Palette,
-  Power,
-  Store,
-  Crosshair,
-  MessageCircle,
-  Webhook,
-  Plug,
-  Paintbrush,
-  RefreshCw,
-  Settings,
-  ShieldCheck,
-  Activity,
-  Play,
-  BookOpen,
-  X,
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 interface SidebarProps {
@@ -37,45 +15,45 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     {
       group: 'OVERVIEW',
       items: [
-        { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-        { name: 'Audit Logs', href: '/audit-logs', icon: Activity, badge: 'Firebase' },
+        { name: 'Dashboard', href: '/' },
+        { name: 'Audit Logs', href: '/audit-logs' },
       ],
     },
     {
       group: 'COMMERCE',
       items: [
-        { name: 'Products & Files', href: '/products', icon: Package },
-        { name: 'Orders & Delivery', href: '/orders', icon: ShoppingCart },
-        { name: 'Customers', href: '/customers', icon: Users },
-        { name: 'Resellers & Payouts', href: '/resellers', icon: Users, badge: 'Live' },
-        { name: 'Coupons', href: '/coupons', icon: Ticket },
+        { name: 'Products & Files', href: '/products' },
+        { name: 'Orders & Delivery', href: '/orders' },
+        { name: 'Customers', href: '/customers' },
+        { name: 'Resellers & Payouts', href: '/resellers' },
+        { name: 'Coupons', href: '/coupons' },
       ],
     },
     {
       group: 'CONTENT & STORE',
       items: [
-        { name: 'Ebook Landing', href: '/ebook-landing', icon: BookOpen, badge: '/ebook' },
-        { name: 'Content & Pages', href: '/content', icon: FileText },
-        { name: 'Branding & Theme', href: '/branding', icon: Palette },
-        { name: 'Site Mode', href: '/site-mode', icon: Power, badge: 'Control' },
-        { name: 'Store Setup', href: '/store-setup', icon: Store },
+        { name: 'Ebook Landing', href: '/ebook-landing' },
+        { name: 'Content & Pages', href: '/content' },
+        { name: 'Branding & Theme', href: '/branding' },
+        { name: 'Site Mode', href: '/site-mode' },
+        { name: 'Store Setup', href: '/store-setup' },
       ],
     },
     {
       group: 'MARKETING',
       items: [
-        { name: 'Meta Pixel & CAPI', href: '/meta-pixel', icon: Crosshair },
-        { name: 'WhatsApp Button', href: '/whatsapp-button', icon: MessageCircle },
+        { name: 'Meta Pixel & CAPI', href: '/meta-pixel' },
+        { name: 'WhatsApp Button', href: '/whatsapp-button' },
       ],
     },
     {
       group: 'SYSTEM & INTEGRATIONS',
       items: [
-        { name: 'Webhooks & Logs', href: '/webhooks', icon: Webhook },
-        { name: 'Plugins Manager', href: '/plugins', icon: Plug },
-        { name: 'Themes Manager', href: '/themes', icon: Paintbrush },
-        { name: 'Portal Connector', href: '/connector', icon: RefreshCw },
-        { name: 'Settings & Bridges', href: '/settings', icon: Settings },
+        { name: 'Webhooks & Logs', href: '/webhooks' },
+        { name: 'Plugins Manager', href: '/plugins' },
+        { name: 'Themes Manager', href: '/themes' },
+        { name: 'Portal Connector', href: '/connector' },
+        { name: 'Settings & Bridges', href: '/settings' },
       ],
     },
   ];
@@ -83,17 +61,17 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   const sidebarContent = (
     <>
       {/* Brand Header */}
-      <div className="h-16 px-4 sm:px-5 border-b border-slate-800/80 flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-black border border-slate-800 overflow-hidden flex items-center justify-center shadow-md shadow-purple-500/20 shrink-0">
+      <div className="h-16 px-4 sm:px-5 border-b border-zinc-200 flex items-center justify-between gap-3 shrink-0 bg-white">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-md bg-zinc-950 border border-zinc-800 overflow-hidden flex items-center justify-center shrink-0">
             <img src="/logo.png" alt="Vaultzet Logo" className="w-full h-full object-cover" />
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="font-extrabold text-[15px] text-white tracking-tight leading-none truncate">
-              Vaultzet Shop
+            <span className="font-display font-bold text-[15px] text-zinc-950 tracking-tight leading-none truncate">
+              VAULTZET<span className="text-red-600">.</span>
             </span>
-            <span className="text-[11px] font-bold text-purple-400 tracking-wide mt-1 truncate">
-              COMMAND CENTER v2.0
+            <span className="text-[11px] font-medium text-zinc-500 mt-1 truncate">
+              Admin Panel
             </span>
           </div>
         </div>
@@ -101,7 +79,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           <button
             onClick={onClose}
             aria-label="Close navigation menu"
-            className="lg:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors"
+            className="lg:hidden p-1.5 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -109,58 +87,41 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       </div>
 
       {/* Navigation Groups */}
-      <div className="flex-1 py-4 px-3 space-y-6 overflow-y-auto">
+      <div className="flex-1 py-4 px-3 space-y-5 overflow-y-auto bg-white">
         {navigation.map((section) => (
           <div key={section.group} className="space-y-1">
-            <h4 className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
+            <h4 className="px-3 vz-label">
               {section.group}
             </h4>
             <div className="space-y-0.5 pt-1">
-              {section.items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.name}
-                    to={item.href}
-                    end={item.href === '/'}
-                    onClick={() => onClose && onClose()}
-                    className={({ isActive }) =>
-                      `flex items-center justify-between px-3 py-2.5 lg:py-2 rounded-xl text-xs font-semibold transition-all ${
-                        isActive
-                          ? 'bg-purple-600/15 text-purple-400 border border-purple-500/30 shadow-sm'
-                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
-                      }`
-                    }
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span>{item.name}</span>
-                    </div>
-                    {item.badge && (
-                      <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-800 text-purple-300 border border-slate-700">
-                        {item.badge}
-                      </span>
-                    )}
-                  </NavLink>
-                );
-              })}
+              {section.items.map((item) => (
+                <NavLink
+                  key={item.name}
+                  to={item.href}
+                  end={item.href === '/'}
+                  onClick={() => onClose && onClose()}
+                  className={({ isActive }) =>
+                    `block px-3 py-2 text-[13px] transition-colors ${
+                      isActive
+                        ? 'bg-red-50 text-red-700 font-bold border-l-2 border-red-600 rounded-r-md'
+                        : 'text-zinc-600 font-medium hover:text-zinc-950 hover:bg-zinc-100/80 rounded-md'
+                    }`
+                  }
+                >
+                  {item.name}
+                </NavLink>
+              ))}
             </div>
           </div>
         ))}
       </div>
 
-      {/* Admin User Footer Box */}
-      <div className="p-3 border-t border-slate-800/80 bg-slate-900/40 shrink-0 pb-safe">
-        <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-purple-600/20 text-purple-400 flex items-center justify-center font-black text-xs border border-purple-500/30 shrink-0">
-            {admin?.name?.charAt(0) || 'A'}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-xs font-bold text-white truncate">{admin?.name}</div>
-            <div className="text-[10px] text-purple-400 font-semibold flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
-              <span className="truncate">{admin?.role}</span>
-            </div>
+      {/* Admin User Footer */}
+      <div className="p-3.5 border-t border-zinc-200 bg-zinc-50/80 shrink-0 pb-safe">
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-zinc-900 truncate">{admin?.name || 'Admin'}</div>
+          <div className="text-[11px] text-zinc-500 font-medium truncate mt-0.5">
+            {admin?.role || 'Store Administrator'}
           </div>
         </div>
       </div>
@@ -170,7 +131,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   return (
     <>
       {/* Desktop Sticky Sidebar */}
-      <aside className="hidden lg:flex w-64 bg-slate-950/90 border-r border-slate-800/80 flex-col shrink-0 h-screen sticky top-0 select-none">
+      <aside className="hidden lg:flex w-60 bg-white border-r border-zinc-200 flex-col shrink-0 h-screen sticky top-0 select-none">
         {sidebarContent}
       </aside>
 
@@ -178,10 +139,10 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       {isOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs transition-opacity"
             onClick={onClose}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-slate-950 border-r border-slate-800 flex flex-col h-full shadow-2xl select-none">
+          <aside className="relative z-10 w-68 max-w-[85vw] bg-white border-r border-zinc-200 flex flex-col h-full shadow-xl select-none">
             {sidebarContent}
           </aside>
         </div>

@@ -109,9 +109,9 @@ export default function DataTable<T extends Record<string, any>>({
                   setSearchTerm(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all font-medium"
+                className="w-full pl-9 pr-8 py-2 rounded-md bg-white border border-zinc-300 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-red-600/15 focus:border-red-600 transition-colors font-medium"
               />
-              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5 pointer-events-none" />
+              <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5 pointer-events-none" />
               {searchTerm && (
                 <button
                   type="button"
@@ -120,7 +120,7 @@ export default function DataTable<T extends Record<string, any>>({
                     setCurrentPage(1);
                   }}
                   aria-label="Clear search"
-                  className="absolute right-2.5 top-2.5 text-slate-500 hover:text-white"
+                  className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-zinc-900"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -128,7 +128,7 @@ export default function DataTable<T extends Record<string, any>>({
             </div>
 
             {searchTerm.trim() && (
-              <span className="px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-500/30 text-[11px] font-bold text-purple-300 whitespace-nowrap">
+              <span className="text-[11px] font-semibold text-zinc-600 whitespace-nowrap tabular-nums">
                 {filteredData.length} match{filteredData.length === 1 ? '' : 'es'}
               </span>
             )}
@@ -139,11 +139,11 @@ export default function DataTable<T extends Record<string, any>>({
       </div>
 
       {/* Table Wrapper */}
-      <div className="rounded-2xl bg-slate-900/80 border border-slate-800/80 overflow-hidden shadow-sm">
+      <div className="rounded-lg bg-white border border-zinc-200 overflow-hidden shadow-xs">
         {isLoading ? (
           <div className="p-16 text-center flex flex-col items-center justify-center space-y-3">
-            <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin" />
-            <span className="text-xs text-slate-400 font-semibold">Loading data...</span>
+            <div className="w-7 h-7 border-2 border-zinc-200 border-t-red-600 rounded-full animate-spin" />
+            <span className="text-xs text-zinc-500 font-semibold">Loading data...</span>
           </div>
         ) : paginatedData.length === 0 ? (
           <EmptyState title={emptyTitle} description={emptyDescription} />
@@ -151,11 +151,11 @@ export default function DataTable<T extends Record<string, any>>({
           <div className="overflow-x-auto -mx-0.5 sm:mx-0">
             <table className="w-full text-left border-collapse min-w-[600px] sm:min-w-0">
               <thead>
-                <tr className="border-b border-slate-800 bg-slate-950/40">
+                <tr className="border-b border-zinc-200 bg-zinc-50">
                   {columns.map((col, idx) => (
                     <th
                       key={idx}
-                      className={`px-3.5 sm:px-4 py-3 text-[11px] font-black uppercase tracking-wider text-slate-400 whitespace-nowrap ${
+                      className={`px-3.5 sm:px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-zinc-500 whitespace-nowrap ${
                         col.className || ''
                       }`}
                     >
@@ -164,13 +164,13 @@ export default function DataTable<T extends Record<string, any>>({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-zinc-200/80">
                 {paginatedData.map((row, rIdx) => (
                   <tr
                     key={rIdx}
                     onClick={() => onRowClick && onRowClick(row)}
-                    className={`text-xs text-slate-200 transition-colors ${
-                      onRowClick ? 'cursor-pointer hover:bg-slate-800/40' : 'hover:bg-slate-800/20'
+                    className={`text-xs text-zinc-800 transition-colors ${
+                      onRowClick ? 'cursor-pointer hover:bg-zinc-50' : 'hover:bg-zinc-50/70'
                     }`}
                   >
                     {columns.map((col, cIdx) => (
@@ -191,8 +191,8 @@ export default function DataTable<T extends Record<string, any>>({
 
         {/* Pagination Footer */}
         {filteredData.length > pageSize && (
-          <div className="px-4 py-3 border-t border-slate-800/80 bg-slate-950/40 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-400 font-medium">
-            <span>
+          <div className="px-4 py-3 border-t border-zinc-200 bg-zinc-50/70 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-zinc-600 font-medium">
+            <span className="tabular-nums">
               Showing {(currentPage - 1) * pageSize + 1} to{' '}
               {Math.min(currentPage * pageSize, filteredData.length)} of {filteredData.length}{' '}
               results
@@ -200,21 +200,25 @@ export default function DataTable<T extends Record<string, any>>({
 
             <div className="flex items-center gap-1.5">
               <button
+                type="button"
                 onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                 disabled={currentPage === 1}
-                className="p-2 sm:p-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-800 transition-colors"
+                aria-label="Previous page"
+                className="p-2 sm:p-1.5 rounded-md border border-zinc-200 bg-white text-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-zinc-100 transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <span className="px-2.5 py-1 text-xs font-bold text-purple-300">
+              <span className="px-2.5 py-1 text-xs font-bold text-zinc-950 tabular-nums">
                 {currentPage} / {totalPages}
               </span>
 
               <button
+                type="button"
                 onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                 disabled={currentPage === totalPages}
-                className="p-2 sm:p-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-800 transition-colors"
+                aria-label="Next page"
+                className="p-2 sm:p-1.5 rounded-md border border-zinc-200 bg-white text-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-zinc-100 transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>

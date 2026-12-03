@@ -330,13 +330,13 @@ export default function Resellers() {
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200 pb-5">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5">
-            <Users className="w-6 h-6 text-purple-400" />
+          <h1 className="text-xl sm:text-2xl font-black text-zinc-950 flex items-center gap-2.5">
+            <Users className="w-6 h-6 text-red-600" />
             <span>Resellers &amp; Payouts Command Center</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-zinc-500 mt-1">
             Manage registered partners, approve &amp; process manual UPI payouts, monitor ledger margins, and audit platform settings.
           </p>
         </div>
@@ -344,9 +344,9 @@ export default function Resellers() {
         <button
           onClick={loadAll}
           disabled={isLoading}
-          className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 rounded-xl text-xs font-bold flex items-center gap-2 transition disabled:opacity-50 self-start sm:self-auto"
+          className="px-4 py-2 bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 rounded-md text-xs font-bold flex items-center gap-2 transition disabled:opacity-50 self-start sm:self-auto"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-purple-400' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-red-600' : ''}`} />
           <span>Sync Data</span>
         </button>
       </div>
@@ -354,19 +354,19 @@ export default function Resellers() {
       {authRequired && (
         <form
           onSubmit={handleSaveStoreKey}
-          className="p-4 rounded-2xl bg-amber-950/40 border border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="p-4 rounded-lg bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="flex items-start gap-2.5">
-            <KeyRound className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <KeyRound className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <div>
-              <div className="text-xs font-black text-amber-200">
+              <div className="text-xs font-black text-amber-700">
                 Storefront Admin Session Required for Reseller APIs
               </div>
-              <p className="text-[11px] text-amber-200/80 mt-0.5">
+              <p className="text-[11px] text-amber-700 mt-0.5">
                 Enter your Storefront <code className="font-mono">ADMIN_KEY</code> (or set{' '}
                 <code className="font-mono">ADMIN_KEY</code> = <code className="font-mono">VITE_ADMIN_PASSWORD</code> on Vercel).
               </p>
-              {authError && <p className="text-[11px] font-bold text-rose-300 mt-1">{authError}</p>}
+              {authError && <p className="text-[11px] font-bold text-red-700 mt-1">{authError}</p>}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -375,11 +375,11 @@ export default function Resellers() {
               value={storeKeyInput}
               onChange={(e) => setStoreKeyInput(e.target.value)}
               placeholder="Storefront ADMIN_KEY..."
-              className="px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs font-mono text-white outline-none"
+              className="px-3 py-2 rounded-md bg-zinc-50 border border-amber-200 text-xs font-mono text-zinc-950 outline-none"
             />
             <button
               type="submit"
-              className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs"
+              className="px-3.5 py-2 rounded-md bg-amber-600 hover:bg-amber-400 text-white font-black text-xs"
             >
               Verify
             </button>
@@ -389,67 +389,67 @@ export default function Resellers() {
 
       {/* KPI Stats Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+        <div className="p-4 sm:p-5 rounded-lg bg-white border border-zinc-200 space-y-1">
+          <div className="flex items-center justify-between text-zinc-500 text-xs font-semibold">
             <span>Registered Partners</span>
-            <Users className="w-4 h-4 text-purple-400" />
+            <Users className="w-4 h-4 text-red-600" />
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-white font-mono">
+          <div className="text-2xl sm:text-3xl font-black text-zinc-950 font-mono">
             {totalResellersCount}
           </div>
-          <div className="text-[11px] text-slate-500 font-medium">Active storefront resellers</div>
+          <div className="text-[11px] text-zinc-500 font-medium">Active storefront resellers</div>
         </div>
 
-        <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-amber-500/20 bg-gradient-to-br from-amber-950/20 to-slate-900 space-y-1">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+        <div className="bg-white p-4 sm:p-5 rounded-lg bg-white border border-amber-200 space-y-1">
+          <div className="flex items-center justify-between text-zinc-500 text-xs font-semibold">
             <span>Pending Payout Requests</span>
-            <Clock className="w-4 h-4 text-amber-400" />
+            <Clock className="w-4 h-4 text-amber-700" />
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-amber-400 font-mono">
+          <div className="text-2xl sm:text-3xl font-black text-amber-700 font-mono">
             ₹{pendingWithdrawalsAmount.toLocaleString('en-IN')}
           </div>
-          <div className="text-[11px] text-slate-400 font-medium">
+          <div className="text-[11px] text-zinc-500 font-medium">
             {pendingWithdrawalsList.length} request{pendingWithdrawalsList.length === 1 ? '' : 's'} awaiting review
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+        <div className="p-4 sm:p-5 rounded-lg bg-white border border-zinc-200 space-y-1">
+          <div className="flex items-center justify-between text-zinc-500 text-xs font-semibold">
             <span>Available Wallet Liabilities</span>
-            <Wallet className="w-4 h-4 text-emerald-400" />
+            <Wallet className="w-4 h-4 text-emerald-700" />
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono">
+          <div className="text-2xl sm:text-3xl font-black text-emerald-700 font-mono">
             ₹{totalWalletLiabilities.toLocaleString('en-IN')}
           </div>
-          <div className="text-[11px] text-slate-500 font-medium">Total ready to withdraw across wallets</div>
+          <div className="text-[11px] text-zinc-500 font-medium">Total ready to withdraw across wallets</div>
         </div>
 
-        <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
+        <div className="p-4 sm:p-5 rounded-lg bg-white border border-zinc-200 space-y-1">
+          <div className="flex items-center justify-between text-zinc-500 text-xs font-semibold">
             <span>Lifetime Partner Profit</span>
-            <TrendingUp className="w-4 h-4 text-cyan-400" />
+            <TrendingUp className="w-4 h-4 text-zinc-700" />
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-cyan-400 font-mono">
+          <div className="text-2xl sm:text-3xl font-black text-zinc-700 font-mono">
             ₹{totalLifetimeEarned.toLocaleString('en-IN')}
           </div>
-          <div className="text-[11px] text-slate-500 font-medium">100% credited from verified product sales</div>
+          <div className="text-[11px] text-zinc-500 font-medium">100% credited from verified product sales</div>
         </div>
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex items-center gap-2 border-b border-slate-800 overflow-x-auto pb-1">
+      <div className="flex items-center gap-2 border-b border-zinc-200 overflow-x-auto pb-1">
         <button
           onClick={() => setActiveTab('withdrawals')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 transition whitespace-nowrap ${
+          className={`px-4 py-2.5 rounded-md text-xs font-black flex items-center gap-2 transition whitespace-nowrap ${
             activeTab === 'withdrawals'
-              ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              ? 'bg-red-600 text-white shadow-lg'
+              : 'text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100'
           }`}
         >
           <Clock className="w-4 h-4" />
           <span>Payouts &amp; Withdrawals</span>
           {pendingWithdrawalsList.length > 0 && (
-            <span className="px-1.5 py-0.2 bg-amber-400 text-slate-950 rounded-full text-[10px] font-bold">
+            <span className="px-1.5 py-0.2 bg-amber-400 text-zinc-950 rounded text-[10px] font-bold">
               {pendingWithdrawalsList.length}
             </span>
           )}
@@ -457,10 +457,10 @@ export default function Resellers() {
 
         <button
           onClick={() => setActiveTab('resellers')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 transition whitespace-nowrap ${
+          className={`px-4 py-2.5 rounded-md text-xs font-black flex items-center gap-2 transition whitespace-nowrap ${
             activeTab === 'resellers'
-              ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              ? 'bg-red-600 text-white shadow-lg'
+              : 'text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100'
           }`}
         >
           <Users className="w-4 h-4" />
@@ -469,10 +469,10 @@ export default function Resellers() {
 
         <button
           onClick={() => setActiveTab('listings')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 transition whitespace-nowrap ${
+          className={`px-4 py-2.5 rounded-md text-xs font-black flex items-center gap-2 transition whitespace-nowrap ${
             activeTab === 'listings'
-              ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              ? 'bg-red-600 text-white shadow-lg'
+              : 'text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100'
           }`}
         >
           <Package className="w-4 h-4" />
@@ -491,8 +491,8 @@ export default function Resellers() {
                   onClick={() => setWithdrawalFilter(filterKey)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition ${
                     withdrawalFilter === filterKey
-                      ? 'bg-slate-800 text-white border border-slate-700'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-zinc-100 text-zinc-950 border border-zinc-300'
+                      : 'text-zinc-500 hover:text-zinc-900'
                   }`}
                 >
                   {filterKey}
@@ -500,22 +500,22 @@ export default function Resellers() {
               ))}
             </div>
 
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-zinc-500">
               Showing <strong>{filteredWithdrawals.length}</strong> withdrawal request{filteredWithdrawals.length === 1 ? '' : 's'}
             </div>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+          <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden shadow-xl">
             {filteredWithdrawals.length === 0 ? (
               <div className="p-12 text-center space-y-2">
-                <Clock className="w-10 h-10 text-slate-600 mx-auto" />
-                <p className="text-sm font-bold text-slate-400">No withdrawal requests found</p>
-                <p className="text-xs text-slate-500">Payout requests submitted by resellers will appear here in real-time.</p>
+                <Clock className="w-10 h-10 text-zinc-500 mx-auto" />
+                <p className="text-sm font-bold text-zinc-500">No withdrawal requests found</p>
+                <p className="text-xs text-zinc-500">Payout requests submitted by resellers will appear here in real-time.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-950/60 text-slate-400 font-bold uppercase border-b border-slate-800">
+                  <thead className="bg-zinc-50 text-zinc-500 font-bold uppercase border-b border-zinc-200">
                     <tr>
                       <th className="py-3 px-4">Request ID</th>
                       <th className="py-3 px-4">Reseller</th>
@@ -526,26 +526,26 @@ export default function Resellers() {
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-zinc-200">
                     {filteredWithdrawals.map((w) => {
                       const fullUpi = w.payoutDetails?.upiId || 'N/A';
                       const isRevealed = revealedUpiIds[w.id];
                       const displayUpi = isRevealed ? fullUpi : (fullUpi.length > 6 ? `${fullUpi.slice(0, 3)}••••@${fullUpi.split('@')[1] || 'upi'}` : fullUpi);
 
                       return (
-                        <tr key={w.id} className="hover:bg-slate-800/30 transition">
-                          <td className="py-3.5 px-4 font-mono font-bold text-white">
+                        <tr key={w.id} className="hover:bg-zinc-100 transition">
+                          <td className="py-3.5 px-4 font-mono font-bold text-zinc-950">
                             {w.id}
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="font-bold text-slate-200">{w.resellerName}</div>
-                            <div className="text-[11px] text-amber-400 font-mono">{w.resellerUid || 'RSL-PARTNER'}</div>
+                            <div className="font-bold text-zinc-900">{w.resellerName}</div>
+                            <div className="text-[11px] text-amber-700 font-mono">{w.resellerUid || 'RSL-PARTNER'}</div>
                           </td>
-                          <td className="py-3.5 px-4 font-bold text-emerald-400 text-sm font-mono">
+                          <td className="py-3.5 px-4 font-bold text-emerald-700 text-sm font-mono">
                             ₹{w.amount.toLocaleString('en-IN')}
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-1.5 font-mono text-slate-200">
+                            <div className="flex items-center gap-1.5 font-mono text-zinc-900">
                               <span>{displayUpi}</span>
                               {fullUpi !== 'N/A' && (
                                 <>
@@ -554,7 +554,7 @@ export default function Resellers() {
                                     onClick={() =>
                                       setRevealedUpiIds((prev) => ({ ...prev, [w.id]: !prev[w.id] }))
                                     }
-                                    className="p-1 hover:text-white text-slate-400"
+                                    className="p-1 hover:text-zinc-950 text-zinc-500"
                                     title={isRevealed ? 'Mask UPI' : 'Reveal UPI'}
                                   >
                                     {isRevealed ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
@@ -562,11 +562,11 @@ export default function Resellers() {
                                   <button
                                     type="button"
                                     onClick={() => handleCopy(fullUpi, `upi-${w.id}`)}
-                                    className="p-1 hover:text-white text-slate-400"
+                                    className="p-1 hover:text-zinc-950 text-zinc-500"
                                     title="Copy UPI ID"
                                   >
                                     {copiedKey === `upi-${w.id}` ? (
-                                      <Check className="w-3 h-3 text-emerald-400" />
+                                      <Check className="w-3 h-3 text-emerald-700" />
                                     ) : (
                                       <Copy className="w-3 h-3" />
                                     )}
@@ -574,33 +574,33 @@ export default function Resellers() {
                                 </>
                               )}
                             </div>
-                            <div className="text-[11px] text-slate-500">
+                            <div className="text-[11px] text-zinc-500">
                               Recipient: {w.payoutDetails?.accountHolderName || w.resellerName}
                             </div>
                           </td>
                           <td className="py-3.5 px-4">
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
                                 w.status === 'paid'
-                                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                   : w.status === 'processing'
-                                  ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                                  ? 'bg-zinc-100 text-zinc-700 border border-zinc-200'
                                   : w.status === 'approved'
-                                  ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30'
+                                  ? 'bg-red-50 text-red-600 border border-red-200'
                                   : w.status === 'rejected' || w.status === 'cancelled'
-                                  ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                                  : 'bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse'
+                                  ? 'bg-red-50 text-red-700 border border-red-200'
+                                  : 'bg-amber-50 text-amber-700 border border-amber-200 animate-pulse'
                               }`}
                             >
                               {w.status}
                             </span>
                             {w.payoutReference && (
-                              <div className="text-[10px] font-mono text-slate-400 mt-1">
+                              <div className="text-[10px] font-mono text-zinc-500 mt-1">
                                 Ref: {w.payoutReference}
                               </div>
                             )}
                           </td>
-                          <td className="py-3.5 px-4 text-slate-400 font-mono text-[11px]">
+                          <td className="py-3.5 px-4 text-zinc-500 font-mono text-[11px]">
                             {new Date(w.createdAt).toLocaleDateString('en-IN', {
                               day: 'numeric',
                               month: 'short',
@@ -629,7 +629,7 @@ export default function Resellers() {
                                     <button
                                       onClick={() => handleQuickStatus(w.id, 'processing')}
                                       disabled={processingId === w.id}
-                                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 font-semibold text-[11px] transition border border-slate-700"
+                                      className="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-semibold text-[11px] transition border border-zinc-300"
                                     >
                                       Processing
                                     </button>
@@ -641,7 +641,7 @@ export default function Resellers() {
                                       setRejectReason('');
                                     }}
                                     disabled={processingId === w.id}
-                                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-950/40 text-rose-400 font-semibold text-[11px] transition border border-slate-700"
+                                    className="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-red-50 text-red-700 font-semibold text-[11px] transition border border-zinc-300"
                                   >
                                     Reject
                                   </button>
@@ -652,7 +652,7 @@ export default function Resellers() {
                               <button
                                 onClick={() => handleDeleteWithdrawal(w.id)}
                                 disabled={processingId === w.id}
-                                className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition"
+                                className="p-1.5 rounded-lg bg-zinc-100 hover:bg-red-50 text-zinc-500 hover:text-red-700 transition"
                                 title="Permanently delete withdrawal request"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -675,32 +675,32 @@ export default function Resellers() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative max-w-sm w-full">
-              <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+              <Search className="w-4 h-4 absolute left-3 top-2.5 text-zinc-500" />
               <input
                 type="text"
                 placeholder="Search by name, email, or UID..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                className="w-full bg-white border border-zinc-200 rounded-md pl-9 pr-4 py-2 text-xs text-zinc-950 placeholder-zinc-400 focus:outline-none focus:border-red-600"
               />
             </div>
 
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-zinc-500">
               Showing <strong>{filteredResellers.length}</strong> registered partner{filteredResellers.length === 1 ? '' : 's'}
             </div>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+          <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden shadow-xl">
             {filteredResellers.length === 0 ? (
               <div className="p-12 text-center space-y-2">
-                <Users className="w-10 h-10 text-slate-600 mx-auto" />
-                <p className="text-sm font-bold text-slate-400">No matching resellers</p>
-                <p className="text-xs text-slate-500">Resellers register directly from the store at /earn/signup</p>
+                <Users className="w-10 h-10 text-zinc-500 mx-auto" />
+                <p className="text-sm font-bold text-zinc-500">No matching resellers</p>
+                <p className="text-xs text-zinc-500">Resellers register directly from the store at /earn/signup</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-950/60 text-slate-400 font-bold uppercase border-b border-slate-800">
+                  <thead className="bg-zinc-50 text-zinc-500 font-bold uppercase border-b border-zinc-200">
                     <tr>
                       <th className="py-3 px-4">Partner UID</th>
                       <th className="py-3 px-4">Name &amp; Contact</th>
@@ -712,46 +712,46 @@ export default function Resellers() {
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-zinc-200">
                     {filteredResellers.map((r, idx) => (
-                      <tr key={idx} className="hover:bg-slate-800/30 transition">
-                        <td className="py-3.5 px-4 font-mono font-bold text-amber-400">
+                      <tr key={idx} className="hover:bg-zinc-100 transition">
+                        <td className="py-3.5 px-4 font-mono font-bold text-amber-700">
                           {r.profile?.resellerUid}
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-bold text-white">{r.profile?.displayName || 'Reseller'}</div>
-                          <div className="text-[11px] text-slate-400">{r.profile?.email}</div>
+                          <div className="font-bold text-zinc-950">{r.profile?.displayName || 'Reseller'}</div>
+                          <div className="text-[11px] text-zinc-500">{r.profile?.email}</div>
                           {r.profile?.phone && (
-                            <div className="text-[11px] text-slate-500">{r.profile.phone}</div>
+                            <div className="text-[11px] text-zinc-500">{r.profile.phone}</div>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 font-bold text-emerald-400 font-mono text-sm">
+                        <td className="py-3.5 px-4 font-bold text-emerald-700 font-mono text-sm">
                           ₹{(r.wallet?.availableBalance || 0).toLocaleString('en-IN')}
                         </td>
-                        <td className="py-3.5 px-4 font-bold text-white font-mono">
+                        <td className="py-3.5 px-4 font-bold text-zinc-950 font-mono">
                           ₹{(r.resellerEarnings || r.wallet?.totalEarned || 0).toLocaleString('en-IN')}
                         </td>
-                        <td className="py-3.5 px-4 font-bold text-slate-300 font-mono">
+                        <td className="py-3.5 px-4 font-bold text-zinc-700 font-mono">
                           {r.totalOrders || 0} order{(r.totalOrders || 0) === 1 ? '' : 's'}
                         </td>
                         <td className="py-3.5 px-4">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                               r.profile?.status === 'active'
-                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-red-50 text-red-700 border border-red-200'
                             }`}
                           >
                             {r.profile?.status || 'active'}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 font-mono text-slate-400 text-[11px]">
+                        <td className="py-3.5 px-4 font-mono text-zinc-500 text-[11px]">
                           {new Date(r.profile?.createdAt || Date.now()).toLocaleDateString('en-IN')}
                         </td>
                         <td className="py-3.5 px-4 text-right">
                           <button
                             onClick={() => setSelectedReseller(r)}
-                            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-purple-400 hover:text-purple-300 text-xs font-bold transition border border-slate-700"
+                            className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-red-600 hover:text-red-700 text-xs font-bold transition border border-zinc-300"
                           >
                             View Details
                           </button>
@@ -768,17 +768,17 @@ export default function Resellers() {
 
       {/* TAB 3: CUSTOM LISTINGS */}
       {activeTab === 'listings' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden shadow-xl">
           {listings.length === 0 ? (
             <div className="p-12 text-center space-y-2">
-              <Package className="w-10 h-10 text-slate-600 mx-auto" />
-              <p className="text-sm font-bold text-slate-400">No custom listings yet</p>
-              <p className="text-xs text-slate-500">Products customized by resellers will appear here.</p>
+              <Package className="w-10 h-10 text-zinc-500 mx-auto" />
+              <p className="text-sm font-bold text-zinc-500">No custom listings yet</p>
+              <p className="text-xs text-zinc-500">Products customized by resellers will appear here.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-950/60 text-slate-400 font-bold uppercase border-b border-slate-800">
+                <thead className="bg-zinc-50 text-zinc-500 font-bold uppercase border-b border-zinc-200">
                   <tr>
                     <th className="py-3 px-4">Listing Title</th>
                     <th className="py-3 px-4">Partner UID</th>
@@ -789,26 +789,26 @@ export default function Resellers() {
                     <th className="py-3 px-4 text-right">Storefront Link</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/80">
+                <tbody className="divide-y divide-zinc-200">
                   {listings.map((l) => (
-                    <tr key={l.id} className="hover:bg-slate-800/30 transition">
-                      <td className="py-3.5 px-4 font-bold text-white max-w-xs truncate">
+                    <tr key={l.id} className="hover:bg-zinc-100 transition">
+                      <td className="py-3.5 px-4 font-bold text-zinc-950 max-w-xs truncate">
                         {l.customTitle}
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-amber-400">
+                      <td className="py-3.5 px-4 font-mono text-amber-700">
                         {l.resellerUid || 'RSL-PARTNER'}
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-slate-400">
+                      <td className="py-3.5 px-4 font-mono text-zinc-500">
                         ₹{l.basePrice}
                       </td>
-                      <td className="py-3.5 px-4 font-mono font-bold text-white">
+                      <td className="py-3.5 px-4 font-mono font-bold text-zinc-950">
                         ₹{l.resalePrice}
                       </td>
-                      <td className="py-3.5 px-4 font-mono font-bold text-emerald-400">
+                      <td className="py-3.5 px-4 font-mono font-bold text-emerald-700">
                         +₹{l.grossMargin}
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
                           {l.status}
                         </span>
                       </td>
@@ -817,7 +817,7 @@ export default function Resellers() {
                           href={`https://www.vaultzet.shop/r/${l.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-purple-400 text-xs font-bold transition border border-slate-700"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-red-600 text-xs font-bold transition border border-zinc-300"
                         >
                           <span>Open /r/{l.slug}</span>
                           <ExternalLink className="w-3 h-3" />
@@ -834,43 +834,39 @@ export default function Resellers() {
 
       {/* MODAL 1: MARK PAID CONFIRMATION */}
       {payoutModalReq && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 shadow-2xl relative space-y-4">
+        <div className="fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-zinc-200 w-full max-w-md rounded-lg p-6 shadow-xl relative space-y-4">
             <button
               onClick={() => setPayoutModalReq(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg"
+              className="absolute top-4 right-4 text-zinc-500 hover:text-zinc-950 p-1 rounded-lg"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-white">Confirm UPI Transfer</h3>
-                <p className="text-xs text-slate-400">Mark payout #{payoutModalReq.id} as settled</p>
-              </div>
+            <div>
+              <span className="vz-eyebrow block">PAYOUT</span>
+              <h3 className="font-display text-base font-bold text-zinc-950 mt-0.5">Confirm UPI Transfer</h3>
+              <p className="text-xs text-zinc-500">Mark payout #{payoutModalReq.id} as settled</p>
             </div>
 
-            <div className="p-3 bg-slate-800/60 rounded-xl space-y-1.5 text-xs font-mono">
+            <div className="p-3 bg-zinc-100 rounded-md space-y-1.5 text-xs font-mono">
               <div className="flex justify-between">
-                <span className="text-slate-400">Recipient:</span>
-                <span className="text-white font-bold">{payoutModalReq.resellerName}</span>
+                <span className="text-zinc-500">Recipient:</span>
+                <span className="text-zinc-950 font-bold">{payoutModalReq.resellerName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Amount to Transfer:</span>
-                <span className="text-emerald-400 font-bold text-sm">₹{payoutModalReq.amount}</span>
+                <span className="text-zinc-500">Amount to Transfer:</span>
+                <span className="text-emerald-700 font-bold text-sm">₹{payoutModalReq.amount}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">UPI ID:</span>
-                <span className="text-amber-400 font-bold">{payoutModalReq.payoutDetails?.upiId || 'N/A'}</span>
+                <span className="text-zinc-500">UPI ID:</span>
+                <span className="text-amber-700 font-bold">{payoutModalReq.payoutDetails?.upiId || 'N/A'}</span>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Bank UTR / Transaction Reference <span className="text-rose-400">*</span>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                Bank UTR / Transaction Reference <span className="text-red-700">*</span>
               </label>
               <input
                 type="text"
@@ -878,12 +874,12 @@ export default function Resellers() {
                 placeholder="e.g. UPI/123456789012 or IMPS-987654"
                 value={payoutRef}
                 onChange={(e) => setPayoutRef(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                className="w-full bg-zinc-100 border border-zinc-300 rounded-md px-3.5 py-2.5 text-xs text-zinc-950 focus:outline-none focus:border-emerald-200 font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-zinc-700 mb-1">
                 Admin Note (Optional)
               </label>
               <input
@@ -891,7 +887,7 @@ export default function Resellers() {
                 placeholder="e.g. Paid via Paytm UPI business"
                 value={payoutAdminNote}
                 onChange={(e) => setPayoutAdminNote(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="w-full bg-zinc-100 border border-zinc-300 rounded-md px-3.5 py-2 text-xs text-zinc-950 focus:outline-none focus:border-emerald-200"
               />
             </div>
 
@@ -899,7 +895,7 @@ export default function Resellers() {
               <button
                 type="button"
                 onClick={() => setPayoutModalReq(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition"
+                className="flex-1 py-2.5 rounded-md bg-zinc-100 hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition"
               >
                 Cancel
               </button>
@@ -907,7 +903,7 @@ export default function Resellers() {
                 type="button"
                 onClick={handleMarkPaid}
                 disabled={processingId === payoutModalReq.id || !payoutRef.trim()}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs transition shadow-lg shadow-emerald-600/20"
+                className="flex-1 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs transition shadow-lg"
               >
                 {processingId === payoutModalReq.id ? 'Saving...' : 'Confirm Paid'}
               </button>
@@ -918,28 +914,24 @@ export default function Resellers() {
 
       {/* MODAL 2: REJECT WITHDRAWAL */}
       {rejectModalReq && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 shadow-2xl relative space-y-4">
+        <div className="fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-zinc-200 w-full max-w-md rounded-lg p-6 shadow-xl relative space-y-4">
             <button
               onClick={() => setRejectModalReq(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg"
+              className="absolute top-4 right-4 text-zinc-500 hover:text-zinc-950 p-1 rounded-lg"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400">
-                <AlertCircle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-white">Reject Withdrawal Request</h3>
-                <p className="text-xs text-slate-400">Amount will be returned to reseller available balance</p>
-              </div>
+            <div>
+              <span className="vz-eyebrow block">REJECT REQUEST</span>
+              <h3 className="font-display text-base font-bold text-zinc-950 mt-0.5">Reject Withdrawal Request</h3>
+              <p className="text-xs text-zinc-500">Amount will be returned to reseller available balance</p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Reason for Rejection <span className="text-rose-400">*</span>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                Reason for Rejection <span className="text-red-700">*</span>
               </label>
               <textarea
                 required
@@ -947,7 +939,7 @@ export default function Resellers() {
                 placeholder="e.g. Invalid UPI ID provided, please update UPI VPA in wallet settings and re-request."
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-rose-500"
+                className="w-full bg-zinc-100 border border-zinc-300 rounded-md p-3 text-xs text-zinc-950 focus:outline-none focus:border-red-200"
               />
             </div>
 
@@ -955,7 +947,7 @@ export default function Resellers() {
               <button
                 type="button"
                 onClick={() => setRejectModalReq(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition"
+                className="flex-1 py-2.5 rounded-md bg-zinc-100 hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition"
               >
                 Cancel
               </button>
@@ -963,7 +955,7 @@ export default function Resellers() {
                 type="button"
                 onClick={handleRejectPayout}
                 disabled={processingId === rejectModalReq.id || !rejectReason.trim()}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-xs transition"
+                className="flex-1 py-2.5 rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs transition"
               >
                 {processingId === rejectModalReq.id ? 'Rejecting...' : 'Reject & Return Funds'}
               </button>
@@ -974,68 +966,68 @@ export default function Resellers() {
 
       {/* MODAL 3: RESELLER DETAIL */}
       {selectedReseller && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl p-6 shadow-2xl relative space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-zinc-200 w-full max-w-lg rounded-lg p-6 shadow-xl relative space-y-4 max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setSelectedReseller(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg"
+              className="absolute top-4 right-4 text-zinc-500 hover:text-zinc-950 p-1 rounded-lg"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div>
-              <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
+              <span className="text-[10px] font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                 {selectedReseller.profile?.resellerUid}
               </span>
-              <h3 className="text-lg font-bold text-white mt-1">
+              <h3 className="text-lg font-bold text-zinc-950 mt-1">
                 {selectedReseller.profile?.displayName}
               </h3>
-              <p className="text-xs text-slate-400">{selectedReseller.profile?.email}</p>
+              <p className="text-xs text-zinc-500">{selectedReseller.profile?.email}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs font-mono">
-              <div className="p-3 bg-slate-800/60 rounded-xl">
-                <span className="text-slate-400 block text-[10px]">Available Balance</span>
-                <strong className="text-emerald-400 text-sm">
+              <div className="p-3 bg-zinc-100 rounded-md">
+                <span className="text-zinc-500 block text-[10px]">Available Balance</span>
+                <strong className="text-emerald-700 text-sm">
                   ₹{(selectedReseller.wallet?.availableBalance || 0).toLocaleString('en-IN')}
                 </strong>
               </div>
-              <div className="p-3 bg-slate-800/60 rounded-xl">
-                <span className="text-slate-400 block text-[10px]">Lifetime Earned</span>
-                <strong className="text-white text-sm">
+              <div className="p-3 bg-zinc-100 rounded-md">
+                <span className="text-zinc-500 block text-[10px]">Lifetime Earned</span>
+                <strong className="text-zinc-950 text-sm">
                   ₹{(selectedReseller.resellerEarnings || 0).toLocaleString('en-IN')}
                 </strong>
               </div>
-              <div className="p-3 bg-slate-800/60 rounded-xl">
-                <span className="text-slate-400 block text-[10px]">Total Transferred</span>
-                <strong className="text-sky-400 text-sm">
+              <div className="p-3 bg-zinc-100 rounded-md">
+                <span className="text-zinc-500 block text-[10px]">Total Transferred</span>
+                <strong className="text-zinc-700 text-sm">
                   ₹{(selectedReseller.wallet?.totalWithdrawn || 0).toLocaleString('en-IN')}
                 </strong>
               </div>
-              <div className="p-3 bg-slate-800/60 rounded-xl">
-                <span className="text-slate-400 block text-[10px]">Verified Sales</span>
-                <strong className="text-purple-400 text-sm">
+              <div className="p-3 bg-zinc-100 rounded-md">
+                <span className="text-zinc-500 block text-[10px]">Verified Sales</span>
+                <strong className="text-red-600 text-sm">
                   {selectedReseller.totalOrders || 0} orders
                 </strong>
               </div>
             </div>
 
-            <div className="p-3 bg-slate-800/40 rounded-xl border border-slate-700/60 space-y-1 text-xs">
-              <div className="font-bold text-white flex items-center justify-between">
+            <div className="p-3 bg-zinc-100 rounded-md border border-zinc-300 space-y-1 text-xs">
+              <div className="font-bold text-zinc-950 flex items-center justify-between">
                 <span>Payout UPI Details</span>
-                <CreditCard className="w-3.5 h-3.5 text-slate-400" />
+                <CreditCard className="w-3.5 h-3.5 text-zinc-500" />
               </div>
-              <div className="font-mono text-slate-200">
+              <div className="font-mono text-zinc-900">
                 UPI ID: <strong>{selectedReseller.profile?.payoutDetails?.upiId || 'No UPI saved yet'}</strong>
               </div>
-              <div className="text-slate-400 text-[11px]">
+              <div className="text-zinc-500 text-[11px]">
                 Holder: {selectedReseller.profile?.payoutDetails?.accountHolderName || selectedReseller.profile?.displayName}
               </div>
             </div>
 
             <button
               onClick={() => setSelectedReseller(null)}
-              className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition"
+              className="w-full py-2.5 rounded-md bg-zinc-100 hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition"
             >
               Close
             </button>

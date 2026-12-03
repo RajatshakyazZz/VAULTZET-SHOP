@@ -57,11 +57,11 @@ export default function AuditLogs() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
-            <Activity className="w-6 h-6 text-purple-400" />
+          <h1 className="text-2xl font-black text-zinc-950 tracking-tight flex items-center gap-2">
+            <Activity className="w-6 h-6 text-red-600" />
             Security & Audit Trail
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-zinc-500 mt-1">
             Immutable admin activity logs streamed live to Firebase Firestore with timestamping and role tracking.
           </p>
         </div>
@@ -70,46 +70,41 @@ export default function AuditLogs() {
           <button
             onClick={() => refetch()}
             disabled={isFetching}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-600 text-slate-300 text-xs font-bold transition-all disabled:opacity-50"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-md bg-white border border-zinc-300 hover:border-zinc-300 text-zinc-700 text-xs font-bold transition-all disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-purple-400' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-red-600' : ''}`} />
             <span>Sync Trail</span>
           </button>
 
           <button
             onClick={handleExport}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-xs font-bold transition-all"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-md bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-200 text-xs font-bold transition-colors"
           >
-            <ArrowDownToLine className="w-3.5 h-3.5" />
+            <ArrowDownToLine className="w-3.5 h-3.5 text-red-600" />
             <span>Export JSON</span>
           </button>
         </div>
       </div>
 
       {/* Security Status Card */}
-      <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
-            <Database className="w-5 h-5" />
+      <div className="p-4 rounded-lg bg-white border border-zinc-200 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="text-xs font-bold text-zinc-950 flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+            <span>Firebase Cloud Firestore Auditing</span>
           </div>
-          <div>
-            <div className="text-xs font-bold text-white flex items-center gap-2">
-              <span>Firebase Cloud Firestore Auditing</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
-              Collection: <code className="text-purple-300 font-mono">admin_audit_logs</code> • Retention: 90 Days
-            </div>
+          <div className="text-[11px] text-zinc-500 mt-0.5">
+            Collection: <code className="text-red-600 font-mono">admin_audit_logs</code> • Retention: 90 Days
           </div>
         </div>
 
-        <div className="flex items-center gap-4 text-xs font-medium text-slate-400">
+        <div className="flex items-center gap-4 text-xs font-medium text-zinc-500">
           <div>
-            Total Entries: <span className="font-bold text-white">{logs.length}</span>
+            Total Entries: <span className="font-bold text-zinc-950">{logs.length}</span>
           </div>
           <div>•</div>
           <div>
-            Filter Matches: <span className="font-bold text-purple-300">{filteredLogs.length}</span>
+            Filter Matches: <span className="font-bold text-red-600">{filteredLogs.length}</span>
           </div>
         </div>
       </div>
@@ -117,22 +112,22 @@ export default function AuditLogs() {
       {/* Filters */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search by admin email, action or details..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+            className="w-full pl-9 pr-4 py-2 rounded-md bg-white border border-zinc-200 text-xs text-zinc-950 placeholder-zinc-400 focus:outline-none focus:border-red-600"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="w-4 h-4 text-slate-400" />
+          <Filter className="w-4 h-4 text-zinc-500" />
           <select
             value={selectedModule}
             onChange={(e) => setSelectedModule(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 focus:outline-none focus:border-purple-500 font-medium w-full sm:w-auto"
+            className="px-3 py-2 rounded-md bg-white border border-zinc-200 text-xs text-zinc-700 focus:outline-none focus:border-red-600 font-medium w-full sm:w-auto"
           >
             {modules.map((m) => (
               <option key={m} value={m}>
@@ -144,18 +139,18 @@ export default function AuditLogs() {
       </div>
 
       {/* Logs Table */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/40 overflow-hidden shadow-lg">
+      <div className="rounded-lg border border-zinc-200 bg-white overflow-hidden shadow-lg">
         {isLoading ? (
-          <div className="p-12 text-center text-slate-400 text-xs">
-            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-purple-500" />
+          <div className="p-12 text-center text-zinc-500 text-xs">
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-red-600" />
             Loading live audit logs...
           </div>
         ) : filteredLogs.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-xs">No audit log records match your filter criteria.</div>
+          <div className="p-12 text-center text-zinc-500 text-xs">No audit log records match your filter criteria.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950/70 border-b border-slate-800 text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <thead className="bg-zinc-50 border-b border-zinc-200 text-[11px] font-black uppercase tracking-wider text-zinc-500">
                 <tr>
                   <th className="py-3 px-4">Timestamp</th>
                   <th className="py-3 px-4">Admin Operator</th>
@@ -164,36 +159,36 @@ export default function AuditLogs() {
                   <th className="py-3 px-4">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-medium">
+              <tbody className="divide-y divide-zinc-200 font-medium">
                 {filteredLogs.map((log, idx) => (
-                  <tr key={log.id || idx} className="hover:bg-slate-900/60 transition-colors">
-                    <td className="py-3 px-4 text-slate-400 whitespace-nowrap">
+                  <tr key={log.id || idx} className="hover:bg-zinc-100 transition-colors">
+                    <td className="py-3 px-4 text-zinc-500 whitespace-nowrap">
                       <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        <Clock className="w-3.5 h-3.5 text-zinc-500" />
                         <span>{formatDate(log.timestamp)}</span>
                       </div>
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-md bg-purple-600/20 text-purple-400 flex items-center justify-center font-bold text-[10px]">
+                        <div className="w-6 h-6 rounded-md bg-red-50 text-red-600 flex items-center justify-center font-bold text-[10px]">
                           <User className="w-3 h-3" />
                         </div>
-                        <span className="font-semibold text-white">{log.adminEmail}</span>
+                        <span className="font-semibold text-zinc-950">{log.adminEmail}</span>
                       </div>
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-slate-800 text-purple-300 border border-slate-700">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-zinc-100 text-red-600 border border-zinc-300">
                         {log.action}
                       </span>
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="text-xs font-bold text-slate-300">{log.module}</span>
+                      <span className="text-xs font-bold text-zinc-700">{log.module}</span>
                     </td>
 
-                    <td className="py-3 px-4 text-slate-300 max-w-md truncate" title={log.details}>
+                    <td className="py-3 px-4 text-zinc-700 max-w-md truncate" title={log.details}>
                       {log.details}
                     </td>
                   </tr>

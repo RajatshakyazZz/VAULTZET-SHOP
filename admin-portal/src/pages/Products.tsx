@@ -721,7 +721,7 @@ export default function Products() {
           <img
             src={p.featured_image || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100'}
             alt={p.name}
-            className="w-12 h-12 rounded-xl object-cover border border-slate-800 shrink-0 shadow-md"
+            className="w-12 h-12 rounded-md object-cover border border-zinc-200 shrink-0 shadow-md"
             onError={(e) => {
               (e.target as HTMLImageElement).src =
                 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100';
@@ -729,28 +729,28 @@ export default function Products() {
           />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h4 className="font-bold text-white text-xs truncate max-w-[260px]">{p.name}</h4>
+              <h4 className="font-bold text-zinc-950 text-xs truncate max-w-[260px]">{p.name}</h4>
               {p.is_hot && (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-0.5">
+                <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase tracking-wider bg-red-50 text-red-700 border border-red-200 flex items-center gap-0.5">
                   <Flame className="w-2.5 h-2.5" /> HOT
                 </span>
               )}
               {p.is_trending && (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200">
                   TRENDING
                 </span>
               )}
             </div>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className="text-[10px] text-purple-400 font-semibold bg-purple-500/10 px-1.5 py-0.5 rounded">
+              <span className="text-[10px] text-red-600 font-semibold bg-red-50 px-1.5 py-0.5 rounded">
                 {p.categories?.join(', ') || 'Bundle'}
               </span>
-              <span className="text-[10px] text-slate-500">•</span>
-              <span className="text-[10px] text-slate-400 font-mono">
+              <span className="text-[10px] text-zinc-500">•</span>
+              <span className="text-[10px] text-zinc-500 font-mono">
                 {p.reel_count || 1000}+ Reels
               </span>
-              <span className="text-[10px] text-slate-500">•</span>
-              <span className="text-[10px] text-emerald-400 font-semibold">{p.resolution || '1080P'}</span>
+              <span className="text-[10px] text-zinc-500">•</span>
+              <span className="text-[10px] text-emerald-700 font-semibold">{p.resolution || '1080P'}</span>
             </div>
           </div>
         </div>
@@ -761,23 +761,23 @@ export default function Products() {
       cell: (p) => (
         <div className="space-y-0.5">
           <div className="flex items-baseline gap-1.5">
-            <span className="font-black text-white text-xs">{formatCurrency(p.price)}</span>
+            <span className="font-black text-zinc-950 text-xs">{formatCurrency(p.price)}</span>
             {p.regular_price > p.price && (
-              <span className="text-[10px] text-slate-500 line-through">
+              <span className="text-[10px] text-zinc-500 line-through">
                 {formatCurrency(p.regular_price)}
               </span>
             )}
-            <span className="text-[9px] text-purple-400 font-semibold uppercase">Personal</span>
+            <span className="text-[9px] text-red-600 font-semibold uppercase">Personal</span>
           </div>
           {p.reseller_price ? (
-            <div className="flex items-baseline gap-1.5 text-[11px] text-amber-400">
+            <div className="flex items-baseline gap-1.5 text-[11px] text-amber-700">
               <span className="font-bold">{formatCurrency(p.reseller_price)}</span>
               {p.reseller_regular_price && (
-                <span className="text-[9px] text-slate-600 line-through">
+                <span className="text-[9px] text-zinc-500 line-through">
                   {formatCurrency(p.reseller_regular_price)}
                 </span>
               )}
-              <span className="text-[9px] text-amber-400/80 font-semibold uppercase">Reseller</span>
+              <span className="text-[9px] text-amber-700 font-semibold uppercase">Reseller</span>
             </div>
           ) : null}
         </div>
@@ -790,8 +790,8 @@ export default function Products() {
           <span
             className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider w-fit ${
               p.stock_status === 'instock'
-                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'bg-red-50 text-red-700 border border-red-200'
             }`}
           >
             {p.stock_status === 'instock' ? 'In Stock' : 'Out of Stock'}
@@ -799,8 +799,8 @@ export default function Products() {
           <span
             className={`px-2 py-0.2 rounded text-[9px] font-bold w-fit ${
               p.status === 'publish'
-                ? 'text-slate-400'
-                : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                ? 'text-zinc-500'
+                : 'bg-amber-50 text-amber-700 border border-amber-200'
             }`}
           >
             {p.status === 'publish' ? '● Live' : '○ Draft'}
@@ -814,16 +814,16 @@ export default function Products() {
         const driveLink = p.google_drive_link || p.files?.[0]?.file_url;
         const count = p.files && p.files.length > 0 ? p.files.length : (driveLink ? 1 : 0);
         return count > 0 ? (
-          <div className="flex items-center gap-1.5 text-xs text-emerald-400">
-            <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs text-emerald-700">
+            <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
             <span className="text-[11px] font-medium truncate max-w-[130px]" title={driveLink}>
               {count > 1 ? `${count} Drive Files` : 'Google Drive Ready'}
             </span>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 text-xs text-amber-400">
-            <FolderOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="text-[11px] text-amber-400/80">No Link Set</span>
+          <div className="flex items-center gap-1.5 text-xs text-amber-700">
+            <FolderOpen className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+            <span className="text-[11px] text-amber-700">No Link Set</span>
           </div>
         );
       },
@@ -834,7 +834,7 @@ export default function Products() {
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => handleOpenEditProduct(p)}
-            className="px-2.5 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600 text-purple-300 hover:text-white border border-purple-500/30 transition-all font-bold text-xs flex items-center gap-1.5"
+            className="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-700 text-red-600 hover:text-white border border-red-200 transition-all font-bold text-xs flex items-center gap-1.5"
             title="Edit Full Product Page"
           >
             <Edit2 className="w-3.5 h-3.5" />
@@ -844,7 +844,7 @@ export default function Products() {
             href={`https://vaultzet.shop/product/${p.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
+            className="p-1.5 rounded-lg bg-zinc-100 text-zinc-700 hover:text-zinc-950 hover:bg-zinc-200 transition-colors"
             title="View Live on Store"
           >
             <ExternalLink className="w-3.5 h-3.5" />
@@ -852,7 +852,7 @@ export default function Products() {
           <button
             onClick={() => handleDeleteProduct(p)}
             disabled={deleteProductMutation.isPending}
-            className="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 hover:text-rose-300 transition-colors disabled:opacity-50"
+            className="p-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-50 hover:text-red-700 transition-colors disabled:opacity-50"
             title="Delete Bundle"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -868,14 +868,14 @@ export default function Products() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight">
+            <h1 className="text-xl sm:text-3xl font-black text-zinc-950 tracking-tight">
               Products, Files & Categories
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-600/30 text-purple-300 border border-purple-500/30">
+            <span className="px-2.5 py-0.5 rounded text-xs font-black bg-red-50 text-red-600 border border-red-200">
               {products.length} Bundles Active
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 font-medium mt-1">
+          <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-1">
             Complete store catalog management. Edit full product pages, Google Drive delivery files, and all 62 competitor categories.
           </p>
         </div>
@@ -883,7 +883,7 @@ export default function Products() {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-700 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-purple-600/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
+            className="bg-red-600 hover:bg-red-700 px-4 py-2.5 rounded-md text-white font-bold text-xs flex items-center gap-2 shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span>Upload New Bundle</span>
@@ -891,20 +891,20 @@ export default function Products() {
 
           <button
             onClick={handleOpenAddCategory}
-            className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-purple-300 hover:text-white border border-purple-500/30 font-bold text-xs flex items-center gap-2 transition-all"
+            className="px-3.5 py-2.5 rounded-md bg-white hover:bg-zinc-100 text-red-600 hover:text-zinc-950 border border-red-200 font-bold text-xs flex items-center gap-2 transition-all"
           >
-            <Tag className="w-4 h-4 text-purple-400 shrink-0" />
+            <Tag className="w-4 h-4 text-red-600 shrink-0" />
             <span>+ Add Category</span>
           </button>
 
           {/* Main Tab Switcher */}
-          <div className="p-1 rounded-xl bg-slate-900 border border-slate-800 flex items-center text-xs font-bold">
+          <div className="p-1 rounded-md bg-white border border-zinc-200 flex items-center text-xs font-bold">
             <button
               onClick={() => setActiveTab('all')}
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 activeTab === 'all'
-                  ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-red-600 text-white shadow-sm'
+                  : 'text-zinc-500 hover:text-zinc-950'
               }`}
             >
               All Bundles ({products.length})
@@ -913,8 +913,8 @@ export default function Products() {
               onClick={() => setActiveTab('digital')}
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 activeTab === 'digital'
-                  ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-red-600 text-white shadow-sm'
+                  : 'text-zinc-500 hover:text-zinc-950'
               }`}
             >
               Digital Files & Drive ({products.length})
@@ -923,8 +923,8 @@ export default function Products() {
               onClick={() => setActiveTab('categories')}
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 activeTab === 'categories'
-                  ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-red-600 text-white shadow-sm'
+                  : 'text-zinc-500 hover:text-zinc-950'
               }`}
             >
               Categories ({categories.length})
@@ -944,8 +944,8 @@ export default function Products() {
               onClick={() => setSelectedCategoryFilter('all')}
               className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                 selectedCategoryFilter === 'all'
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                  ? 'bg-red-600 text-white'
+                  : 'bg-white text-zinc-500 hover:text-zinc-950 border border-zinc-200'
               }`}
             >
               All Categories ({products.length})
@@ -956,8 +956,8 @@ export default function Products() {
                 onClick={() => setSelectedCategoryFilter(cat.name)}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                   selectedCategoryFilter.toLowerCase() === cat.name.toLowerCase()
-                    ? 'bg-purple-600 text-white'
-                    : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                    ? 'bg-red-600 text-white'
+                    : 'bg-white text-zinc-500 hover:text-zinc-950 border border-zinc-200'
                 }`}
               >
                 {cat.name} ({cat.count || 0})
@@ -981,19 +981,14 @@ export default function Products() {
       {/* ========================================================= */}
       {activeTab === 'digital' && (
         <div className="space-y-4">
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-slate-900 border border-purple-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-600/20 text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/30">
-                <FolderOpen className="w-5 h-5 text-amber-400" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-white">Google Drive Digital Delivery System</h4>
-                <p className="text-[11px] text-slate-400">
-                  All 131 products include high-speed Google Drive download access links delivered to buyers upon Cashfree payment.
-                </p>
-              </div>
+          <div className="bg-white p-4 rounded-lg border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h4 className="text-xs font-bold text-zinc-950">Google Drive Digital Delivery System</h4>
+              <p className="text-[11px] text-zinc-500 mt-0.5">
+                All {products.length} active bundles include high-speed Google Drive download access links delivered to buyers upon Cashfree payment.
+              </p>
             </div>
-            <div className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/20 shrink-0">
+            <div className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-md border border-emerald-200 shrink-0 tabular-nums">
               {products.filter((p) => p.google_drive_link || p.files?.length).length} / {products.length} Bundles Configured
             </div>
           </div>
@@ -1005,9 +1000,9 @@ export default function Products() {
               placeholder="Search by bundle name, GTA 6, slug..."
               value={driveTabSearch}
               onChange={(e) => setDriveTabSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-xs text-white placeholder-slate-500 focus:outline-none transition-colors"
+              className="w-full pl-9 pr-4 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-xs text-zinc-950 placeholder-zinc-400 focus:outline-none transition-colors"
             />
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1018,37 +1013,37 @@ export default function Products() {
               return (
                 <div
                   key={prod.id}
-                  className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 transition-all space-y-4 shadow-sm"
+                  className="p-5 rounded-lg bg-white border border-zinc-200 hover:border-zinc-300 transition-all space-y-4 shadow-sm"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <img
                         src={prod.featured_image || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100'}
                         alt={prod.name}
-                        className="w-12 h-12 rounded-xl object-cover border border-slate-800 shrink-0"
+                        className="w-12 h-12 rounded-md object-cover border border-zinc-200 shrink-0"
                       />
                       <div className="min-w-0">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-red-600 bg-red-50 px-2 py-0.5 rounded">
                           {prod.categories?.[0] || 'Bundle'}
                         </span>
-                        <h3 className="font-bold text-sm text-white mt-1 leading-snug truncate">
+                        <h3 className="font-bold text-sm text-zinc-950 mt-1 leading-snug truncate">
                           {prod.name}
                         </h3>
                       </div>
                     </div>
-                    <span className="text-xs font-black text-emerald-400 shrink-0">
+                    <span className="text-xs font-black text-emerald-700 shrink-0">
                       {formatCurrency(prod.price)}
                     </span>
                   </div>
 
                   {/* Google Drive Link Box */}
-                  <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800/80 space-y-2.5">
+                  <div className="p-3.5 rounded-md bg-zinc-50 border border-zinc-200 space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-slate-300 flex items-center gap-1.5">
-                        <FolderOpen className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="font-bold text-zinc-700 flex items-center gap-1.5">
+                        <FolderOpen className="w-3.5 h-3.5 text-amber-700" />
                         <span>Google Drive Link:</span>
                         {prod.files && prod.files.length > 1 && (
-                          <span className="text-[10px] font-bold text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20">
+                          <span className="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-200">
                             {prod.files.length} Files
                           </span>
                         )}
@@ -1057,7 +1052,7 @@ export default function Products() {
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => handleCopy(driveLink)}
-                            className="text-[11px] text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1"
+                            className="text-[11px] text-red-600 hover:text-red-700 font-bold flex items-center gap-1"
                           >
                             <Copy className="w-3 h-3" />
                             <span>{copiedLink === driveLink ? 'Copied!' : 'Copy'}</span>
@@ -1066,7 +1061,7 @@ export default function Products() {
                             href={driveLink}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[11px] text-emerald-400 hover:underline font-bold flex items-center gap-1"
+                            className="text-[11px] text-emerald-700 hover:underline font-bold flex items-center gap-1"
                           >
                             <ExternalLink className="w-3 h-3" />
                             <span>Open Drive</span>
@@ -1080,20 +1075,20 @@ export default function Products() {
                         {prod.files.map((f, fIdx) => (
                           <div
                             key={f.id || fIdx}
-                            className="p-2 rounded-lg bg-slate-900/80 border border-slate-800 flex items-center justify-between text-[11px] gap-2"
+                            className="p-2 rounded-lg bg-white border border-zinc-200 flex items-center justify-between text-[11px] gap-2"
                           >
                             <div className="min-w-0">
-                              <span className="font-bold text-slate-200 truncate block">
+                              <span className="font-bold text-zinc-900 truncate block">
                                 {f.name || `File Part #${fIdx + 1}`}
                               </span>
-                              <span className="font-mono text-[10px] text-slate-400 truncate block">
+                              <span className="font-mono text-[10px] text-zinc-500 truncate block">
                                 {f.file_url}
                               </span>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 onClick={() => handleCopy(f.file_url)}
-                                className="text-[10px] text-purple-400 hover:text-purple-300 font-bold p-1"
+                                className="text-[10px] text-red-600 hover:text-red-700 font-bold p-1"
                                 title="Copy file URL"
                               >
                                 {copiedLink === f.file_url ? 'Copied' : 'Copy'}
@@ -1102,7 +1097,7 @@ export default function Products() {
                                 href={f.file_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[10px] text-emerald-400 hover:underline font-bold p-1"
+                                className="text-[10px] text-emerald-700 hover:underline font-bold p-1"
                                 title="Open Drive link"
                               >
                                 Open
@@ -1112,21 +1107,21 @@ export default function Products() {
                         ))}
                       </div>
                     ) : driveLink ? (
-                      <div className="font-mono text-[11px] text-slate-400 bg-slate-900/60 p-2 rounded-lg truncate border border-slate-800">
+                      <div className="font-mono text-[11px] text-zinc-500 bg-white p-2 rounded-lg truncate border border-zinc-200">
                         {driveLink}
                       </div>
                     ) : (
-                      <div className="text-xs text-amber-400/80 italic bg-amber-500/5 p-2 rounded-lg border border-amber-500/20">
+                      <div className="text-xs text-amber-700 italic bg-amber-50 p-2 rounded-lg border border-amber-200">
                         No Google Drive link configured yet. Click "Edit Full Page" to add one.
                       </div>
                     )}
 
                     {/* Quick Token Generator for Streaming */}
                     {primaryFile && (
-                      <div className="pt-2 border-t border-slate-800/60 flex items-center justify-between">
+                      <div className="pt-2 border-t border-zinc-200 flex items-center justify-between">
                         <button
                           onClick={() => handleGenerateToken(primaryFile.id)}
-                          className="px-2.5 py-1 rounded-lg bg-purple-600/20 hover:bg-purple-600 text-purple-300 hover:text-white border border-purple-500/30 text-[11px] font-bold transition-all flex items-center gap-1"
+                          className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-700 text-red-600 hover:text-white border border-red-200 text-[11px] font-bold transition-all flex items-center gap-1"
                         >
                           <Key className="w-3 h-3" />
                           <span>Generate Cloud Token</span>
@@ -1134,7 +1129,7 @@ export default function Products() {
 
                         <button
                           onClick={() => handleOpenEditProduct(prod)}
-                          className="text-[11px] text-slate-400 hover:text-white font-semibold flex items-center gap-1"
+                          className="text-[11px] text-zinc-500 hover:text-zinc-950 font-semibold flex items-center gap-1"
                         >
                           <Edit2 className="w-3 h-3" />
                           <span>Edit File Link</span>
@@ -1143,9 +1138,9 @@ export default function Products() {
                     )}
 
                     {primaryFile && generatedTokens[primaryFile.id] && (
-                      <div className="pt-2 border-t border-slate-800/60 text-[11px] space-y-1">
-                        <div className="text-slate-400">Expiring 60-Min Stream URL:</div>
-                        <div className="font-mono text-purple-300 bg-purple-950/40 p-2 rounded truncate border border-purple-800/40">
+                      <div className="pt-2 border-t border-zinc-200 text-[11px] space-y-1">
+                        <div className="text-zinc-500">Expiring 60-Min Stream URL:</div>
+                        <div className="font-mono text-red-600 bg-red-50 p-2 rounded truncate border border-red-200">
                           {generatedTokens[primaryFile.id]}
                         </div>
                       </div>
@@ -1163,22 +1158,22 @@ export default function Products() {
       {/* ========================================================= */}
       {activeTab === 'categories' && (
         <div className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-slate-900 border border-purple-500/20">
+          <div className="bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-lg border border-red-200">
             <div>
-              <h3 className="text-sm font-black text-white flex items-center gap-2">
+              <h3 className="text-sm font-black text-zinc-950 flex items-center gap-2">
                 <span>All Store Categories ({categories.length})</span>
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                   Mirrored from Competitor (ReelsBundles.in)
                 </span>
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-zinc-500 mt-0.5">
                 Manage all 62 categories or add new custom categories. Any category added here immediately appears in product filters and edit modals.
               </p>
             </div>
 
             <button
               onClick={handleOpenAddCategory}
-              className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center gap-1.5 shrink-0 shadow-lg shadow-purple-600/30"
+              className="px-4 py-2 rounded-md bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1.5 shrink-0 shadow-lg"
             >
               <Plus className="w-4 h-4" />
               <span>Create New Category</span>
@@ -1188,16 +1183,16 @@ export default function Products() {
           {/* Search Categories */}
           <div className="flex items-center gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+              <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3" />
               <input
                 type="text"
                 placeholder="Search categories by name or slug..."
                 value={categorySearch}
                 onChange={(e) => setCategorySearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-xs text-white placeholder-slate-500 focus:outline-none"
+                className="w-full pl-10 pr-4 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-xs text-zinc-950 placeholder-zinc-400 focus:outline-none"
               />
             </div>
-            <span className="text-xs text-slate-400 font-semibold">
+            <span className="text-xs text-zinc-500 font-semibold">
               Showing {filteredCategories.length} categories
             </span>
           </div>
@@ -1207,44 +1202,44 @@ export default function Products() {
             {filteredCategories.map((cat) => (
               <div
                 key={cat.slug}
-                className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-purple-500/40 transition-all flex flex-col justify-between group"
+                className="p-4 rounded-lg bg-white border border-zinc-200 hover:border-red-300 transition-all flex flex-col justify-between group"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="w-9 h-9 rounded-xl bg-purple-600/20 text-purple-300 border border-purple-500/30 flex items-center justify-center font-bold text-base shadow-xs">
+                    <span className="w-9 h-9 rounded-md bg-red-50 text-red-600 border border-red-200 flex items-center justify-center font-bold text-base shadow-xs">
                       {cat.icon || '✨'}
                     </span>
                     <div className="flex items-center gap-1.5">
                       {cat.is_custom && (
-                        <span className="text-[10px] font-black text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-500/30">
+                        <span className="text-[10px] font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                           Custom
                         </span>
                       )}
-                      <span className="text-[11px] font-black text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20">
+                      <span className="text-[11px] font-black text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-200">
                         {cat.count || 0} Bundles
                       </span>
                     </div>
                   </div>
 
-                  <h4 className="font-bold text-sm text-white mt-2 group-hover:text-purple-300 transition-colors">
+                  <h4 className="font-bold text-sm text-zinc-950 mt-2 group-hover:text-red-700 transition-colors">
                     {cat.name}
                   </h4>
-                  <div className="font-mono text-[10px] text-slate-500 mt-0.5 truncate">
+                  <div className="font-mono text-[10px] text-zinc-500 mt-0.5 truncate">
                     /{cat.slug}
                   </div>
                   {cat.description && (
-                    <p className="text-[11px] text-slate-400 mt-2 line-clamp-2 leading-relaxed">
+                    <p className="text-[11px] text-zinc-500 mt-2 line-clamp-2 leading-relaxed">
                       {cat.description}
                     </p>
                   )}
                 </div>
 
-                <div className="pt-3 mt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                <div className="pt-3 mt-3 border-t border-zinc-200 flex items-center justify-between gap-2">
                   <a
                     href={`https://vaultzet.shop/shop?cat=${cat.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[11px] text-slate-400 hover:text-white font-semibold flex items-center gap-1 shrink-0"
+                    className="text-[11px] text-zinc-500 hover:text-zinc-950 font-semibold flex items-center gap-1 shrink-0"
                   >
                     <span>View Store</span>
                     <ExternalLink className="w-3 h-3" />
@@ -1253,16 +1248,16 @@ export default function Products() {
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => handleOpenEditCategory(cat)}
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold text-xs flex items-center gap-1 transition-colors border border-slate-700/60"
+                      className="px-2.5 py-1.5 rounded-md bg-zinc-100 hover:bg-zinc-200 text-zinc-900 hover:text-zinc-950 font-bold text-xs flex items-center gap-1 transition-colors border border-zinc-300"
                       title="Edit Category"
                     >
-                      <Edit2 className="w-3.5 h-3.5 text-purple-400" />
+                      <Edit2 className="w-3.5 h-3.5 text-red-600" />
                       <span>Edit</span>
                     </button>
                     <button
                       onClick={() => handleDeleteCategory(cat)}
                       disabled={deleteCategoryMutation.isPending}
-                      className="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 hover:text-rose-200 font-bold text-xs flex items-center gap-1 transition-colors border border-rose-500/30 disabled:opacity-50"
+                      className="px-2.5 py-1.5 rounded-md bg-red-50 hover:bg-red-50 text-red-700 hover:text-red-700 font-bold text-xs flex items-center gap-1 transition-colors border border-red-200 disabled:opacity-50"
                       title="Delete Category from Store"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1280,27 +1275,27 @@ export default function Products() {
       {/* MODAL 1: FULL PRODUCT EDIT MODAL */}
       {/* ========================================================= */}
       {editingProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-purple-900/40 my-8 max-h-[92vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-zinc-950/45 backdrop-blur-xs overflow-y-auto">
+          <div className="relative w-full max-w-4xl bg-white border border-zinc-200 rounded-lg p-6 sm:p-8 shadow-xl my-8 max-h-[92vh] flex flex-col">
             {/* Modal Header */}
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-800 shrink-0">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-zinc-200 shrink-0">
               <div className="flex items-center gap-3">
                 <img
                   src={editForm.featured_image || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100'}
                   alt={editForm.name}
-                  className="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0"
+                  className="w-12 h-12 rounded-md object-cover border border-zinc-300 shrink-0"
                 />
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-lg sm:text-xl font-black text-white">
+                    <h2 className="text-lg sm:text-xl font-black text-zinc-950">
                       Edit Product Page
                     </h2>
-                    <span className="text-[10px] font-mono text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-mono text-red-600 bg-red-50 px-2 py-0.5 rounded">
                       #{editingProduct.id}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400">
-                    Live store URL: <code className="text-purple-300">/product/{editForm.slug}</code>
+                  <p className="text-xs text-zinc-500">
+                    Live store URL: <code className="text-red-600">/product/{editForm.slug}</code>
                   </p>
                 </div>
               </div>
@@ -1310,14 +1305,14 @@ export default function Products() {
                   href={`https://vaultzet.shop/product/${editForm.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-md bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold flex items-center gap-1.5"
                 >
                   <span>Preview Live</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
                 <button
                   onClick={() => setEditingProduct(null)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  className="p-2 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1325,14 +1320,14 @@ export default function Products() {
             </div>
 
             {/* Modal Nav Tabs */}
-            <div className="flex items-center gap-2 py-3 border-b border-slate-800 overflow-x-auto shrink-0 scrollbar-none">
+            <div className="flex items-center gap-2 py-3 border-b border-zinc-200 overflow-x-auto shrink-0 scrollbar-none">
               <button
                 type="button"
                 onClick={() => setEditTab('basic')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all ${
                   editTab === 'basic'
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white bg-slate-950/60'
+                    ? 'bg-red-600 text-white shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-950 bg-zinc-50'
                 }`}
               >
                 1. Overview & Pricing
@@ -1340,10 +1335,10 @@ export default function Products() {
               <button
                 type="button"
                 onClick={() => setEditTab('media')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all ${
                   editTab === 'media'
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white bg-slate-950/60'
+                    ? 'bg-red-600 text-white shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-950 bg-zinc-50'
                 }`}
               >
                 2. Media & Preview Video
@@ -1351,10 +1346,10 @@ export default function Products() {
               <button
                 type="button"
                 onClick={() => setEditTab('details')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all ${
                   editTab === 'details'
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white bg-slate-950/60'
+                    ? 'bg-red-600 text-white shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-950 bg-zinc-50'
                 }`}
               >
                 3. Content & Descriptions
@@ -1362,10 +1357,10 @@ export default function Products() {
               <button
                 type="button"
                 onClick={() => setEditTab('files')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all ${
                   editTab === 'files'
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white bg-slate-950/60'
+                    ? 'bg-red-600 text-white shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-950 bg-zinc-50'
                 }`}
               >
                 4. Google Drive Download Links ({editForm.drive_files.length})
@@ -1380,7 +1375,7 @@ export default function Products() {
                   {/* Name and Slug */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Bundle Name *
                       </label>
                       <input
@@ -1388,22 +1383,22 @@ export default function Products() {
                         required
                         value={editForm.name}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-sm font-semibold text-white focus:outline-none"
+                        className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-sm font-semibold text-zinc-950 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         URL Slug *
                       </label>
-                      <div className="flex items-center rounded-xl bg-slate-950 border border-slate-800 focus-within:border-purple-500 px-3 py-2.5">
-                        <span className="text-xs text-slate-500 font-mono">/product/</span>
+                      <div className="flex items-center rounded-md bg-zinc-50 border border-zinc-200 focus-within:border-red-200 px-3 py-2.5">
+                        <span className="text-xs text-zinc-500 font-mono">/product/</span>
                         <input
                           type="text"
                           required
                           value={editForm.slug}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, slug: e.target.value }))}
-                          className="w-full bg-transparent text-xs font-mono font-semibold text-purple-300 focus:outline-none pl-1"
+                          className="w-full bg-transparent text-xs font-mono font-semibold text-red-600 focus:outline-none pl-1"
                         />
                       </div>
                     </div>
@@ -1412,13 +1407,13 @@ export default function Products() {
                   {/* Category & Status */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Primary Category *
                       </label>
                       <select
                         value={editForm.category}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, category: e.target.value }))}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-semibold text-white focus:outline-none"
+                        className="w-full px-3 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       >
                         {categories.map((c) => (
                           <option key={c.slug} value={c.name}>
@@ -1429,13 +1424,13 @@ export default function Products() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Visibility Status
                       </label>
                       <select
                         value={editForm.status}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, status: e.target.value as any }))}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-semibold text-white focus:outline-none"
+                        className="w-full px-3 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       >
                         <option value="publish">Publish (Visible to Buyers)</option>
                         <option value="draft">Draft (Hidden)</option>
@@ -1443,13 +1438,13 @@ export default function Products() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Stock Status
                       </label>
                       <select
                         value={editForm.stock_status}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, stock_status: e.target.value as any }))}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-semibold text-white focus:outline-none"
+                        className="w-full px-3 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       >
                         <option value="instock">In Stock</option>
                         <option value="outofstock">Out of Stock</option>
@@ -1460,17 +1455,17 @@ export default function Products() {
                   {/* Pricing Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                     {/* Personal License */}
-                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-3">
+                    <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-purple-400 uppercase tracking-wider">
+                        <span className="text-xs font-black text-red-600 uppercase tracking-wider">
                           Personal License
                         </span>
-                        <span className="text-[10px] text-slate-500">For personal use</span>
+                        <span className="text-[10px] text-zinc-500">For personal use</span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-500 mb-1">
                             Sale Price (₹) *
                           </label>
                           <input
@@ -1479,11 +1474,11 @@ export default function Products() {
                             min="1"
                             value={editForm.price}
                             onChange={(e) => setEditForm((prev) => ({ ...prev, price: Number(e.target.value) }))}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-sm font-black text-emerald-400 focus:outline-none"
+                            className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-sm font-black text-emerald-700 focus:outline-none"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-500 mb-1">
                             Regular MRP (₹)
                           </label>
                           <input
@@ -1491,24 +1486,24 @@ export default function Products() {
                             min="1"
                             value={editForm.regular_price}
                             onChange={(e) => setEditForm((prev) => ({ ...prev, regular_price: Number(e.target.value) }))}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-sm font-semibold text-slate-400 focus:outline-none"
+                            className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-sm font-semibold text-zinc-500 focus:outline-none"
                           />
                         </div>
                       </div>
                     </div>
 
                     {/* Reseller License */}
-                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-3">
+                    <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-amber-400 uppercase tracking-wider">
+                        <span className="text-xs font-black text-amber-700 uppercase tracking-wider">
                           Reseller Commercial License
                         </span>
-                        <span className="text-[10px] text-slate-500">With resale rights</span>
+                        <span className="text-[10px] text-zinc-500">With resale rights</span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-500 mb-1">
                             Reseller Price (₹)
                           </label>
                           <input
@@ -1516,11 +1511,11 @@ export default function Products() {
                             min="1"
                             value={editForm.reseller_price}
                             onChange={(e) => setEditForm((prev) => ({ ...prev, reseller_price: Number(e.target.value) }))}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-sm font-black text-amber-400 focus:outline-none"
+                            className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-sm font-black text-amber-700 focus:outline-none"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-500 mb-1">
                             Reseller MRP (₹)
                           </label>
                           <input
@@ -1528,7 +1523,7 @@ export default function Products() {
                             min="1"
                             value={editForm.reseller_regular_price}
                             onChange={(e) => setEditForm((prev) => ({ ...prev, reseller_regular_price: Number(e.target.value) }))}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-sm font-semibold text-slate-400 focus:outline-none"
+                            className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-sm font-semibold text-zinc-500 focus:outline-none"
                           />
                         </div>
                       </div>
@@ -1537,35 +1532,35 @@ export default function Products() {
 
                   {/* Badges Toggles */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <label className="flex items-center gap-3 p-3 rounded-md bg-zinc-50 border border-zinc-200 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={editForm.is_hot}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, is_hot: e.target.checked }))}
-                        className="w-4 h-4 rounded text-rose-500 bg-slate-900 border-slate-700"
+                        className="w-4 h-4 rounded text-red-700 bg-white border-zinc-300"
                       />
                       <div>
-                        <div className="text-xs font-bold text-white flex items-center gap-1">
-                          <Flame className="w-3.5 h-3.5 text-rose-400" />
+                        <div className="text-xs font-bold text-zinc-950 flex items-center gap-1">
+                          <Flame className="w-3.5 h-3.5 text-red-700" />
                           <span>Show "HOT / Best Seller" Badge</span>
                         </div>
-                        <div className="text-[11px] text-slate-400">Highlights this bundle on shop page</div>
+                        <div className="text-[11px] text-zinc-500">Highlights this bundle on shop page</div>
                       </div>
                     </label>
 
-                    <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <label className="flex items-center gap-3 p-3 rounded-md bg-zinc-50 border border-zinc-200 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={editForm.is_trending}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, is_trending: e.target.checked }))}
-                        className="w-4 h-4 rounded text-amber-500 bg-slate-900 border-slate-700"
+                        className="w-4 h-4 rounded text-amber-700 bg-white border-zinc-300"
                       />
                       <div>
-                        <div className="text-xs font-bold text-white flex items-center gap-1">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                        <div className="text-xs font-bold text-zinc-950 flex items-center gap-1">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-700" />
                           <span>Show "Trending" Badge</span>
                         </div>
-                        <div className="text-[11px] text-slate-400">Adds trending tag on thumbnail</div>
+                        <div className="text-[11px] text-zinc-500">Adds trending tag on thumbnail</div>
                       </div>
                     </label>
                   </div>
@@ -1599,7 +1594,7 @@ export default function Products() {
                   {/* Reel Count, Resolution, Format */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Total Reels Count
                       </label>
                       <input
@@ -1607,31 +1602,31 @@ export default function Products() {
                         min="1"
                         value={editForm.reel_count}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, reel_count: Number(e.target.value) }))}
-                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-bold text-purple-300 focus:outline-none"
+                        className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-bold text-red-600 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Resolution
                       </label>
                       <input
                         type="text"
                         value={editForm.resolution}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, resolution: e.target.value }))}
-                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-semibold text-white focus:outline-none"
+                        className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Video Format
                       </label>
                       <input
                         type="text"
                         value={editForm.format}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, format: e.target.value }))}
-                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-semibold text-white focus:outline-none"
+                        className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1639,8 +1634,8 @@ export default function Products() {
                   {/* Rating & Reviews */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1">
-                        <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5 flex items-center gap-1">
+                        <Star className="w-3.5 h-3.5 text-amber-700 fill-amber-400" />
                         <span>Rating (e.g. 4.9)</span>
                       </label>
                       <input
@@ -1650,12 +1645,12 @@ export default function Products() {
                         max="5"
                         value={editForm.rating}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, rating: Number(e.target.value) }))}
-                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-bold text-amber-400 focus:outline-none"
+                        className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-bold text-amber-700 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Total Reviews Count
                       </label>
                       <input
@@ -1663,14 +1658,14 @@ export default function Products() {
                         min="1"
                         value={editForm.review_count}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, review_count: Number(e.target.value) }))}
-                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-bold text-white focus:outline-none"
+                        className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-bold text-zinc-950 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   {/* Short Description */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                       Short Description (Summary near buy button)
                     </label>
                     <textarea
@@ -1678,13 +1673,13 @@ export default function Products() {
                       value={editForm.short_description}
                       onChange={(e) => setEditForm((prev) => ({ ...prev, short_description: e.target.value }))}
                       placeholder="High quality viral reels bundle ready to upload on Instagram, YouTube Shorts, and Facebook..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs text-slate-200 focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs text-zinc-900 focus:outline-none"
                     />
                   </div>
 
                   {/* Detailed Description */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                       Full Detailed Description / HTML Content
                     </label>
                     <textarea
@@ -1692,22 +1687,22 @@ export default function Products() {
                       value={editForm.description}
                       onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
                       placeholder="Write full product overview, what's included, how to use..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs text-slate-200 focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs text-zinc-900 focus:outline-none"
                     />
                   </div>
 
                   {/* Features Bullet Points */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
+                    <label className="block text-xs font-bold text-zinc-700 mb-1.5 flex items-center justify-between">
                       <span>Feature Bullet Points (One per line)</span>
-                      <span className="text-[10px] text-slate-500">Rendered with checkmarks</span>
+                      <span className="text-[10px] text-zinc-500">Rendered with checkmarks</span>
                     </label>
                     <textarea
                       rows={3}
                       value={editForm.features_text}
                       onChange={(e) => setEditForm((prev) => ({ ...prev, features_text: e.target.value }))}
                       placeholder="100% Ready to Post&#10;No Watermark or Logos&#10;Full HD 1080P Resolution&#10;Instant Lifetime Access"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs text-slate-200 focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs text-zinc-900 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1716,20 +1711,20 @@ export default function Products() {
               {/* TAB D: GOOGLE DRIVE & DIGITAL FILE DELIVERY */}
               {editTab === 'files' && (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 space-y-1.5">
+                  <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700 space-y-1.5">
                     <div className="font-bold flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <FolderOpen className="w-4 h-4 text-amber-400" />
+                        <FolderOpen className="w-4 h-4 text-amber-700" />
                         <span>Customer Download Delivery Links (Multiple Files Supported)</span>
                       </div>
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                         {editForm.drive_files.length} {editForm.drive_files.length === 1 ? 'Drive File' : 'Drive Files'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                    <p className="text-[11px] text-zinc-500 leading-relaxed">
                       Ek product ki multiple Google Drive / Mega files yaha add karein (jaise Part 1, Part 2, Bonus Zip). Jab customer Cashfree se payment complete karega, to confirmation page aur download portal par ye saare download links unlock ho jayenge!
                     </p>
-                    <p className="text-[11px] text-emerald-400 font-bold pt-0.5">
+                    <p className="text-[11px] text-emerald-700 font-bold pt-0.5">
                       🔒 Security: Download links database me direct secure rehte hain aur payment se pehle kabhi frontend code me expose nahi hote.
                     </p>
                   </div>
@@ -1739,15 +1734,15 @@ export default function Products() {
                     {editForm.drive_files.map((file, idx) => (
                       <div
                         key={file.id || idx}
-                        className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-slate-700/80 space-y-3 transition-colors shadow-sm"
+                        className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 hover:border-zinc-300 space-y-3 transition-colors shadow-sm"
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                            <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-red-50 text-red-600 border border-red-200">
                               Drive File #{idx + 1}
                             </span>
                             {idx === 0 && (
-                              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">
+                              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 Primary Link
                               </span>
                             )}
@@ -1759,7 +1754,7 @@ export default function Products() {
                                 href={file.file_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-[11px] font-bold flex items-center gap-1 transition-colors"
+                                className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold flex items-center gap-1 transition-colors"
                               >
                                 <ExternalLink className="w-3 h-3" />
                                 <span>Test Link</span>
@@ -1769,7 +1764,7 @@ export default function Products() {
                               <button
                                 type="button"
                                 onClick={() => handleRemoveEditDriveFile(idx)}
-                                className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 hover:border-rose-500/40 transition-colors"
+                                className="p-1.5 rounded-lg bg-red-50 hover:bg-red-50 text-red-700 border border-red-200 hover:border-red-200 transition-colors"
                                 title="Remove this file link"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1779,23 +1774,23 @@ export default function Products() {
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-700 mb-1">
                             Google Drive Folder / Download URL *
                           </label>
-                          <div className="flex items-center rounded-xl bg-slate-900 border border-slate-800 focus-within:border-purple-500 px-3 py-2">
-                            <FolderOpen className="w-4 h-4 text-amber-400 mr-2 shrink-0" />
+                          <div className="flex items-center rounded-md bg-white border border-zinc-200 focus-within:border-red-200 px-3 py-2">
+                            <FolderOpen className="w-4 h-4 text-amber-700 mr-2 shrink-0" />
                             <input
                               type="url"
                               value={file.file_url}
                               onChange={(e) => handleUpdateEditDriveFile(idx, 'file_url', e.target.value)}
                               placeholder="https://drive.google.com/drive/folders/... or https://mega.nz/..."
-                              className="w-full bg-transparent text-xs text-white placeholder-slate-600 focus:outline-none font-mono"
+                              className="w-full bg-transparent text-xs text-zinc-950 placeholder-zinc-400 focus:outline-none font-mono"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-700 mb-1">
                             File Display Name / Part Label
                           </label>
                           <input
@@ -1803,19 +1798,19 @@ export default function Products() {
                             value={file.name}
                             onChange={(e) => handleUpdateEditDriveFile(idx, 'name', e.target.value)}
                             placeholder={idx === 0 ? "e.g. Part 1: 500+ AI Reels (Google Drive Access)" : `e.g. Part ${idx + 1}: 500+ Luxury Reels & Bonus Assets`}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-xs text-white focus:outline-none"
+                            className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-xs text-zinc-950 focus:outline-none"
                           />
                         </div>
 
                         {file.file_url && (
-                          <div className="px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-800/80 flex items-center justify-between text-[11px]">
+                          <div className="px-3 py-2 rounded-md bg-white border border-zinc-200 flex items-center justify-between text-[11px]">
                             <div className="flex items-center gap-2 truncate pr-2">
-                              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                              <span className="font-mono text-purple-300 truncate">
+                              <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                              <span className="font-mono text-red-600 truncate">
                                 {file.file_url}
                               </span>
                             </div>
-                            <span className="text-[10px] font-bold text-emerald-400 shrink-0">
+                            <span className="text-[10px] font-bold text-emerald-700 shrink-0">
                               Ready
                             </span>
                           </div>
@@ -1828,20 +1823,20 @@ export default function Products() {
                   <button
                     type="button"
                     onClick={handleAddEditDriveFile}
-                    className="w-full py-3 rounded-2xl border-2 border-dashed border-purple-500/30 hover:border-purple-500/60 bg-purple-500/5 hover:bg-purple-500/10 text-purple-300 hover:text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
+                    className="w-full py-2.5 rounded-md border border-dashed border-red-300 hover:border-red-500 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
-                    <Plus className="w-4 h-4 text-purple-400" />
+                    <Plus className="w-4 h-4 text-red-600" />
                     <span>+ Add Another Google Drive Link / File Part</span>
                   </button>
                 </div>
               )}
 
               {/* Modal Action Buttons */}
-              <div className="flex items-center justify-between pt-4 border-t border-slate-800 shrink-0">
+              <div className="flex items-center justify-between pt-4 border-t border-zinc-200 shrink-0">
                 <button
                   type="button"
                   onClick={() => setEditingProduct(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors"
+                  className="px-4 py-2 rounded-md bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold text-xs transition-colors"
                 >
                   Cancel
                 </button>
@@ -1849,7 +1844,7 @@ export default function Products() {
                 <button
                   type="submit"
                   disabled={updateMutation.isPending}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-purple-600/30 transition-all disabled:opacity-50"
+                  className="bg-red-600 hover:bg-red-700 px-6 py-2.5 rounded-md text-white font-bold text-xs flex items-center gap-2 shadow-lg transition-all disabled:opacity-50"
                 >
                   {updateMutation.isPending ? (
                     <span>Saving Changes...</span>
@@ -1870,34 +1865,30 @@ export default function Products() {
       {/* MODAL 2: ADD / EDIT CATEGORY MODAL */}
       {/* ========================================================= */}
       {isCategoryModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-purple-900/40">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45 backdrop-blur-xs">
+          <div className="relative w-full max-w-lg bg-white border border-zinc-200 rounded-lg p-6 sm:p-7 shadow-xl">
             <button
               onClick={() => setIsCategoryModalOpen(false)}
-              className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="absolute top-5 right-5 p-2 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-xl bg-purple-600/20 text-purple-400 flex items-center justify-center border border-purple-500/30">
-                <Tag className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-black text-white">
-                  {editingCategory ? 'Edit Category' : 'Create New Category'}
-                </h3>
-                <p className="text-xs text-slate-400">
-                  {editingCategory
-                    ? `Updating "${editingCategory.name}"`
-                    : 'Add a new niche category for your bundles'}
-                </p>
-              </div>
+            <div className="mb-5">
+              <span className="vz-eyebrow block">CATALOG</span>
+              <h3 className="font-display text-lg font-bold text-zinc-950 mt-0.5">
+                {editingCategory ? 'Edit Category' : 'Create New Category'}
+              </h3>
+              <p className="text-xs text-zinc-500">
+                {editingCategory
+                  ? `Updating "${editingCategory.name}"`
+                  : 'Add a new niche category for your bundles'}
+              </p>
             </div>
 
             <form onSubmit={handleCategorySubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                   Category Name *
                 </label>
                 <input
@@ -1906,12 +1897,12 @@ export default function Products() {
                   placeholder="e.g. Anime Reels, Crypto & Web3"
                   value={categoryForm.name}
                   onChange={(e) => handleCategoryNameChange(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-semibold text-white focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                   Category Icon / Emoji
                 </label>
                 <div className="flex items-center gap-2">
@@ -1921,7 +1912,7 @@ export default function Products() {
                     placeholder="✨"
                     value={categoryForm.icon || '✨'}
                     onChange={(e) => setCategoryForm((prev) => ({ ...prev, icon: e.target.value }))}
-                    className="w-16 text-center px-2 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-lg font-bold text-white focus:outline-none shrink-0"
+                    className="w-16 text-center px-2 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-lg font-bold text-zinc-950 focus:outline-none shrink-0"
                   />
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {['✨', '🔥', '🚀', '💎', '🎬', '🤖', '💰', '⚡', '🎮', '🐾', '💪', '👑'].map((em) => (
@@ -1931,8 +1922,8 @@ export default function Products() {
                         onClick={() => setCategoryForm((prev) => ({ ...prev, icon: em }))}
                         className={`w-8 h-8 rounded-lg text-sm flex items-center justify-center transition-all border ${
                           categoryForm.icon === em
-                            ? 'bg-purple-600/40 border-purple-500 text-white scale-110'
-                            : 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-slate-300'
+                            ? 'bg-red-50 border-red-200 text-zinc-950 scale-110'
+                            : 'bg-zinc-50 hover:bg-zinc-100 border-zinc-200 text-zinc-700'
                         }`}
                       >
                         {em}
@@ -1943,24 +1934,24 @@ export default function Products() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                   URL Slug *
                 </label>
-                <div className="flex items-center rounded-xl bg-slate-950 border border-slate-800 focus-within:border-purple-500 px-3 py-2">
-                  <span className="text-xs text-slate-500 font-mono">/category/</span>
+                <div className="flex items-center rounded-md bg-zinc-50 border border-zinc-200 focus-within:border-red-200 px-3 py-2">
+                  <span className="text-xs text-zinc-500 font-mono">/category/</span>
                   <input
                     type="text"
                     required
                     placeholder="anime-reels"
                     value={categoryForm.slug}
                     onChange={(e) => setCategoryForm((prev) => ({ ...prev, slug: e.target.value }))}
-                    className="w-full bg-transparent text-xs font-mono font-semibold text-purple-300 focus:outline-none pl-1"
+                    className="w-full bg-transparent text-xs font-mono font-semibold text-red-600 focus:outline-none pl-1"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                   Description
                 </label>
                 <textarea
@@ -1968,11 +1959,11 @@ export default function Products() {
                   placeholder="Browse high-converting viral reels in this collection..."
                   value={categoryForm.description}
                   onChange={(e) => setCategoryForm((prev) => ({ ...prev, description: e.target.value }))}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs text-slate-200 focus:outline-none"
+                  className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs text-zinc-900 focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-zinc-200">
                 {editingCategory ? (
                   <button
                     type="button"
@@ -1981,7 +1972,7 @@ export default function Products() {
                       setIsCategoryModalOpen(false);
                       handleDeleteCategory(catToDelete);
                     }}
-                    className="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold text-xs flex items-center gap-1.5 transition-colors"
+                    className="px-4 py-2 rounded-md bg-red-50 hover:bg-red-50 text-red-700 border border-red-200 font-bold text-xs flex items-center gap-1.5 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete Category</span>
@@ -1991,14 +1982,14 @@ export default function Products() {
                   <button
                     type="button"
                     onClick={() => setIsCategoryModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors"
+                    className="px-4 py-2 rounded-md bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold text-xs transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={createCategoryMutation.isPending || updateCategoryMutation.isPending}
-                    className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-purple-600/30 transition-all disabled:opacity-50"
+                    className="px-5 py-2 rounded-md bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg transition-all disabled:opacity-50"
                   >
                     <Check className="w-4 h-4" />
                     <span>{editingCategory ? 'Update Category' : 'Create Category'}</span>
@@ -2014,10 +2005,10 @@ export default function Products() {
       {/* MODAL 3: ADD NEW PRODUCT MODAL (Identical 4-Tab Full Editor) */}
       {/* ========================================================= */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-purple-900/40 my-8 max-h-[92vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-zinc-950/45 backdrop-blur-xs overflow-y-auto">
+          <div className="relative w-full max-w-4xl bg-white border border-zinc-200 rounded-lg p-6 sm:p-8 shadow-xl my-8 max-h-[92vh] flex flex-col">
             {/* Modal Header */}
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-800 shrink-0">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-zinc-200 shrink-0">
               <div className="flex items-center gap-3">
                 <img
                   src={
@@ -2025,7 +2016,7 @@ export default function Products() {
                     'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100'
                   }
                   alt={createForm.name || 'New Product'}
-                  className="w-12 h-12 rounded-xl object-cover border border-slate-700 shrink-0"
+                  className="w-12 h-12 rounded-md object-cover border border-zinc-300 shrink-0"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src =
                       'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100';
@@ -2033,36 +2024,36 @@ export default function Products() {
                 />
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-lg sm:text-xl font-black text-white">
+                    <h2 className="text-lg sm:text-xl font-black text-zinc-950">
                       Add New Product
                     </h2>
-                    <span className="text-[10px] font-mono text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-mono text-red-600 bg-red-50 px-2 py-0.5 rounded">
                       #new-bundle
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400">
-                    New store URL: <code className="text-purple-300">/product/{createForm.slug || 'bundle-slug'}</code>
+                  <p className="text-xs text-zinc-500">
+                    New store URL: <code className="text-red-600">/product/{createForm.slug || 'bundle-slug'}</code>
                   </p>
                 </div>
               </div>
 
               <button
                 onClick={() => setIsCreateModalOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-2 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Nav Tabs */}
-            <div className="flex items-center gap-2 py-3 border-b border-slate-800 overflow-x-auto shrink-0 scrollbar-none">
+            <div className="flex items-center gap-2 py-3 border-b border-zinc-200 overflow-x-auto shrink-0 scrollbar-none">
               <button
                 type="button"
                 onClick={() => setAddTab('basic')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all ${
                   addTab === 'basic'
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white bg-slate-950/60'
+                    ? 'bg-red-600 text-white shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-950 bg-zinc-50'
                 }`}
               >
                 1. Overview & Pricing
@@ -2070,10 +2061,10 @@ export default function Products() {
               <button
                 type="button"
                 onClick={() => setAddTab('media')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all ${
                   addTab === 'media'
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white bg-slate-950/60'
+                    ? 'bg-red-600 text-white shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-950 bg-zinc-50'
                 }`}
               >
                 2. Media & Preview Video
@@ -2081,10 +2072,10 @@ export default function Products() {
               <button
                 type="button"
                 onClick={() => setAddTab('details')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all ${
                   addTab === 'details'
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white bg-slate-950/60'
+                    ? 'bg-red-600 text-white shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-950 bg-zinc-50'
                 }`}
               >
                 3. Content & Descriptions
@@ -2092,10 +2083,10 @@ export default function Products() {
               <button
                 type="button"
                 onClick={() => setAddTab('files')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all ${
                   addTab === 'files'
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white bg-slate-950/60'
+                    ? 'bg-red-600 text-white shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-950 bg-zinc-50'
                 }`}
               >
                 4. Google Drive Download Links ({createForm.drive_files.length})
@@ -2110,7 +2101,7 @@ export default function Products() {
                   {/* Name and Slug */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Bundle Name *
                       </label>
                       <input
@@ -2129,22 +2120,22 @@ export default function Products() {
                             slug: prev.slug === '' || prev.slug === autoSlug.slice(0, -1) ? autoSlug : prev.slug,
                           }));
                         }}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-sm font-semibold text-white focus:outline-none"
+                        className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-sm font-semibold text-zinc-950 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         URL Slug *
                       </label>
-                      <div className="flex items-center rounded-xl bg-slate-950 border border-slate-800 focus-within:border-purple-500 px-3 py-2.5">
-                        <span className="text-xs text-slate-500 font-mono">/product/</span>
+                      <div className="flex items-center rounded-md bg-zinc-50 border border-zinc-200 focus-within:border-red-200 px-3 py-2.5">
+                        <span className="text-xs text-zinc-500 font-mono">/product/</span>
                         <input
                           type="text"
                           placeholder="stop-scrolling-reels-bundle"
                           value={createForm.slug}
                           onChange={(e) => setCreateForm((prev) => ({ ...prev, slug: e.target.value }))}
-                          className="w-full bg-transparent text-xs font-mono font-semibold text-purple-300 focus:outline-none pl-1"
+                          className="w-full bg-transparent text-xs font-mono font-semibold text-red-600 focus:outline-none pl-1"
                         />
                       </div>
                     </div>
@@ -2153,13 +2144,13 @@ export default function Products() {
                   {/* Category & Status */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Primary Category *
                       </label>
                       <select
                         value={createForm.category}
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, category: e.target.value }))}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-semibold text-white focus:outline-none"
+                        className="w-full px-3 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       >
                         {categories.map((c) => (
                           <option key={c.slug} value={c.name}>
@@ -2170,13 +2161,13 @@ export default function Products() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Visibility Status
                       </label>
                       <select
                         value={createForm.status}
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, status: e.target.value as any }))}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-semibold text-white focus:outline-none"
+                        className="w-full px-3 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       >
                         <option value="publish">Publish (Visible to Buyers)</option>
                         <option value="draft">Draft (Hidden)</option>
@@ -2184,13 +2175,13 @@ export default function Products() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Stock Status
                       </label>
                       <select
                         value={createForm.stock_status}
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, stock_status: e.target.value as any }))}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-semibold text-white focus:outline-none"
+                        className="w-full px-3 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       >
                         <option value="instock">In Stock</option>
                         <option value="outofstock">Out of Stock</option>
@@ -2201,17 +2192,17 @@ export default function Products() {
                   {/* Pricing Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                     {/* Personal License */}
-                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-3">
+                    <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-purple-400 uppercase tracking-wider">
+                        <span className="text-xs font-black text-red-600 uppercase tracking-wider">
                           Personal License
                         </span>
-                        <span className="text-[10px] text-slate-500">For personal use</span>
+                        <span className="text-[10px] text-zinc-500">For personal use</span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-500 mb-1">
                             Sale Price (₹) *
                           </label>
                           <input
@@ -2228,11 +2219,11 @@ export default function Products() {
                                 reseller_regular_price: prev.reseller_regular_price || p * 10,
                               }));
                             }}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-sm font-black text-emerald-400 focus:outline-none"
+                            className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-sm font-black text-emerald-700 focus:outline-none"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-500 mb-1">
                             Regular MRP (₹)
                           </label>
                           <input
@@ -2240,24 +2231,24 @@ export default function Products() {
                             min="1"
                             value={createForm.regular_price}
                             onChange={(e) => setCreateForm((prev) => ({ ...prev, regular_price: Number(e.target.value) }))}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-sm font-semibold text-slate-400 focus:outline-none"
+                            className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-sm font-semibold text-zinc-500 focus:outline-none"
                           />
                         </div>
                       </div>
                     </div>
 
                     {/* Reseller License */}
-                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-3">
+                    <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-amber-400 uppercase tracking-wider">
+                        <span className="text-xs font-black text-amber-700 uppercase tracking-wider">
                           Reseller Commercial License
                         </span>
-                        <span className="text-[10px] text-slate-500">With resale rights</span>
+                        <span className="text-[10px] text-zinc-500">With resale rights</span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-500 mb-1">
                             Reseller Price (₹)
                           </label>
                           <input
@@ -2265,11 +2256,11 @@ export default function Products() {
                             min="1"
                             value={createForm.reseller_price}
                             onChange={(e) => setCreateForm((prev) => ({ ...prev, reseller_price: Number(e.target.value) }))}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-sm font-black text-amber-400 focus:outline-none"
+                            className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-sm font-black text-amber-700 focus:outline-none"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-500 mb-1">
                             Reseller MRP (₹)
                           </label>
                           <input
@@ -2277,7 +2268,7 @@ export default function Products() {
                             min="1"
                             value={createForm.reseller_regular_price}
                             onChange={(e) => setCreateForm((prev) => ({ ...prev, reseller_regular_price: Number(e.target.value) }))}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-sm font-semibold text-slate-400 focus:outline-none"
+                            className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-sm font-semibold text-zinc-500 focus:outline-none"
                           />
                         </div>
                       </div>
@@ -2286,35 +2277,35 @@ export default function Products() {
 
                   {/* Badges Toggles */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <label className="flex items-center gap-3 p-3 rounded-md bg-zinc-50 border border-zinc-200 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={createForm.is_hot}
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, is_hot: e.target.checked }))}
-                        className="w-4 h-4 rounded text-rose-500 bg-slate-900 border-slate-700"
+                        className="w-4 h-4 rounded text-red-700 bg-white border-zinc-300"
                       />
                       <div>
-                        <div className="text-xs font-bold text-white flex items-center gap-1">
-                          <Flame className="w-3.5 h-3.5 text-rose-400" />
+                        <div className="text-xs font-bold text-zinc-950 flex items-center gap-1">
+                          <Flame className="w-3.5 h-3.5 text-red-700" />
                           <span>Show "HOT / Best Seller" Badge</span>
                         </div>
-                        <div className="text-[11px] text-slate-400">Highlights this bundle on shop page</div>
+                        <div className="text-[11px] text-zinc-500">Highlights this bundle on shop page</div>
                       </div>
                     </label>
 
-                    <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <label className="flex items-center gap-3 p-3 rounded-md bg-zinc-50 border border-zinc-200 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={createForm.is_trending}
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, is_trending: e.target.checked }))}
-                        className="w-4 h-4 rounded text-amber-500 bg-slate-900 border-slate-700"
+                        className="w-4 h-4 rounded text-amber-700 bg-white border-zinc-300"
                       />
                       <div>
-                        <div className="text-xs font-bold text-white flex items-center gap-1">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                        <div className="text-xs font-bold text-zinc-950 flex items-center gap-1">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-700" />
                           <span>Show "Trending" Badge</span>
                         </div>
-                        <div className="text-[11px] text-slate-400">Adds trending tag on thumbnail</div>
+                        <div className="text-[11px] text-zinc-500">Adds trending tag on thumbnail</div>
                       </div>
                     </label>
                   </div>
@@ -2347,7 +2338,7 @@ export default function Products() {
                   {/* Reel Count, Resolution, Format */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Total Reels Count
                       </label>
                       <input
@@ -2355,31 +2346,31 @@ export default function Products() {
                         min="1"
                         value={createForm.reel_count}
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, reel_count: Number(e.target.value) }))}
-                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-bold text-purple-300 focus:outline-none"
+                        className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-bold text-red-600 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Resolution
                       </label>
                       <input
                         type="text"
                         value={createForm.resolution}
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, resolution: e.target.value }))}
-                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-semibold text-white focus:outline-none"
+                        className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Video Format
                       </label>
                       <input
                         type="text"
                         value={createForm.format}
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, format: e.target.value }))}
-                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-semibold text-white focus:outline-none"
+                        className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -2387,8 +2378,8 @@ export default function Products() {
                   {/* Rating & Reviews */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1">
-                        <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5 flex items-center gap-1">
+                        <Star className="w-3.5 h-3.5 text-amber-700 fill-amber-400" />
                         <span>Rating (e.g. 5)</span>
                       </label>
                       <input
@@ -2398,12 +2389,12 @@ export default function Products() {
                         max="5"
                         value={createForm.rating}
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, rating: Number(e.target.value) }))}
-                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-bold text-amber-400 focus:outline-none"
+                        className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-bold text-amber-700 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                         Total Reviews Count
                       </label>
                       <input
@@ -2411,14 +2402,14 @@ export default function Products() {
                         min="1"
                         value={createForm.review_count}
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, review_count: Number(e.target.value) }))}
-                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs font-bold text-white focus:outline-none"
+                        className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-bold text-zinc-950 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   {/* Short Description */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                       Short Description (Summary near buy button)
                     </label>
                     <textarea
@@ -2426,13 +2417,13 @@ export default function Products() {
                       value={createForm.short_description}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, short_description: e.target.value }))}
                       placeholder="High quality viral reels bundle ready to upload on Instagram, YouTube Shorts, and Facebook..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs text-slate-200 focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs text-zinc-900 focus:outline-none"
                     />
                   </div>
 
                   {/* Detailed Description */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-bold text-zinc-700 mb-1.5">
                       Full Detailed Description / HTML Content
                     </label>
                     <textarea
@@ -2440,22 +2431,22 @@ export default function Products() {
                       value={createForm.description}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, description: e.target.value }))}
                       placeholder="Write full product overview, what's included, how to use..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs text-slate-200 focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs text-zinc-900 focus:outline-none"
                     />
                   </div>
 
                   {/* Features Bullet Points */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
+                    <label className="block text-xs font-bold text-zinc-700 mb-1.5 flex items-center justify-between">
                       <span>Feature Bullet Points (One per line)</span>
-                      <span className="text-[10px] text-slate-500">Rendered with checkmarks</span>
+                      <span className="text-[10px] text-zinc-500">Rendered with checkmarks</span>
                     </label>
                     <textarea
                       rows={3}
                       value={createForm.features_text}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, features_text: e.target.value }))}
                       placeholder="100% Ready to Post&#10;No Watermark or Logos&#10;Full HD 1080P Resolution&#10;Instant Lifetime Access"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs text-slate-200 focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs text-zinc-900 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -2464,20 +2455,20 @@ export default function Products() {
               {/* TAB 4: GOOGLE DRIVE & DIGITAL FILE DELIVERY */}
               {addTab === 'files' && (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 space-y-1.5">
+                  <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700 space-y-1.5">
                     <div className="font-bold flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <FolderOpen className="w-4 h-4 text-amber-400" />
+                        <FolderOpen className="w-4 h-4 text-amber-700" />
                         <span>Customer Download Delivery Links (Multiple Files Supported)</span>
                       </div>
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                         {createForm.drive_files.length} {createForm.drive_files.length === 1 ? 'Drive File' : 'Drive Files'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                    <p className="text-[11px] text-zinc-500 leading-relaxed">
                       Ek product ki multiple Google Drive / Mega files yaha add karein (jaise Part 1, Part 2, Bonus Zip). Jab customer Cashfree se payment complete karega, to confirmation page aur download portal par ye saare download links unlock ho jayenge!
                     </p>
-                    <p className="text-[11px] text-emerald-400 font-bold pt-0.5">
+                    <p className="text-[11px] text-emerald-700 font-bold pt-0.5">
                       🔒 Security Guarantee: Download links database me direct secure rehte hain aur payment se pehle kabhi frontend code me expose nahi hote.
                     </p>
                   </div>
@@ -2487,15 +2478,15 @@ export default function Products() {
                     {createForm.drive_files.map((file, idx) => (
                       <div
                         key={file.id || idx}
-                        className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-slate-700/80 space-y-3 transition-colors shadow-sm"
+                        className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 hover:border-zinc-300 space-y-3 transition-colors shadow-sm"
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                            <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-red-50 text-red-600 border border-red-200">
                               Drive File #{idx + 1}
                             </span>
                             {idx === 0 && (
-                              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">
+                              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 Primary Link
                               </span>
                             )}
@@ -2507,7 +2498,7 @@ export default function Products() {
                                 href={file.file_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-[11px] font-bold flex items-center gap-1 transition-colors"
+                                className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold flex items-center gap-1 transition-colors"
                               >
                                 <ExternalLink className="w-3 h-3" />
                                 <span>Test Link</span>
@@ -2517,7 +2508,7 @@ export default function Products() {
                               <button
                                 type="button"
                                 onClick={() => handleRemoveCreateDriveFile(idx)}
-                                className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 hover:border-rose-500/40 transition-colors"
+                                className="p-1.5 rounded-lg bg-red-50 hover:bg-red-50 text-red-700 border border-red-200 hover:border-red-200 transition-colors"
                                 title="Remove this file link"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2527,23 +2518,23 @@ export default function Products() {
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-700 mb-1">
                             Google Drive Folder / Download URL *
                           </label>
-                          <div className="flex items-center rounded-xl bg-slate-900 border border-slate-800 focus-within:border-purple-500 px-3 py-2">
-                            <FolderOpen className="w-4 h-4 text-amber-400 mr-2 shrink-0" />
+                          <div className="flex items-center rounded-md bg-white border border-zinc-200 focus-within:border-red-200 px-3 py-2">
+                            <FolderOpen className="w-4 h-4 text-amber-700 mr-2 shrink-0" />
                             <input
                               type="url"
                               value={file.file_url}
                               onChange={(e) => handleUpdateCreateDriveFile(idx, 'file_url', e.target.value)}
                               placeholder="https://drive.google.com/drive/folders/... or https://mega.nz/..."
-                              className="w-full bg-transparent text-xs text-white placeholder-slate-600 focus:outline-none font-mono"
+                              className="w-full bg-transparent text-xs text-zinc-950 placeholder-zinc-400 focus:outline-none font-mono"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                          <label className="block text-[11px] font-bold text-zinc-700 mb-1">
                             File Display Name / Part Label
                           </label>
                           <input
@@ -2551,19 +2542,19 @@ export default function Products() {
                             value={file.name}
                             onChange={(e) => handleUpdateCreateDriveFile(idx, 'name', e.target.value)}
                             placeholder={idx === 0 ? "e.g. Part 1: 500+ AI Reels (Google Drive Access)" : `e.g. Part ${idx + 1}: 500+ Luxury Reels & Bonus Assets`}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-purple-500 text-xs text-white focus:outline-none"
+                            className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-xs text-zinc-950 focus:outline-none"
                           />
                         </div>
 
                         {file.file_url && (
-                          <div className="px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-800/80 flex items-center justify-between text-[11px]">
+                          <div className="px-3 py-2 rounded-md bg-white border border-zinc-200 flex items-center justify-between text-[11px]">
                             <div className="flex items-center gap-2 truncate pr-2">
-                              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                              <span className="font-mono text-purple-300 truncate">
+                              <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                              <span className="font-mono text-red-600 truncate">
                                 {file.file_url}
                               </span>
                             </div>
-                            <span className="text-[10px] font-bold text-emerald-400 shrink-0">
+                            <span className="text-[10px] font-bold text-emerald-700 shrink-0">
                               Ready
                             </span>
                           </div>
@@ -2576,20 +2567,20 @@ export default function Products() {
                   <button
                     type="button"
                     onClick={handleAddCreateDriveFile}
-                    className="w-full py-3 rounded-2xl border-2 border-dashed border-purple-500/30 hover:border-purple-500/60 bg-purple-500/5 hover:bg-purple-500/10 text-purple-300 hover:text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
+                    className="w-full py-2.5 rounded-md border border-dashed border-red-300 hover:border-red-500 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
-                    <Plus className="w-4 h-4 text-purple-400" />
+                    <Plus className="w-4 h-4 text-red-600" />
                     <span>+ Add Another Google Drive Link / File Part</span>
                   </button>
                 </div>
               )}
 
               {/* Modal Action Buttons */}
-              <div className="flex items-center justify-between pt-4 border-t border-slate-800 shrink-0">
+              <div className="flex items-center justify-between pt-4 border-t border-zinc-200 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors"
+                  className="px-4 py-2 rounded-md bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold text-xs transition-colors"
                 >
                   Cancel
                 </button>
@@ -2597,7 +2588,7 @@ export default function Products() {
                 <button
                   type="submit"
                   disabled={createMutation.isPending}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-purple-600/30 transition-all disabled:opacity-50"
+                  className="bg-red-600 hover:bg-red-700 px-6 py-2.5 rounded-md text-white font-bold text-xs flex items-center gap-2 shadow-lg transition-all disabled:opacity-50"
                 >
                   {createMutation.isPending ? (
                     <span>Publishing Bundle...</span>
