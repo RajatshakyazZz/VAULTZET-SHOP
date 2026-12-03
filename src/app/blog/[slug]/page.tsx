@@ -45,8 +45,8 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const ogImage = post.coverImage.startsWith('http')
     ? post.coverImage
     : `${SITE_URL}${post.coverImage}`;
-  const rawTitle = post.seoTitle || post.title;
-  const metaTitle = /vaultzet/i.test(rawTitle) ? rawTitle : `${rawTitle} | Vaultzet`;
+  const rawTitle = (post.seoTitle || post.title).replace(/\s*\|\s*Vaultzet\s*$/i, '');
+  const metaTitle = rawTitle;
   const metaDescription = post.metaDescription || post.excerpt;
 
   return {
