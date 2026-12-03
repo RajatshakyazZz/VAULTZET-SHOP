@@ -26,10 +26,33 @@ const DEFAULT_SETTINGS: StoreSettings = {
 
 function sanitizeStoreName(name?: string, fallback = 'Vaultzet Store'): string {
   if (!name || !name.trim()) return fallback;
-  if (/reels\s*bundles?/i.test(name) || /digonest/i.test(name)) {
+  const clean = name.trim();
+  if (
+    /ads\s*digital/i.test(clean) ||
+    /digital\s*house/i.test(clean) ||
+    /reels\s*bundles?/i.test(clean) ||
+    /digonest/i.test(clean) ||
+    /vaultworld/i.test(clean) ||
+    !/vaultzet/i.test(clean)
+  ) {
     return 'Vaultzet Store';
   }
-  return name.trim();
+  return clean;
+}
+
+function sanitizeTagline(tagline?: string, fallback = 'Premium Reels for Your Growth'): string {
+  if (!tagline || !tagline.trim()) return fallback;
+  const clean = tagline.trim();
+  if (
+    /ads\s*digital/i.test(clean) ||
+    /digital\s*house/i.test(clean) ||
+    /vaultworld/i.test(clean) ||
+    /digonest/i.test(clean) ||
+    /reelsbundles/i.test(clean)
+  ) {
+    return fallback;
+  }
+  return clean;
 }
 
 function sanitizeEmail(email?: string, fallback = 'support@vaultzet.shop'): string {
@@ -56,6 +79,7 @@ function sanitizePhone(phone?: string, fallback = '+91 7895317940'): string {
   if (!phone || !phone.trim()) return fallback;
   const digits = phone.replace(/[^0-9]/g, '');
   if (
+    digits.includes('9997020720') ||
     digits.includes('8051017331') ||
     digits.includes('8860032559') ||
     digits.includes('9142408286') ||
@@ -88,29 +112,40 @@ export function StoreSettingsProvider({ children }: { children: React.ReactNode 
     try {
       const cached = localStorage.getItem('vaultzet_store_settings');
       if (cached) {
+        const lowerCached = cached.toLowerCase();
+        const parsed = JSON.parse(cached);
+        const parsedStoreName = String(parsed?.storeName || '').toLowerCase();
         if (
-          cached.includes('vaultworld') ||
-          cached.includes('8051017331') ||
-          cached.includes('8807281600') ||
-          cached.includes('88072') ||
-          cached.includes('dizi') ||
-          cached.includes('ashamse')
+          lowerCached.includes('ads digital') ||
+          lowerCached.includes('digital house') ||
+          lowerCached.includes('9997020720') ||
+          lowerCached.includes('vaultworld') ||
+          lowerCached.includes('8051017331') ||
+          lowerCached.includes('8807281600') ||
+          lowerCached.includes('88072') ||
+          lowerCached.includes('dizi') ||
+          lowerCached.includes('ashamse') ||
+          (parsedStoreName && !parsedStoreName.includes('vaultzet'))
         ) {
           localStorage.removeItem('vaultzet_store_settings');
           setSettings(DEFAULT_SETTINGS);
         } else {
-          const parsed = JSON.parse(cached);
           setSettings({
             ...DEFAULT_SETTINGS,
             ...parsed,
             storeName: sanitizeStoreName(parsed.storeName),
+            tagline: sanitizeTagline(parsed.tagline),
             supportEmail: sanitizeEmail(parsed.supportEmail),
             supportWhatsapp: sanitizePhone(parsed.supportWhatsapp),
             ownerName: 'RAJAT SHAKYA',
           });
         }
       }
-    } catch {}
+    } catch {
+      try {
+        localStorage.removeItem('vaultzet_store_settings');
+      } catch {}
+    }
   }, []);
 
   useEffect(() => {
@@ -161,7 +196,7 @@ export function StoreSettingsProvider({ children }: { children: React.ReactNode 
             const updated = {
               ...prev,
               storeName: sanitizeStoreName(data.store_name, prev.storeName),
-              tagline: data.tagline || prev.tagline,
+              tagline: sanitizeTagline(data.tagline, prev.tagline),
               logoUrl: data.logo_url || prev.logoUrl,
               primaryColor: data.primary_color || prev.primaryColor,
             };
