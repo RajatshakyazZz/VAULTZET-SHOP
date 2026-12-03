@@ -64,7 +64,6 @@ export default function TermsPage() {
           </p>
           <ul className="list-disc pl-5 space-y-1">
             <li><strong className="text-slate-900">Legal Entity / Proprietor Name:</strong> RAJAT SHAKYA</li>
-            <li><strong className="text-slate-900">Registered Email:</strong> <a href="mailto:rajattracozegaming@gmail.com" className="text-red-700 underline font-bold">rajattracozegaming@gmail.com</a></li>
             <li><strong className="text-slate-900">Customer Support Email:</strong> <a href="mailto:support@vaultzet.shop" className="text-red-700 underline font-bold">support@vaultzet.shop</a></li>
             <li><strong className="text-slate-900">Phone / WhatsApp:</strong> <a href="tel:+917895317940" className="text-slate-900 font-bold">+91 7895317940</a></li>
           </ul>

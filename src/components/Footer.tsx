@@ -287,26 +287,6 @@ export default function Footer() {
               <Mail className="w-3.5 h-3.5 text-red-600" />
               <span>{footerEmail}</span>
             </a>
-            <span className="text-zinc-300">•</span>
-            <a
-              href="mailto:rajattracozegaming@gmail.com"
-              className="inline-flex items-center gap-1 hover:text-red-600 transition-colors font-semibold"
-              title="Registered Merchant Email"
-            >
-              <span>rajattracozegaming@gmail.com</span>
-            </a>
-          </div>
-
-          {/* Official Merchant & Legal Compliance Badge */}
-          <div className="pt-2">
-            <div className="max-w-2xl mx-auto p-3.5 rounded-lg bg-white border border-zinc-200 text-center text-xs text-zinc-700 space-y-1">
-              <p className="font-bold text-zinc-950 uppercase tracking-wide text-[11px] sm:text-xs">
-                Official Merchant &amp; Business Information
-              </p>
-              <p className="text-[11px] sm:text-xs text-zinc-600 leading-relaxed">
-                <strong>Legal Entity / Proprietor:</strong> <span className="font-bold text-zinc-950">RAJAT SHAKYA</span> &nbsp;|&nbsp; <strong>Brand:</strong> Vaultzet Store &nbsp;|&nbsp; <strong>Phone / WhatsApp:</strong> <a href="tel:+917895317940" className="font-bold text-zinc-950 hover:text-red-600">+91 7895317940</a> &nbsp;|&nbsp; <strong>Registered Email:</strong> <a href="mailto:rajattracozegaming@gmail.com" className="font-bold text-zinc-950 hover:text-red-600">rajattracozegaming@gmail.com</a>
-              </p>
-            </div>
           </div>
 
           {/* Bottom Copyright */}
@@ -315,7 +295,7 @@ export default function Footer() {
               © {new Date().getFullYear()} <strong>Vaultzet Store</strong> (Legal Entity / Proprietor: <strong className="text-zinc-800">RAJAT SHAKYA</strong>) • Digital Storefront, India. All rights reserved.
             </p>
             <p className="font-medium text-zinc-600">
-              Registered Support: <a href="mailto:rajattracozegaming@gmail.com" className="text-zinc-800 underline hover:text-red-600">rajattracozegaming@gmail.com</a> | Phone: <strong className="text-zinc-800">+91 7895317940</strong>
+              Support: <a href="mailto:support@vaultzet.shop" className="text-zinc-800 underline hover:text-red-600">support@vaultzet.shop</a> | Phone: <strong className="text-zinc-800">+91 7895317940</strong>
             </p>
           </div>
         </div>

@@ -81,8 +81,8 @@ export default async function AboutUsPage() {
               <strong className="text-slate-900 font-bold text-sm">RAJAT SHAKYA</strong>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <span className="text-slate-500 block">Registered Email:</span>
-              <a href="mailto:rajattracozegaming@gmail.com" className="text-red-700 font-bold break-all">rajattracozegaming@gmail.com</a>
+              <span className="text-slate-500 block">Support Email:</span>
+              <a href="mailto:support@vaultzet.shop" className="text-red-700 font-bold break-all">support@vaultzet.shop</a>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <span className="text-slate-500 block">Contact / WhatsApp:</span>

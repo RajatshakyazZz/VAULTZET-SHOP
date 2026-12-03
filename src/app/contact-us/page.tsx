@@ -9,7 +9,7 @@ export default function ContactUsPage() {
   const { settings } = useStoreSettings();
 
   const supportEmail = 'support@vaultzet.shop';
-  const registeredEmail = 'rajattracozegaming@gmail.com';
+  const registeredEmail = 'support@vaultzet.shop';
   const supportPhone = '+91 7895317940';
   const ownerName = 'RAJAT SHAKYA';
 
@@ -46,12 +46,6 @@ export default function ContactUsPage() {
             <p className="text-xs font-bold text-slate-800 break-all">
               <a href={`mailto:${supportEmail}`} className="hover:text-red-600 transition-colors">
                 {supportEmail}
-              </a>
-            </p>
-            <p className="text-[11px] font-semibold text-slate-500 break-all pt-1 border-t border-slate-100">
-              Registered / Grievance:<br />
-              <a href={`mailto:${registeredEmail}`} className="text-slate-800 font-bold hover:text-red-600">
-                {registeredEmail}
               </a>
             </p>
           </div>
