@@ -67,6 +67,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           source: 'portal-key',
         });
       }
+
+      const needsSessionUpgrade = (() => {
+        if (savedKey === 'vaultzet_local_session') return true;
+        if (savedKey.startsWith('vz_sess.')) {
+          const parts = savedKey.split('.');
+          if (parts.length !== 3) return true;
+          const expUnix = Number(parts[1]);
+          return !Number.isFinite(expUnix) || expUnix <= Math.floor(Date.now() / 1000) + 60;
+        }
+        return false;
+      })();
+
+      if (needsSessionUpgrade) {
+        portalApi
+          .ensureFreshAdminSession()
+          .then((token) => {
+            if (token) setApiKey(token);
+          })
+          .catch(() => {});
+      }
     }
 
     // Also listen to 401 unauthorized events

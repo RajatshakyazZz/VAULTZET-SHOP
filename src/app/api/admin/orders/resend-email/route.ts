@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAdminCorsHeaders, isAuthorizedAdmin } from '@/lib/adminAuth';
+import { getAdminAuthFailure, getAdminCorsHeaders } from '@/lib/adminAuth';
 import { dispatchAdminOrderResendEmail } from '@/lib/adminOrderDelivery';
 
 const ALLOWED_METHODS = 'POST, OPTIONS';
@@ -13,10 +13,11 @@ export async function OPTIONS(request: Request) {
 
 export async function POST(request: Request) {
   const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
-  if (!isAuthorizedAdmin(request)) {
+  const authFailure = getAdminAuthFailure(request);
+  if (authFailure) {
     return NextResponse.json(
-      { success: false, error: 'Unauthorized admin request' },
-      { status: 401, headers: corsHeaders }
+      { success: false, error: authFailure.error },
+      { status: authFailure.status, headers: corsHeaders }
     );
   }
 

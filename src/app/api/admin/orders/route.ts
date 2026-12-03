@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { doc, updateDoc, type Firestore } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { getAdminCorsHeaders, isAuthorizedAdmin } from '@/lib/adminAuth';
+import { getAdminAuthFailure, getAdminCorsHeaders } from '@/lib/adminAuth';
 import {
   fetchAdminOrders,
   findOrderDoc,
@@ -29,10 +29,11 @@ export async function OPTIONS(request: Request) {
 
 export async function GET(request: Request) {
   const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
-  if (!isAuthorizedAdmin(request)) {
+  const authFailure = getAdminAuthFailure(request);
+  if (authFailure) {
     return NextResponse.json(
-      { success: false, error: 'Unauthorized access' },
-      { status: 401, headers: corsHeaders }
+      { success: false, error: authFailure.error },
+      { status: authFailure.status, headers: corsHeaders }
     );
   }
 
@@ -79,10 +80,11 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   const corsHeaders = getAdminCorsHeaders(request, ALLOWED_METHODS);
-  if (!isAuthorizedAdmin(request)) {
+  const authFailure = getAdminAuthFailure(request);
+  if (authFailure) {
     return NextResponse.json(
-      { success: false, error: 'Unauthorized access' },
-      { status: 401, headers: corsHeaders }
+      { success: false, error: authFailure.error },
+      { status: authFailure.status, headers: corsHeaders }
     );
   }
 

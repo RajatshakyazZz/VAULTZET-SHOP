@@ -135,6 +135,24 @@ export function isAuthorizedAdmin(request: Request): boolean {
   return false;
 }
 
+export function getAdminAuthFailure(
+  request: Request
+): { status: number; error: string } | null {
+  if (isAuthorizedAdmin(request)) {
+    return null;
+  }
+  if (getConfiguredAdminSecrets().length === 0) {
+    return {
+      status: 503,
+      error: 'Server ADMIN_KEY is not configured in Vercel environment variables.',
+    };
+  }
+  return {
+    status: 401,
+    error: 'Unauthorized admin request. Please refresh or re-login to the admin portal.',
+  };
+}
+
 export function getAdminCorsHeaders(
   request: Request,
   methods = 'GET, POST, PATCH, DELETE, OPTIONS'

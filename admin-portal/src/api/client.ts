@@ -86,6 +86,16 @@ function getStoreApiBase(): string {
   return 'https://www.vaultzet.shop';
 }
 
+function isExpiredSessionToken(token: string): boolean {
+  const trimmed = token.trim();
+  if (!trimmed.startsWith('vz_sess.')) return false;
+  const parts = trimmed.split('.');
+  if (parts.length !== 3) return true;
+  const expUnix = Number(parts[1]);
+  // Treat tokens expiring within 60s as expired
+  return !Number.isFinite(expUnix) || expUnix <= Math.floor(Date.now() / 1000) + 60;
+}
+
 /**
  * Recursively strips undefined keys and normalizes payloads so Firestore setDoc/updateDoc
  * never throws "Unsupported field value: undefined".
@@ -141,18 +151,83 @@ class PortalApiClient {
       'Content-Type': 'application/json',
       'x-vaultzet-portal': '1',
     };
-    const cachedKey =
-      extraKey?.trim() ||
-      (typeof window !== 'undefined'
+
+    const rawCached =
+      typeof window !== 'undefined'
         ? (window.localStorage.getItem('vaultzet_admin_key_cache') || '').trim()
-        : '') ||
-      (this.apiKey && this.apiKey !== 'vaultzet_local_session' && this.apiKey !== 'vaultzet_admin_token'
+        : '';
+    const cachedCandidate =
+      rawCached && !isExpiredSessionToken(rawCached) ? rawCached : '';
+
+    const rawApiKey =
+      this.apiKey &&
+      this.apiKey !== 'vaultzet_local_session' &&
+      this.apiKey !== 'vaultzet_admin_token'
         ? this.apiKey.trim()
-        : '');
-    if (cachedKey) {
-      headers['x-admin-key'] = cachedKey;
+        : '';
+    const apiKeyCandidate =
+      rawApiKey && !isExpiredSessionToken(rawApiKey) ? rawApiKey : '';
+
+    const hasActiveSession = Boolean(
+      this.apiKey ||
+        (typeof window !== 'undefined' && window.localStorage.getItem('rb_portal_api_key'))
+    );
+    const envPasswordCandidate = hasActiveSession
+      ? String(import.meta.env.VITE_ADMIN_PASSWORD || '').trim()
+      : '';
+
+    const resolvedKey =
+      extraKey?.trim() || cachedCandidate || apiKeyCandidate || envPasswordCandidate;
+
+    if (resolvedKey) {
+      headers['x-admin-key'] = resolvedKey;
     }
     return headers;
+  }
+
+  async ensureFreshAdminSession(preferredKey?: string): Promise<string | null> {
+    const hasActiveSession = Boolean(
+      preferredKey?.trim() ||
+        this.apiKey ||
+        (typeof window !== 'undefined' && window.localStorage.getItem('rb_portal_api_key'))
+    );
+    if (!hasActiveSession) return null;
+
+    const rawCached =
+      typeof window !== 'undefined'
+        ? (window.localStorage.getItem('vaultzet_admin_key_cache') || '').trim()
+        : '';
+    const cachedRawSecret =
+      rawCached && !rawCached.startsWith('vz_sess.') ? rawCached : '';
+
+    const candidate =
+      preferredKey?.trim() ||
+      cachedRawSecret ||
+      String(import.meta.env.VITE_ADMIN_PASSWORD || '').trim();
+
+    if (!candidate) return null;
+
+    try {
+      const res = await fetch(`${getStoreApiBase()}/api/admin/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-vaultzet-portal': '1' },
+        body: JSON.stringify({ key: candidate }),
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const token = String(data?.sessionToken || '').trim();
+        if (token) {
+          this.setApiKey(token);
+          if (typeof window !== 'undefined') {
+            window.localStorage.setItem('vaultzet_admin_key_cache', token);
+          }
+          return token;
+        }
+      }
+    } catch {
+      // ignore network errors during silent refresh
+    }
+    return null;
   }
 
   // ==========================================
@@ -1006,18 +1081,29 @@ class PortalApiClient {
     messageId?: string;
   }> {
     const idStr = String(orderId).trim();
-    const headers = this.getAdminHeaders(options?.adminKey);
-
-    const response = await fetch(`${getStoreApiBase()}/api/admin/orders/resend-email`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        orderId: idStr,
-        overrideEmail: options?.overrideEmail?.trim() || undefined,
-        markCompleted: options?.markCompleted !== undefined ? options.markCompleted : true,
-        forceResend: true,
-      }),
+    const payload = JSON.stringify({
+      orderId: idStr,
+      overrideEmail: options?.overrideEmail?.trim() || undefined,
+      markCompleted: options?.markCompleted !== undefined ? options.markCompleted : true,
+      forceResend: true,
     });
+
+    let response = await fetch(`${getStoreApiBase()}/api/admin/orders/resend-email`, {
+      method: 'POST',
+      headers: this.getAdminHeaders(options?.adminKey),
+      body: payload,
+    });
+
+    if (response.status === 401) {
+      const refreshed = await this.ensureFreshAdminSession(options?.adminKey);
+      if (refreshed) {
+        response = await fetch(`${getStoreApiBase()}/api/admin/orders/resend-email`, {
+          method: 'POST',
+          headers: this.getAdminHeaders(refreshed),
+          body: payload,
+        });
+      }
+    }
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data?.success) {
@@ -1046,17 +1132,28 @@ class PortalApiClient {
     orderAmount?: number;
     error?: string;
   }> {
-    const headers = this.getAdminHeaders();
-
-    const response = await fetch(`${getStoreApiBase()}/api/admin/orders`, {
-      method: 'PATCH',
-      headers,
-      body: JSON.stringify({
-        action: 'verify_cashfree',
-        orderId: String(orderId).trim(),
-        syncIfPaid,
-      }),
+    const payload = JSON.stringify({
+      action: 'verify_cashfree',
+      orderId: String(orderId).trim(),
+      syncIfPaid,
     });
+
+    let response = await fetch(`${getStoreApiBase()}/api/admin/orders`, {
+      method: 'PATCH',
+      headers: this.getAdminHeaders(),
+      body: payload,
+    });
+
+    if (response.status === 401) {
+      const refreshed = await this.ensureFreshAdminSession();
+      if (refreshed) {
+        response = await fetch(`${getStoreApiBase()}/api/admin/orders`, {
+          method: 'PATCH',
+          headers: this.getAdminHeaders(refreshed),
+          body: payload,
+        });
+      }
+    }
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data?.success) {
