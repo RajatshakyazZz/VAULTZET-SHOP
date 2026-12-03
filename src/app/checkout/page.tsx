@@ -604,6 +604,7 @@ function CheckoutContent() {
                   }
                 : null,
               totalAmount: checkoutTotal,
+              metaAttribution: getMetaAttributionData(),
             },
           }),
         }).catch(() => {});
@@ -738,6 +739,7 @@ function CheckoutContent() {
             items: orderPayload.items,
             orderBump: orderPayload.orderBump,
             totalAmount: orderPayload.totalAmount,
+            metaAttribution: orderPayload.metaAttribution,
             reason: launchResult.errorMessage || 'Customer closed payment modal before completing payment',
           }),
         }).catch(() => {});

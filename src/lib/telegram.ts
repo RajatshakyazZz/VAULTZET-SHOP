@@ -327,6 +327,55 @@ export function formatTrafficAttributionHtml(metaAttribution?: any, resellerSlug
     badge = 'Direct Product Traffic';
   }
 
+  let resolvedBlogUrl = String(meta.blogUrl || '').trim();
+  if (!resolvedBlogUrl && meta.blogSlug) {
+    const cleanBlogSlug = String(meta.blogSlug).trim().replace(/^\/+|\/+$/g, '');
+    if (cleanBlogSlug) {
+      resolvedBlogUrl = `https://www.vaultzet.shop/blog/${cleanBlogSlug}`;
+    }
+  }
+  if (!resolvedBlogUrl && lowerUrl.includes('/blog/')) {
+    resolvedBlogUrl = rawUrl;
+  }
+  if (resolvedBlogUrl) {
+    try {
+      const blogParsed = new URL(resolvedBlogUrl, 'https://www.vaultzet.shop');
+      if (blogParsed.pathname.startsWith('/blog/') && blogParsed.pathname.length > '/blog/'.length) {
+        resolvedBlogUrl = `https://www.vaultzet.shop${blogParsed.pathname}`;
+      }
+    } catch {}
+
+    const isGoogleSearch =
+      utmSource.includes('google') || lowerRef.includes('google.') || lowerUrl.includes('google');
+    const isChatGpt =
+      utmSource.includes('chatgpt') || lowerUrl.includes('chatgpt.com') || lowerRef.includes('chatgpt');
+    const isYoutube =
+      utmSource.includes('youtube') || lowerRef.includes('youtube') || lowerRef.includes('youtu.be');
+    const isMetaAds = Boolean(
+      fbc ||
+        lowerUrl.includes('fbclid') ||
+        utmSource.includes('meta') ||
+        utmSource.includes('facebook') ||
+        utmSource.includes('instagram') ||
+        utmSource === 'ig' ||
+        utmSource === 'fb' ||
+        utmMediumLower === 'paid_social' ||
+        lowerUrl.includes('paid_social')
+    );
+
+    if (isGoogleSearch) {
+      channel = '🔍📝 <b>Google SEO → Blog Article Sale</b> (Free Organic!)';
+      badge = 'Organic Blog SEO';
+    } else if (!isChatGpt && !isMetaAds && !isYoutube) {
+      channel = '📝 <b>Blog Article Sale</b> (Organic / Blog CTA)';
+      badge = 'Blog URL Conversion';
+    }
+
+    details.push(
+      `• <b>📝 Blog URL:</b> <a href="${escapeHtml(resolvedBlogUrl)}">${escapeHtml(resolvedBlogUrl)}</a>`
+    );
+  }
+
   let html = `📍 <b>Traffic Source (Kahan Se Aayi):</b>\n   • <b>Channel:</b> ${channel}\n   • <b>Tracking Status:</b> <code>${escapeHtml(badge)}</code>`;
   if (details.length > 0) {
     html += `\n   ${details.join('\n   ')}`;

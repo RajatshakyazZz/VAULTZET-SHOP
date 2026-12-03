@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { BLOG_POSTS, getBlogPostBySlug } from '@/data/blogPosts';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
+import { BlogAttributionMount, BlogProductCta } from '@/components/BlogProductCta';
 import {
   Calendar,
   Clock,
@@ -44,19 +45,32 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const ogImage = post.coverImage.startsWith('http')
     ? post.coverImage
     : `${SITE_URL}${post.coverImage}`;
+  const rawTitle = post.seoTitle || post.title;
+  const metaTitle = /vaultzet/i.test(rawTitle) ? rawTitle : `${rawTitle} | Vaultzet`;
+  const metaDescription = post.metaDescription || post.excerpt;
 
   return {
-    title: `${post.title} | Vaultzet`,
-    description: post.excerpt,
+    title: metaTitle,
+    description: metaDescription,
     keywords: post.tags,
     authors: [{ name: post.author.name }],
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+      },
+    },
     openGraph: {
       type: 'article',
       locale: 'en_IN',
       url: canonicalUrl,
       siteName: 'Vaultzet Store',
-      title: post.title,
-      description: post.excerpt,
+      title: rawTitle,
+      description: metaDescription,
       publishedTime: post.publishedAt,
       modifiedTime: post.updatedAt,
       authors: [post.author.name],
@@ -72,8 +86,8 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
     },
     twitter: {
       card: 'summary_large_image',
-      title: post.title,
-      description: post.excerpt,
+      title: rawTitle,
+      description: metaDescription,
       images: [ogImage],
     },
     alternates: {
@@ -90,9 +104,13 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     notFound();
   }
 
+  const primaryProduct = post.primaryProductSlug
+    ? BUNDLE_PRODUCTS.find((p) => p.slug === post.primaryProductSlug || p.id === post.primaryProductSlug)
+    : undefined;
+
   const relatedBundles = post.relatedBundleSlugs
     .map((bSlug) => BUNDLE_PRODUCTS.find((p) => p.slug === bSlug || p.id === bSlug))
-    .filter(Boolean);
+    .filter((b): b is NonNullable<typeof b> => Boolean(b));
 
   const ogImage = post.coverImage.startsWith('http')
     ? post.coverImage
@@ -102,7 +120,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: post.title,
-    description: post.excerpt,
+    description: post.metaDescription || post.excerpt,
+    keywords: post.tags.join(', '),
+    articleSection: post.category,
+    inLanguage: 'en-IN',
     image: ogImage,
     datePublished: post.publishedAt,
     dateModified: post.updatedAt,
@@ -125,6 +146,59 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     },
   };
 
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: SITE_URL,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Creator Blog',
+        item: `${SITE_URL}/blog`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: post.title,
+        item: `${SITE_URL}/blog/${post.slug}`,
+      },
+    ],
+  };
+
+  const productSchema = primaryProduct
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: primaryProduct.title,
+        description: primaryProduct.shortDescription,
+        image: primaryProduct.thumbnail.startsWith('http')
+          ? primaryProduct.thumbnail
+          : `${SITE_URL}${primaryProduct.thumbnail}`,
+        brand: {
+          '@type': 'Brand',
+          name: 'Vaultzet Store',
+        },
+        offers: {
+          '@type': 'Offer',
+          priceCurrency: 'INR',
+          price: String(primaryProduct.personalPrice),
+          availability: 'https://schema.org/InStock',
+          url: `${SITE_URL}/product/${primaryProduct.slug}`,
+        },
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: String(primaryProduct.rating || 5),
+          reviewCount: String(primaryProduct.reviewCount || 443),
+        },
+      }
+    : null;
+
   const faqSchema =
     post.faqs.length > 0
       ? {
@@ -143,11 +217,23 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   return (
     <div className="min-h-screen bg-transparent pb-20">
+      <BlogAttributionMount slug={post.slug} />
+
       {/* Schema.org Structured Microdata */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      {productSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        />
+      )}
       {faqSchema && (
         <script
           type="application/ld+json"
@@ -232,51 +318,62 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           />
         </div>
 
+        {/* Hero Buying CTA (When post features a primary bundle) */}
+        {primaryProduct && (
+          <BlogProductCta product={primaryProduct} blogSlug={post.slug} variant="hero" />
+        )}
+
         {/* Article Body Sections */}
         <article className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-10 shadow-xs space-y-10">
           {post.sections.map((section, idx) => (
-            <section key={idx} className="space-y-4 pt-6 first:pt-0 border-t first:border-t-0 border-slate-100">
-              <h2 className="text-xl sm:text-2xl font-black text-slate-950 leading-snug">
-                {section.heading}
-              </h2>
+            <React.Fragment key={idx}>
+              <section className="space-y-4 pt-6 first:pt-0 border-t first:border-t-0 border-slate-100">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-950 leading-snug">
+                  {section.heading}
+                </h2>
 
-              <div className="space-y-3.5 text-sm sm:text-[15px] text-slate-700 leading-relaxed">
-                {section.paragraphs.map((p, pIdx) => (
-                  <p key={pIdx}>{p}</p>
-                ))}
-              </div>
-
-              {/* Key Takeaways Box */}
-              {section.keyTakeaways && section.keyTakeaways.length > 0 && (
-                <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 mt-4">
-                  <span className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>Key Takeaways</span>
-                  </span>
-                  <ul className="space-y-2 text-xs sm:text-sm text-slate-700 font-medium">
-                    {section.keyTakeaways.map((item, tIdx) => (
-                      <li key={tIdx} className="flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-600 mt-2 shrink-0" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
+                <div className="space-y-3.5 text-sm sm:text-[15px] text-slate-700 leading-relaxed">
+                  {section.paragraphs.map((p, pIdx) => (
+                    <p key={pIdx}>{p}</p>
+                  ))}
                 </div>
-              )}
 
-              {/* Pro Tip Callout */}
-              {section.proTip && (
-                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-50 to-rose-50/60 border-l-4 border-red-600 space-y-1 mt-4">
-                  <span className="text-xs font-black uppercase tracking-wide text-red-700 flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5 text-red-600" />
-                    <span>Creator Pro Tip</span>
-                  </span>
-                  <p className="text-xs sm:text-sm text-slate-800 font-semibold leading-relaxed">
-                    {section.proTip}
-                  </p>
-                </div>
+                {/* Key Takeaways Box */}
+                {section.keyTakeaways && section.keyTakeaways.length > 0 && (
+                  <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 mt-4">
+                    <span className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span>Key Takeaways</span>
+                    </span>
+                    <ul className="space-y-2 text-xs sm:text-sm text-slate-700 font-medium">
+                      {section.keyTakeaways.map((item, tIdx) => (
+                        <li key={tIdx} className="flex items-start gap-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-600 mt-2 shrink-0" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Pro Tip Callout */}
+                {section.proTip && (
+                  <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-50 to-rose-50/60 border-l-4 border-red-600 space-y-1 mt-4">
+                    <span className="text-xs font-black uppercase tracking-wide text-red-700 flex items-center gap-1">
+                      <Sparkles className="w-3.5 h-3.5 text-red-600" />
+                      <span>Creator Pro Tip</span>
+                    </span>
+                    <p className="text-xs sm:text-sm text-slate-800 font-semibold leading-relaxed">
+                      {section.proTip}
+                    </p>
+                  </div>
+                )}
+              </section>
+
+              {idx === 1 && primaryProduct && (
+                <BlogProductCta product={primaryProduct} blogSlug={post.slug} variant="inline" />
               )}
-            </section>
+            </React.Fragment>
           ))}
 
           {/* Tags */}
@@ -321,6 +418,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </section>
         )}
 
+        {/* Bottom Conversion CTA */}
+        {primaryProduct && (
+          <BlogProductCta product={primaryProduct} blogSlug={post.slug} variant="bottom" />
+        )}
+
         {/* Related Product Bundles CTA */}
         {relatedBundles.length > 0 && (
           <section className="bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg space-y-5 border border-red-500/20">
@@ -346,7 +448,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               {relatedBundles.map((bundle) => (
                 <Link
                   key={bundle.id}
-                  href={`/product/${bundle.slug}`}
+                  href={`/product/${bundle.slug}?utm_source=blog&utm_medium=related_bundle&utm_campaign=${encodeURIComponent(post.slug)}`}
                   className="flex items-center gap-3 p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-red-500/40 transition-all group"
                 >
                   <img

@@ -140,6 +140,38 @@ function readCookieValue(name: string): string | undefined {
 }
 
 /**
+ * Captures the Blog article URL / slug when a visitor enters or buys from a /blog/[slug] guide
+ * so checkout, Firestore orders, and Telegram alerts show the exact blog source URL.
+ */
+export function captureBlogSourceAttribution(blogSlug?: string, explicitUrl?: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const pathname = window.location.pathname || '';
+    const isBlogPath = pathname.startsWith('/blog/') && pathname.length > '/blog/'.length;
+    const derivedSlug =
+      String(blogSlug || '').trim() ||
+      (isBlogPath ? pathname.replace(/^\/blog\//, '').split('/')[0] : '');
+
+    if (!derivedSlug && !explicitUrl) return;
+
+    const cleanSlug = derivedSlug.replace(/^\/+|\/+$/g, '');
+    const cleanUrl =
+      explicitUrl?.trim() ||
+      (cleanSlug
+        ? `${window.location.origin}/blog/${cleanSlug}`
+        : `${window.location.origin}${pathname}`);
+
+    sessionStorage.setItem('vaultzet_blog_source_url', cleanUrl);
+    localStorage.setItem('vaultzet_blog_source_url', cleanUrl);
+    if (cleanSlug) {
+      sessionStorage.setItem('vaultzet_blog_source_slug', cleanSlug);
+      localStorage.setItem('vaultzet_blog_source_slug', cleanSlug);
+    }
+    localStorage.setItem('vaultzet_blog_source_ts', String(Date.now()));
+  } catch {}
+}
+
+/**
  * Captures Meta Click ID (fbclid -> _fbc), _fbp cookie, and landing URL across navigations
  * so attribution persists even if UPI payment switches between Instagram In-App Browser and Chrome.
  */
@@ -228,6 +260,14 @@ export function captureMetaAttributionParams(): void {
 
     // Persist landing URL in both sessionStorage and persistent localStorage
     const currentUrl = window.location.href;
+    const currentPath = window.location.pathname || '';
+    const isBlogArticlePage =
+      currentPath.startsWith('/blog/') && currentPath.length > '/blog/'.length;
+
+    if (isBlogArticlePage) {
+      captureBlogSourceAttribution();
+    }
+
     const hasExplicitCampaignParams = Boolean(
       fbclid ||
         params.get('utm_source') ||
@@ -237,12 +277,21 @@ export function captureMetaAttributionParams(): void {
         params.get('ad_id') ||
         params.get('adset_id')
     );
-    if (!sessionStorage.getItem('vaultzet_landing_url') || hasExplicitCampaignParams) {
+    if (
+      !sessionStorage.getItem('vaultzet_landing_url') ||
+      hasExplicitCampaignParams ||
+      (isBlogArticlePage && !sessionStorage.getItem('vaultzet_meta_fbc'))
+    ) {
       sessionStorage.setItem('vaultzet_landing_url', currentUrl);
     }
     // Update landing URL if explicit campaign, click ID, external referrer, or new session
     const hasExternalRef = document.referrer && !document.referrer.includes(window.location.hostname);
-    if (!localStorage.getItem('vaultzet_landing_url') || hasExplicitCampaignParams || hasExternalRef) {
+    if (
+      !localStorage.getItem('vaultzet_landing_url') ||
+      hasExplicitCampaignParams ||
+      hasExternalRef ||
+      (isBlogArticlePage && !sessionStorage.getItem('vaultzet_meta_fbc'))
+    ) {
       localStorage.setItem('vaultzet_landing_url', currentUrl);
       localStorage.setItem('vaultzet_landing_url_ts', String(Date.now()));
     }
@@ -274,6 +323,8 @@ export function getMetaAttributionData(): {
   adsetId?: string;
   adId?: string;
   testEventCode?: string;
+  blogUrl?: string;
+  blogSlug?: string;
 } {
   if (typeof window === 'undefined') return {};
   captureMetaAttributionParams();
@@ -291,6 +342,8 @@ export function getMetaAttributionData(): {
   let adsetId: string | undefined;
   let adId: string | undefined;
   let testEventCode: string | undefined;
+  let blogUrl: string | undefined;
+  let blogSlug: string | undefined;
 
   try {
     if (!fbp) fbp = localStorage.getItem('vaultzet_meta_fbp') || undefined;
@@ -360,6 +413,35 @@ export function getMetaAttributionData(): {
       sessionStorage.getItem('vaultzet_ad_id') ||
       localStorage.getItem('vaultzet_ad_id') ||
       undefined;
+
+    const blogTs = Number(localStorage.getItem('vaultzet_blog_source_ts') || 0);
+    const blogCacheExpired =
+      blogTs > 0 &&
+      Date.now() - blogTs > 7 * 24 * 60 * 60 * 1000 &&
+      !sessionStorage.getItem('vaultzet_blog_source_url');
+
+    if (!blogCacheExpired) {
+      blogUrl =
+        sessionStorage.getItem('vaultzet_blog_source_url') ||
+        localStorage.getItem('vaultzet_blog_source_url') ||
+        undefined;
+      blogSlug =
+        sessionStorage.getItem('vaultzet_blog_source_slug') ||
+        localStorage.getItem('vaultzet_blog_source_slug') ||
+        undefined;
+    }
+
+    if (!blogUrl && eventSourceUrl && eventSourceUrl.toLowerCase().includes('/blog/')) {
+      try {
+        const parsed = new URL(eventSourceUrl, window.location.origin);
+        if (parsed.pathname.startsWith('/blog/') && parsed.pathname.length > '/blog/'.length) {
+          blogUrl = `${parsed.origin}${parsed.pathname}`;
+          if (!blogSlug) {
+            blogSlug = parsed.pathname.replace(/^\/blog\//, '').split('/')[0];
+          }
+        }
+      } catch {}
+    }
   } catch {}
 
   return omitUndefined({
@@ -377,6 +459,8 @@ export function getMetaAttributionData(): {
     adsetId,
     adId,
     testEventCode,
+    blogUrl,
+    blogSlug,
   });
 }
 

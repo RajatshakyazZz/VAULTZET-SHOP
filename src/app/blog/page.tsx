@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   description:
     'Master short-form video algorithms, faceless channel automation, high-RPM niches, and Instagram reels monetization with expert guides from Vaultzet Creator Lab.',
   keywords: [
+    'gta 6 reels bundle',
+    'gta 6 viral reels bundle download',
+    'gta 6 video bundle 4k',
     'instagram reels algorithm 2026',
     'how to go viral on reels',
     'high rpm shorts niches',
@@ -119,7 +122,7 @@ export default function BlogIndexPage() {
             <span>•</span>
             <span className="flex items-center gap-1.5">
               <BookOpen className="w-4 h-4 text-amber-400" />
-              <span>5 Comprehensive Deep-Dives</span>
+              <span>{BLOG_POSTS.length} Comprehensive Deep-Dives</span>
             </span>
           </div>
         </div>

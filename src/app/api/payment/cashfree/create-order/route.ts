@@ -363,6 +363,8 @@ export async function POST(request: Request) {
     if (clientAttr.adsetId) metaAttribution.adsetId = String(clientAttr.adsetId).trim();
     if (clientAttr.adId) metaAttribution.adId = String(clientAttr.adId).trim();
     if (clientAttr.testEventCode) metaAttribution.testEventCode = String(clientAttr.testEventCode).trim();
+    if (clientAttr.blogUrl) metaAttribution.blogUrl = String(clientAttr.blogUrl).trim();
+    if (clientAttr.blogSlug) metaAttribution.blogSlug = String(clientAttr.blogSlug).trim();
 
     if (db) {
       try {
