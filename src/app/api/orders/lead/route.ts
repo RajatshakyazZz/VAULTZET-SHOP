@@ -89,7 +89,9 @@ export async function POST(request: Request) {
 
     let scheduleOutcome: {
       scheduled: boolean;
+      mode?: 'resend_scheduled' | 'queue_sweep';
       outboxId?: string;
+      resendId?: string | null;
       dueAtMs?: number;
       reason?: string;
     } = { scheduled: false, reason: 'Incomplete email or phone' };
@@ -147,8 +149,12 @@ export async function POST(request: Request) {
       {
         success: true,
         scheduled: scheduleOutcome.scheduled,
+        mode: scheduleOutcome.mode || null,
         outboxId: scheduleOutcome.outboxId || null,
         dueAtMs: scheduleOutcome.dueAtMs || null,
+        scheduledInSec: scheduleOutcome.dueAtMs
+          ? Math.max(0, Math.round((scheduleOutcome.dueAtMs - Date.now()) / 1000))
+          : null,
         reason: scheduleOutcome.reason || null,
       },
       { headers: corsHeaders }

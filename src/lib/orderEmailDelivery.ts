@@ -346,6 +346,44 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
   `.trim();
 }
 
+export async function cancelScheduledResendEmail(emailId: string): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  const cleanId = String(emailId || '').trim();
+  if (!cleanId) return { success: false, error: 'Missing Resend email ID' };
+
+  const resendApiKey = (
+    process.env.RESEND_API_KEY ||
+    process.env.EMAIL_API_KEY ||
+    ''
+  ).trim();
+  if (!resendApiKey) {
+    return { success: false, error: 'RESEND_API_KEY missing' };
+  }
+
+  try {
+    const res = await fetch(`https://api.resend.com/emails/${encodeURIComponent(cleanId)}/cancel`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        'Content-Type': 'application/json',
+      },
+    });
+    if (res.ok) {
+      console.log(`[Resend Cancel] Canceled scheduled email: ${cleanId}`);
+      return { success: true };
+    }
+    const errData = await res.json().catch(() => ({}));
+    return {
+      success: false,
+      error: errData?.message || errData?.error?.message || `HTTP ${res.status}`,
+    };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Cancel request failed' };
+  }
+}
+
 export async function sendTransactionalEmail(options: {
   to: string;
   recipientName?: string;
@@ -353,6 +391,7 @@ export async function sendTransactionalEmail(options: {
   html: string;
   contextLabel: string;
   forceResend?: boolean;
+  scheduledAt?: string;
 }): Promise<EmailDeliveryResult> {
   const targetEmail = options.to?.trim().toLowerCase();
 
@@ -372,23 +411,31 @@ export async function sendTransactionalEmail(options: {
   if (resendApiKey) {
     try {
       const fromEmail = (process.env.RESEND_FROM_EMAIL || process.env.EMAIL_FROM || 'VaultZet <orders@vaultzet.shop>').trim();
+      const payload: Record<string, any> = {
+        from: fromEmail,
+        to: [targetEmail],
+        subject: options.subject,
+        html: options.html,
+      };
+      if (options.scheduledAt) {
+        payload.scheduled_at = options.scheduledAt;
+      }
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${resendApiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: [targetEmail],
-          subject: options.subject,
-          html: options.html,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.id) {
-        console.log(`[${options.contextLabel}] Successfully sent via Resend: ID ${data.id}`);
+        console.log(
+          `[${options.contextLabel}] Successfully ${
+            options.scheduledAt ? `scheduled for ${options.scheduledAt}` : 'sent'
+          } via Resend: ID ${data.id}`
+        );
         return {
           success: true,
           provider: 'resend',
@@ -406,7 +453,7 @@ export async function sendTransactionalEmail(options: {
       lastResendError = err?.message || 'Resend request exception';
       console.error(`[${options.contextLabel}] Resend dispatch exception:`, err);
     }
-  } else if (options.forceResend) {
+  } else if (options.forceResend || options.scheduledAt) {
     return {
       success: false,
       skipped: true,
@@ -414,7 +461,7 @@ export async function sendTransactionalEmail(options: {
     };
   }
 
-  if (options.forceResend) {
+  if (options.forceResend || options.scheduledAt) {
     return {
       success: false,
       error: lastResendError || 'Resend delivery failed',

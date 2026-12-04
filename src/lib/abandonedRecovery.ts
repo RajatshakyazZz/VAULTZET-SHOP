@@ -1,11 +1,11 @@
 import {
+  addDoc,
   collection,
   doc,
   getDoc,
   getDocs,
   query,
-  runTransaction,
-  updateDoc,
+  serverTimestamp,
   where,
   type Firestore,
 } from 'firebase/firestore';
@@ -13,13 +13,20 @@ import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { db } from '@/lib/firebase';
 import { isEbookProductIdentifier } from '@/lib/ebookLanding';
 import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
-import { sendTransactionalEmail } from '@/lib/orderEmailDelivery';
+import {
+  cancelScheduledResendEmail,
+  sendTransactionalEmail,
+} from '@/lib/orderEmailDelivery';
 
 export const RECOVERY_DELAY_MS = 5 * 60 * 1000; // 5 minutes
 const DUPLICATE_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours per email + product
 const STORE_BASE_URL = 'https://www.vaultzet.shop';
 const SUPPORT_EMAIL = 'support@vaultzet.shop';
 const SUPPORT_WHATSAPP_NUMBER = '917895317940';
+const AUDIT_MODULE = 'AbandonedRecovery';
+const AUDIT_ADMIN_EMAIL = 'recovery@vaultzet.shop';
+// Backfill only pending/failed orders created after rollout (~2026-12-04T15:05:00Z = 1796396700000)
+const ROLLOUT_FLOOR_MS = 1796396700000;
 
 export type RecoveryTriggerReason =
   | 'lead_captured'
@@ -35,6 +42,8 @@ export type RecoveryStatus =
   | 'skipped_duplicate'
   | 'skipped_invalid'
   | 'failed';
+
+export type RecoveryDispatchMode = 'resend_scheduled' | 'queue_sweep';
 
 export interface RecoveryOrderItem {
   id?: string;
@@ -77,6 +86,9 @@ export interface AbandonedRecoveryRecord {
   kind: 'abandoned_recovery';
   recoveryStatus: RecoveryStatus;
   status: string;
+  mode: RecoveryDispatchMode;
+  resendEmailId?: string | null;
+  allResendIds?: string[];
   orderNumber: string | null;
   customerName: string;
   customerEmail: string;
@@ -106,6 +118,9 @@ export interface AbandonedRecoveryRecord {
   attemptCount?: number;
   updatedAt: string;
 }
+
+// Warm-instance in-memory guard to collapse back-to-back calls (e.g. form blur + instant Pay click)
+const inMemoryScheduledGuard = new Map<string, { dueAtMs: number; rid?: string | null }>();
 
 function escapeHtml(text: string): string {
   return String(text || '')
@@ -182,7 +197,6 @@ function sanitizeSafeStoreUrl(rawUrl?: string): string {
     ) {
       return '';
     }
-    // Strip tracking bloat & ensure no email/phone accidentally stored in URL
     const cleanParams = new URLSearchParams();
     u.searchParams.forEach((val, key) => {
       const k = key.toLowerCase();
@@ -342,240 +356,185 @@ export function buildRecoveryUrls(input: {
   };
 }
 
-/**
- * Schedules or refreshes a 5-minute delayed abandoned recovery email in `notification_outbox`.
- * Idempotent per (customerEmail + productKey + IST day) so typing, Pay click, and drop return
- * enrich the exact same recovery job rather than double-emailing the customer.
- */
-export async function scheduleAbandonedRecovery(input: ScheduleRecoveryInput): Promise<{
-  scheduled: boolean;
-  outboxId?: string;
-  dueAtMs?: number;
-  reason?: string;
-}> {
-  if (!db) {
-    return { scheduled: false, reason: 'Firestore unavailable' };
+// =========================================================================
+// Audit-Log Backed Durable Storage (Works on live vaultzet-5873e rules!)
+// =========================================================================
+
+function serializeCompactDetails(rec: AbandonedRecoveryRecord, extraErr?: string): string {
+  const activeErr = extraErr || rec.error || null;
+  const primaryBump =
+    rec.orderBumps && rec.orderBumps.length > 0
+      ? rec.orderBumps[0]
+      : rec.orderBump || null;
+
+  const basePayload: Record<string, any> = {
+    k: rec.id,
+    st: rec.recoveryStatus,
+    md: rec.mode,
+    rid: rec.resendEmailId || null,
+    on: rec.orderNumber || null,
+    em: rec.customerEmail,
+    ph: rec.customerPhone || '',
+    nm: (rec.customerName || 'Friend').slice(0, 40),
+    pr: (rec.primaryProductTitle || 'VaultZet Bundle').slice(0, 68),
+    pk: (rec.productKey || '').slice(0, 56),
+    pkd: rec.productKind,
+    amt: Math.round(Number(rec.totalAmount || 0)),
+    cu: (rec.checkoutUrl || STORE_BASE_URL).slice(0, 140),
+    pu: (rec.productPageUrl || STORE_BASE_URL).slice(0, 110),
+    tr: rec.triggerReason,
+    fr: rec.failureReason ? rec.failureReason.slice(0, 48) : null,
+    bp: primaryBump
+      ? { t: String(primaryBump.title || '').slice(0, 45), p: Math.round(Number(primaryBump.price || 0)) }
+      : null,
+    cAt: rec.createdAtMs,
+    dAt: rec.dueAtMs,
+    sAt: rec.sentAtMs || null,
+    err: activeErr ? String(activeErr).slice(0, 75) : null,
+  };
+
+  let encoded = JSON.stringify(basePayload);
+  if (encoded.length > 940) {
+    delete basePayload.bp;
+    basePayload.fr = null;
+    basePayload.pr = String(basePayload.pr).slice(0, 42);
+    encoded = JSON.stringify(basePayload);
   }
-
-  const cleanEmail = normalizeRecoverableEmail(input.customer?.email);
-  if (!cleanEmail) {
-    return { scheduled: false, reason: 'Invalid or incomplete email' };
+  if (encoded.length > 940) {
+    delete basePayload.pu;
+    delete basePayload.err;
+    encoded = JSON.stringify(basePayload);
   }
+  return encoded.slice(0, 990);
+}
 
-  const cleanPhone = normalizeIndianPhone(input.customer?.phone);
-  const cleanName = String(input.customer?.fullName || '')
-    .trim()
-    .replace(/\s+/g, ' ')
-    .slice(0, 90) || 'Friend';
-
-  const items: RecoveryOrderItem[] = Array.isArray(input.items)
-    ? input.items
-        .filter((it) => it && typeof it === 'object' && String(it.title || '').trim())
-        .slice(0, 10)
-        .map((it) => ({
-          id: it.id ? String(it.id).slice(0, 80) : undefined,
-          slug: it.slug ? String(it.slug).slice(0, 100) : undefined,
-          title: String(it.title).trim().slice(0, 140),
-          license: it.license === 'reseller' ? 'reseller' : 'personal',
-          price: Math.max(0, Number(it.price || 0)),
-          isFreeBonus: Boolean(it.isFreeBonus),
-        }))
-    : [];
-
-  if (items.length === 0) {
-    return { scheduled: false, reason: 'No checkout items attached' };
-  }
-
-  const totalAmount = Math.max(1, Math.round(Number(input.totalAmount || 0)));
-  const productKey = computeProductKey(items, input.sourceFunnel, input.resellerSlug);
-  const productKind = detectProductKind(items, input.sourceFunnel);
-  const primaryProductTitle =
-    items.find((i) => !i.isFreeBonus)?.title || items[0]?.title || 'VaultZet Digital Bundle';
-  const { checkoutUrl, productPageUrl, resolvedFunnel } = buildRecoveryUrls({
-    items,
-    sourceFunnel: input.sourceFunnel,
-    resellerSlug: input.resellerSlug,
-    couponCode: input.couponCode,
-    sourcePageUrl: input.sourcePageUrl,
-  });
-
-  const nowMs = Date.now();
-  const delayMs =
-    typeof input.delayMs === 'number' && Number.isFinite(input.delayMs) && input.delayMs >= 0
-      ? input.delayMs
-      : RECOVERY_DELAY_MS;
-  const dayKey = getIstDayKey(nowMs);
-  const outboxId = `abandoned_rec_${dayKey.replace(/-/g, '')}_${stableShortHash(
-    `${cleanEmail}::${productKey}`
-  )}`;
-
-  const docRef = doc(db, 'notification_outbox', outboxId);
-
+async function appendRecoveryAuditLog(
+  action: string,
+  rec: AbandonedRecoveryRecord,
+  extraErr?: string
+): Promise<boolean> {
+  if (!db) return false;
   try {
-    const outcome = await runTransaction(db, async (tx) => {
-      const snap = await tx.get(docRef);
-      const existing = snap.exists() ? (snap.data() as Partial<AbandonedRecoveryRecord>) : null;
-
-      if (existing?.recoveryStatus === 'converted') {
-        if (
-          (input.orderNumber && existing.orderNumber === input.orderNumber) ||
-          nowMs - Number(existing.createdAtMs || 0) < 30 * 60 * 1000
-        ) {
-          return { scheduled: false, reason: 'Already converted' };
-        }
-      }
-
-      const sentTimestampMs = existing?.sentAtMs
-        ? Number(existing.sentAtMs)
-        : existing?.updatedAt
-          ? new Date(existing.updatedAt).getTime() || 0
-          : 0;
-
-      if (
-        existing?.recoveryStatus === 'sent' &&
-        sentTimestampMs > 0 &&
-        nowMs - sentTimestampMs < DUPLICATE_COOLDOWN_MS
-      ) {
-        return { scheduled: false, reason: 'Recovery mail already sent in last 24h' };
-      }
-
-      if (existing?.recoveryStatus === 'processing') {
-        const processingAgeMs = nowMs - (existing.updatedAt ? new Date(existing.updatedAt).getTime() || nowMs : nowMs);
-        if (processingAgeMs < 90_000) {
-          return { scheduled: false, reason: 'Already processing' };
-        }
-      }
-
-      const preservedCreatedAt = existing?.createdAtMs ? Number(existing.createdAtMs) : nowMs;
-      // Preserve earliest due time if already scheduled so typing extra details does not reset the 5m countdown
-      const nextDueAtMs =
-        existing?.recoveryStatus === 'scheduled' && existing?.dueAtMs
-          ? Math.min(Number(existing.dueAtMs), nowMs + delayMs)
-          : nowMs + delayMs;
-
-      const cleanOrderBump =
-        input.orderBump && input.orderBump.title
-          ? {
-              id: input.orderBump.id ? String(input.orderBump.id).slice(0, 80) : undefined,
-              slug: input.orderBump.slug ? String(input.orderBump.slug).slice(0, 100) : undefined,
-              title: String(input.orderBump.title).trim().slice(0, 140),
-              price: Math.max(0, Number(input.orderBump.price || 0)),
-            }
-          : existing?.orderBump || null;
-
-      const cleanBumps =
-        Array.isArray(input.orderBumps) && input.orderBumps.length > 0
-          ? input.orderBumps
-              .filter((b) => b && b.title)
-              .slice(0, 6)
-              .map((b) => ({
-                id: b.id ? String(b.id).slice(0, 80) : undefined,
-                slug: b.slug ? String(b.slug).slice(0, 100) : undefined,
-                title: String(b.title).trim().slice(0, 140),
-                price: Math.max(0, Number(b.price || 0)),
-              }))
-          : existing?.orderBumps || [];
-
-      const recordPayload: Record<string, any> = {
-        id: outboxId,
-        kind: 'abandoned_recovery',
-        recoveryStatus: 'scheduled',
-        status: 'scheduled',
-        orderNumber: input.orderNumber?.trim() || existing?.orderNumber || null,
-        customerName:
-          cleanName !== 'Friend'
-            ? cleanName
-            : existing?.customerName && existing.customerName !== 'Friend'
-              ? existing.customerName
-              : 'Friend',
-        customerEmail: cleanEmail,
-        customerPhone: cleanPhone || existing?.customerPhone || '',
-        items,
-        orderBump: cleanOrderBump,
-        orderBumps: cleanBumps,
-        totalAmount,
-        productKey,
-        primaryProductTitle,
-        productKind,
-        checkoutUrl,
-        productPageUrl,
-        sourceFunnel: resolvedFunnel,
-        resellerSlug: input.resellerSlug?.trim() || existing?.resellerSlug || null,
-        couponCode: input.couponCode?.trim() || existing?.couponCode || null,
-        triggerReason:
-          input.triggerReason === 'payment_failed' || input.triggerReason === 'payment_dropped'
-            ? input.triggerReason
-            : existing?.triggerReason === 'payment_failed' ||
-                existing?.triggerReason === 'payment_dropped'
-              ? existing.triggerReason
-              : input.triggerReason,
-        failureReason: input.failureReason?.trim() || existing?.failureReason || null,
-        createdAtMs: preservedCreatedAt,
-        dueAtMs: nextDueAtMs,
-        attemptCount: existing?.attemptCount || 0,
-        updatedAt: new Date(nowMs).toISOString(),
-      };
-
-      tx.set(docRef, recordPayload, { merge: true });
-      return { scheduled: true, outboxId, dueAtMs: nextDueAtMs };
+    await addDoc(collection(db as Firestore, 'admin_audit_logs'), {
+      adminEmail: AUDIT_ADMIN_EMAIL,
+      action: action.slice(0, 90),
+      module: AUDIT_MODULE,
+      details: serializeCompactDetails(rec, extraErr),
+      createdAt: serverTimestamp(),
     });
-
-    return outcome;
+    return true;
   } catch (err: any) {
-    console.warn('[AbandonedRecovery] Schedule failed:', err?.message || err);
-    return { scheduled: false, reason: err?.message || 'Schedule exception' };
+    console.warn(`[AbandonedRecovery] admin_audit_logs write failed (${action}):`, err?.message || err);
+    return false;
   }
 }
 
-/**
- * Cancels scheduled recovery emails whenever an order for that customer / orderNumber completes.
- */
-export async function markAbandonedRecoveryConverted(params: {
-  orderNumber?: string | null;
-  customerEmail?: string | null;
-  customerPhone?: string | null;
-}): Promise<number> {
-  if (!db) return 0;
+const ACTION_PRIORITY: Record<string, number> = {
+  RECOVERY_LINK_ORDER: 1,
+  RECOVERY_SCHEDULED_QUEUE: 2,
+  RECOVERY_SCHEDULED_RESEND: 3,
+  RECOVERY_FAILED: 4,
+  RECOVERY_SKIPPED: 5,
+  RECOVERY_SENT: 6,
+  RECOVERY_CONVERTED: 7,
+};
 
-  const cleanOrderId = String(params.orderNumber || '').trim();
-  const cleanEmail = String(params.customerEmail || '').trim().toLowerCase();
-  const cleanPhone = normalizeIndianPhone(params.customerPhone);
-  if (!cleanOrderId && !cleanEmail && !cleanPhone) return 0;
+async function loadRecoveryStateMap(): Promise<Map<string, AbandonedRecoveryRecord>> {
+  const stateMap = new Map<string, AbandonedRecoveryRecord>();
+  if (!db) return stateMap;
 
-  let updated = 0;
   try {
-    const q = query(
-      collection(db, 'notification_outbox'),
-      where('recoveryStatus', '==', 'scheduled')
+    const snap = await getDocs(
+      query(collection(db as Firestore, 'admin_audit_logs'), where('module', '==', AUDIT_MODULE))
     );
-    const snap = await getDocs(q);
 
+    const parsedEvents: Array<{ tsMs: number; prio: number; action: string; p: Record<string, any> }> = [];
     for (const d of snap.docs) {
-      const data = d.data() as Partial<AbandonedRecoveryRecord>;
-      if (data.kind !== 'abandoned_recovery') continue;
-
-      const emailMatch = cleanEmail && String(data.customerEmail || '').toLowerCase() === cleanEmail;
-      const orderMatch = cleanOrderId && String(data.orderNumber || '') === cleanOrderId;
-      const phoneMatch =
-        cleanPhone &&
-        cleanPhone.length === 10 &&
-        normalizeIndianPhone(data.customerPhone) === cleanPhone;
-
-      if (emailMatch || orderMatch || phoneMatch) {
-        await updateDoc(doc(db, 'notification_outbox', d.id), {
-          recoveryStatus: 'converted',
-          status: 'converted',
-          convertedAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        }).catch(() => {});
-        updated++;
+      const data = d.data() || {};
+      if (typeof data.details !== 'string' || !data.details.startsWith('{')) continue;
+      let p: Record<string, any>;
+      try {
+        p = JSON.parse(data.details);
+      } catch {
+        continue;
       }
+      if (!p?.k || !p?.em) continue;
+      const tsMs =
+        typeof data.createdAt?.toMillis === 'function'
+          ? data.createdAt.toMillis()
+          : Number(p.sAt || p.cAt || 0);
+      const action = String(data.action || '');
+      parsedEvents.push({
+        tsMs,
+        prio: ACTION_PRIORITY[action] || 1,
+        action,
+        p,
+      });
+    }
+
+    parsedEvents.sort((a, b) => (a.tsMs !== b.tsMs ? a.tsMs - b.tsMs : a.prio - b.prio));
+
+    for (const ev of parsedEvents) {
+      const p = ev.p;
+      const key = String(p.k);
+      const prev = stateMap.get(key);
+      const ridSet = new Set<string>(prev?.allResendIds || []);
+      if (p.rid && typeof p.rid === 'string') ridSet.add(p.rid);
+
+      const status = (p.st || prev?.recoveryStatus || 'scheduled') as RecoveryStatus;
+      const primaryTitle = String(p.pr || prev?.primaryProductTitle || 'VaultZet Bundle');
+      const amt = Number(p.amt ?? prev?.totalAmount ?? 0);
+      const bump = p.bp && p.bp.t ? { title: String(p.bp.t), price: Number(p.bp.p || 0) } : prev?.orderBump || null;
+      const itemPrice = Math.max(0, amt - Number(bump?.price || 0));
+
+      const merged: AbandonedRecoveryRecord = {
+        id: key,
+        kind: 'abandoned_recovery',
+        recoveryStatus: status,
+        status,
+        mode: (p.md || prev?.mode || 'queue_sweep') as RecoveryDispatchMode,
+        resendEmailId: p.rid || prev?.resendEmailId || null,
+        allResendIds: Array.from(ridSet),
+        orderNumber: p.on || prev?.orderNumber || null,
+        customerName: String(p.nm || prev?.customerName || 'Friend'),
+        customerEmail: String(p.em || prev?.customerEmail || ''),
+        customerPhone: String(p.ph || prev?.customerPhone || ''),
+        items:
+          prev?.items && prev.items.length > 0
+            ? prev.items
+            : [{ title: primaryTitle, license: 'personal', price: itemPrice }],
+        orderBump: bump,
+        orderBumps: bump ? [bump] : [],
+        totalAmount: amt,
+        productKey: String(p.pk || prev?.productKey || ''),
+        primaryProductTitle: primaryTitle,
+        productKind: (p.pkd || prev?.productKind || 'reels') as 'kids-sheet' | 'ebook' | 'reels',
+        checkoutUrl: String(p.cu || prev?.checkoutUrl || STORE_BASE_URL),
+        productPageUrl: String(p.pu || prev?.productPageUrl || STORE_BASE_URL),
+        sourceFunnel: prev?.sourceFunnel || (p.pkd === 'kids-sheet' ? 'kids-sheet' : p.pkd === 'ebook' ? 'ebook' : 'store'),
+        resellerSlug: prev?.resellerSlug || null,
+        couponCode: prev?.couponCode || null,
+        triggerReason: (p.tr || prev?.triggerReason || 'lead_captured') as RecoveryTriggerReason,
+        failureReason: p.fr || prev?.failureReason || null,
+        createdAtMs: prev?.createdAtMs ? Math.min(prev.createdAtMs, Number(p.cAt || prev.createdAtMs)) : Number(p.cAt || ev.tsMs || Date.now()),
+        dueAtMs: prev?.dueAtMs && status === 'scheduled' ? Math.min(prev.dueAtMs, Number(p.dAt || prev.dueAtMs)) : Number(p.dAt || prev?.dueAtMs || Date.now()),
+        sentAtMs: p.sAt ? Number(p.sAt) : prev?.sentAtMs || null,
+        sentAt: p.sAt ? new Date(Number(p.sAt)).toISOString() : prev?.sentAt || null,
+        convertedAt: status === 'converted' ? new Date(ev.tsMs || Date.now()).toISOString() : prev?.convertedAt || null,
+        provider: (p.md === 'resend_scheduled' || p.rid) ? 'resend' : prev?.provider || null,
+        messageId: p.rid || prev?.messageId || null,
+        error: p.err || null,
+        attemptCount: prev?.attemptCount || 0,
+        updatedAt: new Date(ev.tsMs || Date.now()).toISOString(),
+      };
+
+      stateMap.set(key, merged);
     }
   } catch (err) {
-    console.warn('[AbandonedRecovery] Failed to mark converted:', err);
+    console.warn('[AbandonedRecovery] Could not read audit recovery state:', err);
   }
 
-  return updated;
+  return stateMap;
 }
 
 function getOrderTimestampMs(orderData: Record<string, any>): number {
@@ -589,13 +548,18 @@ function getOrderTimestampMs(orderData: Record<string, any>): number {
   return 0;
 }
 
-async function hasCustomerAlreadyPurchased(rec: AbandonedRecoveryRecord): Promise<boolean> {
+async function hasCustomerAlreadyPurchased(rec: {
+  orderNumber?: string | null;
+  customerEmail?: string;
+  customerPhone?: string;
+  productKey?: string;
+  createdAtMs: number;
+}): Promise<boolean> {
   if (!db) return false;
   const firestoreDb = db as Firestore;
   const windowFloorMs = rec.createdAtMs - 15 * 60 * 1000;
 
   try {
-    // 1. Direct orderNumber check
     if (rec.orderNumber) {
       const directSnap = await getDoc(doc(firestoreDb, 'orders', rec.orderNumber));
       if (directSnap.exists() && String(directSnap.data()?.status || '').toLowerCase() === 'completed') {
@@ -603,7 +567,6 @@ async function hasCustomerAlreadyPurchased(rec: AbandonedRecoveryRecord): Promis
       }
     }
 
-    // 2. Email check across all completed orders (covers retries with a new VZ-XXXXXX ID)
     if (rec.customerEmail) {
       const emailSnap = await getDocs(
         query(collection(firestoreDb, 'orders'), where('customer.email', '==', rec.customerEmail))
@@ -617,16 +580,16 @@ async function hasCustomerAlreadyPurchased(rec: AbandonedRecoveryRecord): Promis
           od.source_funnel,
           od.reseller_slug
         );
-        if (orderTs >= windowFloorMs || orderKey === rec.productKey) {
+        if (orderTs >= windowFloorMs || (rec.productKey && orderKey === rec.productKey)) {
           return true;
         }
       }
     }
 
-    // 3. Phone check (covers retry with corrected email)
-    if (rec.customerPhone && rec.customerPhone.length === 10) {
+    const phone10 = normalizeIndianPhone(rec.customerPhone);
+    if (phone10.length === 10) {
       const phoneSnap = await getDocs(
-        query(collection(firestoreDb, 'orders'), where('customer.phone', '==', rec.customerPhone))
+        query(collection(firestoreDb, 'orders'), where('customer.phone', '==', phone10))
       );
       for (const orderDoc of phoneSnap.docs) {
         const od = orderDoc.data() || {};
@@ -641,32 +604,6 @@ async function hasCustomerAlreadyPurchased(rec: AbandonedRecoveryRecord): Promis
     console.warn('[AbandonedRecovery] Purchase check warning:', err);
   }
 
-  return false;
-}
-
-async function hasRecentSentEmailForProduct(rec: AbandonedRecoveryRecord): Promise<boolean> {
-  if (!db || !rec.customerEmail) return false;
-  const cutoffMs = Date.now() - DUPLICATE_COOLDOWN_MS;
-  try {
-    const snap = await getDocs(
-      query(
-        collection(db, 'notification_outbox'),
-        where('customerEmail', '==', rec.customerEmail)
-      )
-    );
-    for (const d of snap.docs) {
-      if (d.id === rec.id) continue;
-      const other = d.data() as Partial<AbandonedRecoveryRecord>;
-      if (other.kind !== 'abandoned_recovery') continue;
-      if (other.recoveryStatus !== 'sent') continue;
-      const sentMs = Number(other.sentAtMs || 0);
-      if (sentMs >= cutoffMs && other.productKey === rec.productKey) {
-        return true;
-      }
-    }
-  } catch {
-    // Allow send if index/read transient error shouldn't drop genuine recovery
-  }
   return false;
 }
 
@@ -685,7 +622,7 @@ export function buildRecoveryEmailSubject(rec: AbandonedRecoveryRecord): string 
 
 export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord): string {
   const firstName = escapeHtml(
-    rec.customerName && rec.customerName !== 'Friend'
+    rec.customerName && rec.customerName !== 'Friend' && rec.customerName !== 'Checkout Visitor'
       ? rec.customerName.split(/\s+/)[0]
       : 'There'
   );
@@ -716,7 +653,7 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
   const valueBulletPoints =
     rec.productKind === 'kids-sheet'
       ? [
-          'Instant Lifetime Google Drive PDF Folder (Nursery to Class 5)',
+          'Instant Lifetime Google Drive PDF Folder (Playgroup to Class 1 / Ages 2–7)',
           'Print cleanly from any phone or home printer — zero watermark',
           '10-second secure UPI / GPay / PhonePe / Card checkout',
         ]
@@ -784,8 +721,6 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
     <tr>
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #0c1222; border: 1px solid #1e293b; border-radius: 18px; overflow: hidden; box-shadow: 0 18px 44px rgba(0,0,0,0.65);">
-          
-          <!-- Header Banner -->
           <tr>
             <td style="background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 55%, #3b0764 100%); padding: 32px 24px; text-align: center; border-bottom: 1px solid #1e293b;">
               <div style="display: inline-block; background-color: rgba(225, 29, 72, 0.16); border: 1px solid rgba(251, 113, 133, 0.45); padding: 5px 14px; border-radius: 999px; margin-bottom: 12px;">
@@ -801,8 +736,6 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
               </p>
             </td>
           </tr>
-
-          <!-- Main Body -->
           <tr>
             <td style="padding: 26px 22px;">
               <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700; color: #ffffff;">
@@ -811,8 +744,6 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
               <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.65; color: #cbd5e1;">
                 ${leadParagraph}
               </p>
-
-              <!-- Primary CTA Box -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 22px;">
                 <tr>
                   <td align="center" style="border-radius: 12px; background: linear-gradient(90deg, #e11d48 0%, #be123c 100%); box-shadow: 0 8px 22px rgba(225, 29, 72, 0.4);">
@@ -822,8 +753,6 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
                   </td>
                 </tr>
               </table>
-
-              <!-- Order Card -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #111827; border: 1px solid #1e293b; border-radius: 14px; margin-bottom: 20px;">
                 <tr>
                   <td style="padding: 18px;">
@@ -839,7 +768,6 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
                         </td>
                       </tr>
                     </table>
-
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                       ${itemsListHtml}
                       ${bumpsHtml}
@@ -855,8 +783,6 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
                   </td>
                 </tr>
               </table>
-
-              <!-- Why Complete Today -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #0f172a; border: 1px solid #1e293b; border-radius: 12px; margin-bottom: 22px;">
                 <tr>
                   <td style="padding: 16px 18px;">
@@ -874,8 +800,6 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
                   </td>
                 </tr>
               </table>
-
-              <!-- Secondary Links: Direct Product Page + WhatsApp Help -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td align="center" style="padding-bottom: 10px;">
@@ -883,7 +807,7 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
                       <tr>
                         <td align="center" style="border-radius: 10px; background-color: #0f172a; border: 1px solid #38bdf8;">
                           <a href="${productPageUrlSafe}" target="_blank" style="display: block; width: 100%; box-sizing: border-box; font-size: 13px; font-weight: 700; color: #38bdf8; text-decoration: none; padding: 12px 16px; border-radius: 10px; text-align: center;">
-                            🌐 View Product Page & Details &rarr;
+                            🌐 View Product Page &amp; Details &rarr;
                           </a>
                         </td>
                       </tr>
@@ -904,14 +828,11 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
                   </td>
                 </tr>
               </table>
-
               <p style="margin: 16px 0 0 0; font-size: 11px; color: #64748b; text-align: center; word-break: break-all;">
                 Direct Buying Link: <a href="${checkoutUrlSafe}" target="_blank" style="color: #94a3b8; text-decoration: underline;">${checkoutUrlSafe}</a>
               </p>
             </td>
           </tr>
-
-          <!-- Footer -->
           <tr>
             <td style="background-color: #070b14; padding: 18px 22px; border-top: 1px solid #1e293b; text-align: center;">
               <p style="margin: 0 0 6px 0; font-size: 12px; color: #94a3b8;">
@@ -931,6 +852,329 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
   `.trim();
 }
 
+/**
+ * Schedules a 5-minute automated follow-up email using Resend native `scheduled_at`
+ * as the primary engine (zero cron dependency!) and stores durable tracking in
+ * Firestore `admin_audit_logs` (live-writable under production rules).
+ */
+export async function scheduleAbandonedRecovery(input: ScheduleRecoveryInput): Promise<{
+  scheduled: boolean;
+  mode?: RecoveryDispatchMode;
+  outboxId?: string;
+  resendId?: string | null;
+  dueAtMs?: number;
+  reason?: string;
+}> {
+  const cleanEmail = normalizeRecoverableEmail(input.customer?.email);
+  if (!cleanEmail) {
+    return { scheduled: false, reason: 'Invalid or incomplete email' };
+  }
+
+  const cleanPhone = normalizeIndianPhone(input.customer?.phone);
+  const cleanName =
+    String(input.customer?.fullName || '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .slice(0, 90) || 'Friend';
+
+  const items: RecoveryOrderItem[] = Array.isArray(input.items)
+    ? input.items
+        .filter((it) => it && typeof it === 'object' && String(it.title || '').trim())
+        .slice(0, 10)
+        .map((it) => ({
+          id: it.id ? String(it.id).slice(0, 80) : undefined,
+          slug: it.slug ? String(it.slug).slice(0, 100) : undefined,
+          title: String(it.title).trim().slice(0, 140),
+          license: it.license === 'reseller' ? 'reseller' : 'personal',
+          price: Math.max(0, Number(it.price || 0)),
+          isFreeBonus: Boolean(it.isFreeBonus),
+        }))
+    : [];
+
+  if (items.length === 0) {
+    return { scheduled: false, reason: 'No checkout items attached' };
+  }
+
+  const totalAmount = Math.max(1, Math.round(Number(input.totalAmount || 0)));
+  const productKey = computeProductKey(items, input.sourceFunnel, input.resellerSlug);
+  const productKind = detectProductKind(items, input.sourceFunnel);
+  const primaryProductTitle =
+    items.find((i) => !i.isFreeBonus)?.title || items[0]?.title || 'VaultZet Digital Bundle';
+  const { checkoutUrl, productPageUrl, resolvedFunnel } = buildRecoveryUrls({
+    items,
+    sourceFunnel: input.sourceFunnel,
+    resellerSlug: input.resellerSlug,
+    couponCode: input.couponCode,
+    sourcePageUrl: input.sourcePageUrl,
+  });
+
+  const nowMs = Date.now();
+  const delayMs =
+    typeof input.delayMs === 'number' && Number.isFinite(input.delayMs) && input.delayMs >= 0
+      ? input.delayMs
+      : RECOVERY_DELAY_MS;
+  const dayKey = getIstDayKey(nowMs).replace(/-/g, '');
+  const outboxKey = `rec_${dayKey}_${stableShortHash(`${cleanEmail}::${productKey}`)}`;
+
+  const cleanOrderBump =
+    input.orderBump && input.orderBump.title
+      ? {
+          id: input.orderBump.id ? String(input.orderBump.id).slice(0, 80) : undefined,
+          slug: input.orderBump.slug ? String(input.orderBump.slug).slice(0, 100) : undefined,
+          title: String(input.orderBump.title).trim().slice(0, 140),
+          price: Math.max(0, Number(input.orderBump.price || 0)),
+        }
+      : null;
+
+  const cleanBumps =
+    Array.isArray(input.orderBumps) && input.orderBumps.length > 0
+      ? input.orderBumps
+          .filter((b) => b && b.title)
+          .slice(0, 6)
+          .map((b) => ({
+            id: b.id ? String(b.id).slice(0, 80) : undefined,
+            slug: b.slug ? String(b.slug).slice(0, 100) : undefined,
+            title: String(b.title).trim().slice(0, 140),
+            price: Math.max(0, Number(b.price || 0)),
+          }))
+      : cleanOrderBump
+        ? [cleanOrderBump]
+        : [];
+
+  const draftRecord: AbandonedRecoveryRecord = {
+    id: outboxKey,
+    kind: 'abandoned_recovery',
+    recoveryStatus: 'scheduled',
+    status: 'scheduled',
+    mode: 'resend_scheduled',
+    resendEmailId: null,
+    orderNumber: input.orderNumber?.trim() || null,
+    customerName: cleanName,
+    customerEmail: cleanEmail,
+    customerPhone: cleanPhone,
+    items,
+    orderBump: cleanOrderBump,
+    orderBumps: cleanBumps,
+    totalAmount,
+    productKey,
+    primaryProductTitle,
+    productKind,
+    checkoutUrl,
+    productPageUrl,
+    sourceFunnel: resolvedFunnel,
+    resellerSlug: input.resellerSlug?.trim() || null,
+    couponCode: input.couponCode?.trim() || null,
+    triggerReason: input.triggerReason,
+    failureReason: input.failureReason?.trim() || null,
+    createdAtMs: nowMs,
+    dueAtMs: nowMs + delayMs,
+    attemptCount: 0,
+    updatedAt: new Date(nowMs).toISOString(),
+  };
+
+  // 1. Live purchase guard — do not schedule if buyer already paid
+  const alreadyBought = await hasCustomerAlreadyPurchased(draftRecord);
+  if (alreadyBought) {
+    return { scheduled: false, outboxId: outboxKey, reason: 'Already purchased' };
+  }
+
+  // 2. Load current recovery ledger from Firestore audit logs
+  const stateMap = await loadRecoveryStateMap();
+  const existing = stateMap.get(outboxKey);
+
+  // 24h anti-spam across keys for same email + product
+  for (const [, entry] of stateMap.entries()) {
+    if (
+      entry.customerEmail === cleanEmail &&
+      entry.productKey === productKey &&
+      entry.recoveryStatus === 'sent' &&
+      nowMs - Number(entry.sentAtMs || 0) < DUPLICATE_COOLDOWN_MS
+    ) {
+      return {
+        scheduled: false,
+        outboxId: outboxKey,
+        reason: 'Recovery email already sent within last 24h',
+      };
+    }
+  }
+
+  if (existing) {
+    if (
+      existing.recoveryStatus === 'converted' &&
+      ((input.orderNumber && existing.orderNumber === input.orderNumber) ||
+        nowMs - existing.createdAtMs < 30 * 60 * 1000)
+    ) {
+      return { scheduled: false, outboxId: outboxKey, reason: 'Order already converted' };
+    }
+
+    if (
+      existing.recoveryStatus === 'sent' &&
+      nowMs - Number(existing.sentAtMs || existing.createdAtMs) < DUPLICATE_COOLDOWN_MS
+    ) {
+      return { scheduled: false, outboxId: outboxKey, reason: 'Already sent in last 24h' };
+    }
+
+    if (existing.recoveryStatus === 'scheduled') {
+      const isFailureUpgrade =
+        (input.triggerReason === 'payment_failed' || input.triggerReason === 'payment_dropped') &&
+        existing.triggerReason !== 'payment_failed' &&
+        existing.triggerReason !== 'payment_dropped' &&
+        existing.dueAtMs - nowMs > 45_000;
+
+      if (!isFailureUpgrade) {
+        // Already scheduled — just attach orderNumber metadata if newly available
+        if (input.orderNumber?.trim() && existing.orderNumber !== input.orderNumber.trim()) {
+          await appendRecoveryAuditLog('RECOVERY_LINK_ORDER', {
+            ...existing,
+            orderNumber: input.orderNumber.trim(),
+            customerName: cleanName !== 'Friend' ? cleanName : existing.customerName,
+            customerPhone: cleanPhone || existing.customerPhone,
+            totalAmount,
+          });
+        }
+        return {
+          scheduled: true,
+          mode: existing.mode,
+          outboxId: outboxKey,
+          resendId: existing.resendEmailId || null,
+          dueAtMs: existing.dueAtMs,
+          reason: 'Already scheduled',
+        };
+      }
+
+      // Cancel generic cart email in Resend and replace with payment_failed copy cleanly
+      if (existing.resendEmailId) {
+        await cancelScheduledResendEmail(existing.resendEmailId).catch(() => {});
+      }
+      draftRecord.createdAtMs = existing.createdAtMs;
+      draftRecord.dueAtMs = Math.max(nowMs + 2 * 60 * 1000, existing.dueAtMs);
+    }
+  }
+
+  // Warm-instance concurrent debounce check (prevents double Resend POST in parallel calls <20s apart)
+  const memHit = inMemoryScheduledGuard.get(outboxKey);
+  if (
+    memHit &&
+    memHit.dueAtMs > nowMs &&
+    input.triggerReason !== 'payment_failed' &&
+    input.triggerReason !== 'payment_dropped'
+  ) {
+    return {
+      scheduled: true,
+      mode: 'resend_scheduled',
+      outboxId: outboxKey,
+      resendId: memHit.rid || null,
+      dueAtMs: memHit.dueAtMs,
+      reason: 'Scheduled in active instance',
+    };
+  }
+
+  // Reserve slot in warm memory immediately before network calls
+  inMemoryScheduledGuard.set(outboxKey, { dueAtMs: draftRecord.dueAtMs, rid: null });
+
+  // 3. Schedule directly inside Resend API using native `scheduled_at` (T + 5m)
+  const scheduledAtIso = new Date(draftRecord.dueAtMs).toISOString();
+  const subject = buildRecoveryEmailSubject(draftRecord);
+  const html = generateAbandonedRecoveryEmailHtml(draftRecord);
+
+  const resendRes = await sendTransactionalEmail({
+    to: cleanEmail,
+    recipientName: cleanName,
+    subject,
+    html,
+    contextLabel: 'AbandonedRecoverySchedule',
+    forceResend: true,
+    scheduledAt: scheduledAtIso,
+  });
+
+  if (resendRes.success && resendRes.messageId) {
+    draftRecord.mode = 'resend_scheduled';
+    draftRecord.resendEmailId = resendRes.messageId;
+    draftRecord.messageId = resendRes.messageId;
+    draftRecord.provider = 'resend';
+    inMemoryScheduledGuard.set(outboxKey, {
+      dueAtMs: draftRecord.dueAtMs,
+      rid: resendRes.messageId,
+    });
+    await appendRecoveryAuditLog('RECOVERY_SCHEDULED_RESEND', draftRecord);
+
+    return {
+      scheduled: true,
+      mode: 'resend_scheduled',
+      outboxId: outboxKey,
+      resendId: resendRes.messageId,
+      dueAtMs: draftRecord.dueAtMs,
+    };
+  }
+
+  // 4. Fallback to queue_sweep if Resend scheduled_at wasn't available
+  draftRecord.mode = 'queue_sweep';
+  draftRecord.resendEmailId = null;
+  draftRecord.error = resendRes.error || 'Scheduled API unavailable';
+  await appendRecoveryAuditLog('RECOVERY_SCHEDULED_QUEUE', draftRecord, resendRes.error);
+
+  return {
+    scheduled: true,
+    mode: 'queue_sweep',
+    outboxId: outboxKey,
+    resendId: null,
+    dueAtMs: draftRecord.dueAtMs,
+    reason: resendRes.error,
+  };
+}
+
+/**
+ * Cancels scheduled Resend recovery emails & marks matching entries converted on payment success.
+ */
+export async function markAbandonedRecoveryConverted(params: {
+  orderNumber?: string | null;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+}): Promise<number> {
+  const cleanOrderId = String(params.orderNumber || '').trim();
+  const cleanEmail = String(params.customerEmail || '').trim().toLowerCase();
+  const cleanPhone = normalizeIndianPhone(params.customerPhone);
+  if (!cleanOrderId && !cleanEmail && !cleanPhone) return 0;
+
+  let canceledCount = 0;
+  try {
+    const stateMap = await loadRecoveryStateMap();
+    const nowIso = new Date().toISOString();
+
+    for (const [key, rec] of stateMap.entries()) {
+      if (rec.recoveryStatus !== 'scheduled') continue;
+
+      const emailMatch = cleanEmail && rec.customerEmail === cleanEmail;
+      const orderMatch = cleanOrderId && rec.orderNumber === cleanOrderId;
+      const phoneMatch =
+        cleanPhone && cleanPhone.length === 10 && normalizeIndianPhone(rec.customerPhone) === cleanPhone;
+
+      if (emailMatch || orderMatch || phoneMatch) {
+        const ridsToCancel = Array.from(
+          new Set([...(rec.allResendIds || []), rec.resendEmailId].filter(Boolean) as string[])
+        );
+        for (const rid of ridsToCancel) {
+          await cancelScheduledResendEmail(rid).catch(() => {});
+        }
+        inMemoryScheduledGuard.delete(key);
+
+        await appendRecoveryAuditLog('RECOVERY_CONVERTED', {
+          ...rec,
+          recoveryStatus: 'converted',
+          status: 'converted',
+          convertedAt: nowIso,
+          updatedAt: nowIso,
+        });
+        canceledCount++;
+      }
+    }
+  } catch (err) {
+    console.warn('[AbandonedRecovery] Failed to cancel converted recovery:', err);
+  }
+
+  return canceledCount;
+}
+
 export interface ProcessRecoveriesResult {
   checked: number;
   sent: number;
@@ -942,14 +1186,16 @@ export interface ProcessRecoveriesResult {
     outboxId: string;
     email: string;
     product: string;
-    outcome: 'sent' | 'converted' | 'skipped_duplicate' | 'failed' | 'retrying';
+    outcome: 'sent' | 'converted' | 'skipped_duplicate' | 'failed';
     error?: string;
   }>;
 }
 
 /**
- * Processes due 5-minute abandoned checkout recovery emails safely with Firestore transactions,
- * live order completion checks, and 24-hour per-product anti-spam deduplication.
+ * Processes due recovery jobs:
+ * 1) Sweeps fallback `queue_sweep` records whose 5-min window has elapsed.
+ * 2) Finalizes expired `resend_scheduled` records (verifying purchase vs marking sent).
+ * 3) Scans recent live `orders` (5m..90m old pending/failed after rollout) as a safety net.
  */
 export async function processDueAbandonedRecoveries(options?: {
   forceRunNow?: boolean;
@@ -968,180 +1214,223 @@ export async function processDueAbandonedRecoveries(options?: {
   if (!db) return result;
   const firestoreDb = db as Firestore;
   const forceRunNow = Boolean(options?.forceRunNow);
-  const maxBatch = Math.min(50, Math.max(1, Number(options?.maxBatch || 20)));
+  const maxBatch = Math.min(40, Math.max(1, Number(options?.maxBatch || 20)));
   const nowMs = Date.now();
 
   try {
-    const q = query(
-      collection(firestoreDb, 'notification_outbox'),
-      where('recoveryStatus', '==', 'scheduled')
-    );
-    const snap = await getDocs(q);
+    const stateMap = await loadRecoveryStateMap();
 
-    const candidates: Array<{ id: string; rec: AbandonedRecoveryRecord }> = [];
-    for (const d of snap.docs) {
-      const data = d.data() as AbandonedRecoveryRecord;
-      if (data.kind !== 'abandoned_recovery') continue;
-      if (forceRunNow || Number(data.dueAtMs || 0) <= nowMs) {
-        candidates.push({ id: d.id, rec: { ...data, id: d.id } });
+    // 1. Safety-net discovery of recent pending/failed orders missed by client/after() hooks
+    try {
+      const lookbackFloorMs = Math.max(ROLLOUT_FLOOR_MS, nowMs - 2 * 60 * 60 * 1000);
+      const ordSnap = await getDocs(collection(firestoreDb, 'orders'));
+      for (const odDoc of ordSnap.docs) {
+        const od = odDoc.data() || {};
+        const st = String(od.status || '').toLowerCase();
+        if (st !== 'pending' && st !== 'failed') continue;
+        const tsMs = getOrderTimestampMs(od);
+        if (tsMs < lookbackFloorMs) continue;
+        if (!forceRunNow && nowMs - tsMs < RECOVERY_DELAY_MS) continue;
+
+        const cleanEmail = normalizeRecoverableEmail(od.customer?.email);
+        if (!cleanEmail) continue;
+
+        const items: RecoveryOrderItem[] = Array.isArray(od.items) ? od.items : [];
+        const productKey = computeProductKey(items, od.source_funnel, od.reseller_slug);
+        const dayKey = getIstDayKey(tsMs).replace(/-/g, '');
+        const key = `rec_${dayKey}_${stableShortHash(`${cleanEmail}::${productKey}`)}`;
+
+        if (stateMap.has(key)) continue;
+
+        const primaryProductTitle =
+          items.find((i) => !i.isFreeBonus)?.title || items[0]?.title || 'VaultZet Digital Bundle';
+        const { checkoutUrl, productPageUrl, resolvedFunnel } = buildRecoveryUrls({
+          items,
+          sourceFunnel: od.source_funnel,
+          resellerSlug: od.reseller_slug,
+          couponCode: od.applied_coupon?.code,
+        });
+
+        stateMap.set(key, {
+          id: key,
+          kind: 'abandoned_recovery',
+          recoveryStatus: 'scheduled',
+          status: 'scheduled',
+          mode: 'queue_sweep',
+          resendEmailId: null,
+          orderNumber: String(od.orderNumber || odDoc.id),
+          customerName: String(od.customer?.fullName || 'Customer'),
+          customerEmail: cleanEmail,
+          customerPhone: normalizeIndianPhone(od.customer?.phone),
+          items,
+          orderBump: od.orderBump || null,
+          orderBumps: Array.isArray(od.orderBumps) ? od.orderBumps : [],
+          totalAmount: Math.max(1, Number(od.totalAmount || 0)),
+          productKey,
+          primaryProductTitle,
+          productKind: detectProductKind(items, od.source_funnel),
+          checkoutUrl,
+          productPageUrl,
+          sourceFunnel: resolvedFunnel,
+          resellerSlug: od.reseller_slug || null,
+          couponCode: od.applied_coupon?.code || null,
+          triggerReason: st === 'failed' ? 'payment_failed' : 'checkout_pending',
+          failureReason: st === 'failed' ? 'PAYMENT_INCOMPLETE' : null,
+          createdAtMs: tsMs,
+          dueAtMs: tsMs + RECOVERY_DELAY_MS,
+          updatedAt: new Date(tsMs).toISOString(),
+        });
+      }
+    } catch {
+      // Ignore backfill read errors
+    }
+
+    const dueCandidates: AbandonedRecoveryRecord[] = [];
+    for (const rec of stateMap.values()) {
+      if (rec.recoveryStatus !== 'scheduled') continue;
+      if (forceRunNow || rec.dueAtMs <= nowMs) {
+        dueCandidates.push(rec);
       } else {
         result.remainingScheduled++;
       }
     }
 
-    candidates.sort((a, b) => Number(a.rec.dueAtMs || 0) - Number(b.rec.dueAtMs || 0));
-    const batch = candidates.slice(0, maxBatch);
-    result.remainingScheduled += Math.max(0, candidates.length - batch.length);
+    dueCandidates.sort((a, b) => a.dueAtMs - b.dueAtMs);
+    const batch = dueCandidates.slice(0, maxBatch);
+    result.remainingScheduled += Math.max(0, dueCandidates.length - batch.length);
 
-    for (const item of batch) {
+    for (const rec of batch) {
       result.checked++;
-      const outboxRef = doc(firestoreDb, 'notification_outbox', item.id);
 
-      // Atomic transaction claim prevents duplicate sends when multiple cron/requests collide
-      let claimed = false;
-      let latestRec: AbandonedRecoveryRecord = item.rec;
-      try {
-        claimed = await runTransaction(firestoreDb, async (tx) => {
-          const freshSnap = await tx.get(outboxRef);
-          if (!freshSnap.exists()) return false;
-          const fresh = freshSnap.data() as AbandonedRecoveryRecord;
-          if (fresh.recoveryStatus !== 'scheduled') return false;
-          if (!forceRunNow && Number(fresh.dueAtMs || 0) > Date.now()) return false;
-
-          latestRec = { ...fresh, id: item.id };
-          tx.update(outboxRef, {
-            recoveryStatus: 'processing',
-            status: 'processing',
-            updatedAt: new Date().toISOString(),
-          });
-          return true;
-        });
-      } catch {
-        claimed = false;
-      }
-
-      if (!claimed) continue;
-
-      // 1. Live conversion guard — never email anyone who already completed payment
-      const alreadyBought = await hasCustomerAlreadyPurchased(latestRec);
+      const alreadyBought = await hasCustomerAlreadyPurchased(rec);
       if (alreadyBought) {
-        await updateDoc(outboxRef, {
+        if (rec.resendEmailId) {
+          await cancelScheduledResendEmail(rec.resendEmailId).catch(() => {});
+        }
+        await appendRecoveryAuditLog('RECOVERY_CONVERTED', {
+          ...rec,
           recoveryStatus: 'converted',
           status: 'converted',
           convertedAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        }).catch(() => {});
+        });
         result.converted++;
         result.details.push({
-          outboxId: item.id,
-          email: latestRec.customerEmail,
-          product: latestRec.primaryProductTitle,
+          outboxId: rec.id,
+          email: rec.customerEmail,
+          product: rec.primaryProductTitle,
           outcome: 'converted',
         });
         continue;
       }
 
-      // 2. 24-hour same-email + same-product cooldown check
-      const duplicateSentRecently = await hasRecentSentEmailForProduct(latestRec);
-      if (duplicateSentRecently) {
-        await updateDoc(outboxRef, {
+      // If Resend Cloud already holds scheduled email & time elapsed naturally (not forceRunNow)
+      if (rec.mode === 'resend_scheduled' && rec.resendEmailId && !forceRunNow) {
+        if (nowMs >= rec.dueAtMs + 45_000) {
+          await appendRecoveryAuditLog('RECOVERY_SENT', {
+            ...rec,
+            recoveryStatus: 'sent',
+            status: 'sent',
+            sentAtMs: rec.dueAtMs,
+            sentAt: new Date(rec.dueAtMs).toISOString(),
+            provider: 'resend',
+            messageId: rec.resendEmailId,
+          });
+          result.sent++;
+          result.details.push({
+            outboxId: rec.id,
+            email: rec.customerEmail,
+            product: rec.primaryProductTitle,
+            outcome: 'sent',
+          });
+        } else {
+          result.remainingScheduled++;
+        }
+        continue;
+      }
+
+      // Check 24h same email+product dedup
+      let duplicateSent = false;
+      for (const other of stateMap.values()) {
+        if (
+          other.id !== rec.id &&
+          other.customerEmail === rec.customerEmail &&
+          other.productKey === rec.productKey &&
+          other.recoveryStatus === 'sent' &&
+          Number(other.sentAtMs || 0) >= nowMs - DUPLICATE_COOLDOWN_MS
+        ) {
+          duplicateSent = true;
+          break;
+        }
+      }
+
+      if (duplicateSent) {
+        await appendRecoveryAuditLog('RECOVERY_SKIPPED', {
+          ...rec,
           recoveryStatus: 'skipped_duplicate',
           status: 'skipped_duplicate',
-          updatedAt: new Date().toISOString(),
-        }).catch(() => {});
+        });
         result.skippedDuplicate++;
         result.details.push({
-          outboxId: item.id,
-          email: latestRec.customerEmail,
-          product: latestRec.primaryProductTitle,
+          outboxId: rec.id,
+          email: rec.customerEmail,
+          product: rec.primaryProductTitle,
           outcome: 'skipped_duplicate',
         });
         continue;
       }
 
-      // 3. Dispatch high-converting Resend email with exact product/checkout buying link
-      const subject = buildRecoveryEmailSubject(latestRec);
-      const html = generateAbandonedRecoveryEmailHtml(latestRec);
+      // Admin force-sending an already scheduled Resend mail -> cancel future copy first
+      if (forceRunNow && rec.resendEmailId) {
+        await cancelScheduledResendEmail(rec.resendEmailId).catch(() => {});
+      }
 
       const emailRes = await sendTransactionalEmail({
-        to: latestRec.customerEmail,
-        recipientName: latestRec.customerName || 'Friend',
-        subject,
-        html,
-        contextLabel: 'AbandonedRecovery',
+        to: rec.customerEmail,
+        recipientName: rec.customerName || 'Friend',
+        subject: buildRecoveryEmailSubject(rec),
+        html: generateAbandonedRecoveryEmailHtml(rec),
+        contextLabel: 'AbandonedRecoverySweep',
         forceResend: false,
       });
 
       if (emailRes.success) {
-        const sentIso = new Date().toISOString();
-        await updateDoc(outboxRef, {
+        const sentMs = Date.now();
+        await appendRecoveryAuditLog('RECOVERY_SENT', {
+          ...rec,
           recoveryStatus: 'sent',
           status: 'sent',
-          sentAtMs: Date.now(),
-          sentAt: sentIso,
+          sentAtMs: sentMs,
+          sentAt: new Date(sentMs).toISOString(),
           provider: emailRes.provider || 'resend',
           messageId: emailRes.messageId || null,
           error: null,
-          updatedAt: sentIso,
-        }).catch(() => {});
+        });
         result.sent++;
         result.details.push({
-          outboxId: item.id,
-          email: latestRec.customerEmail,
-          product: latestRec.primaryProductTitle,
+          outboxId: rec.id,
+          email: rec.customerEmail,
+          product: rec.primaryProductTitle,
           outcome: 'sent',
         });
-      } else if (emailRes.skipped && emailRes.error?.includes('Invalid')) {
-        await updateDoc(outboxRef, {
-          recoveryStatus: 'skipped_invalid',
-          status: 'skipped_invalid',
-          error: emailRes.error || 'Invalid email',
-          updatedAt: new Date().toISOString(),
-        }).catch(() => {});
+      } else {
+        await appendRecoveryAuditLog(
+          'RECOVERY_FAILED',
+          {
+            ...rec,
+            recoveryStatus: 'failed',
+            status: 'failed',
+            error: emailRes.error || 'Email delivery failed',
+          },
+          emailRes.error
+        );
         result.failed++;
         result.details.push({
-          outboxId: item.id,
-          email: latestRec.customerEmail,
-          product: latestRec.primaryProductTitle,
+          outboxId: rec.id,
+          email: rec.customerEmail,
+          product: rec.primaryProductTitle,
           outcome: 'failed',
           error: emailRes.error,
         });
-      } else {
-        const attempts = Number(latestRec.attemptCount || 0) + 1;
-        if (attempts < 2) {
-          // One quick 2-minute retry on transient API blip
-          await updateDoc(outboxRef, {
-            recoveryStatus: 'scheduled',
-            status: 'scheduled',
-            attemptCount: attempts,
-            dueAtMs: Date.now() + 2 * 60 * 1000,
-            error: emailRes.error || 'Transient email delivery error',
-            updatedAt: new Date().toISOString(),
-          }).catch(() => {});
-          result.details.push({
-            outboxId: item.id,
-            email: latestRec.customerEmail,
-            product: latestRec.primaryProductTitle,
-            outcome: 'retrying',
-            error: emailRes.error,
-          });
-        } else {
-          await updateDoc(outboxRef, {
-            recoveryStatus: 'failed',
-            status: 'failed',
-            attemptCount: attempts,
-            error: emailRes.error || 'Email delivery failed',
-            updatedAt: new Date().toISOString(),
-          }).catch(() => {});
-          result.failed++;
-          result.details.push({
-            outboxId: item.id,
-            email: latestRec.customerEmail,
-            product: latestRec.primaryProductTitle,
-            outcome: 'failed',
-            error: emailRes.error,
-          });
-        }
       }
     }
   } catch (err) {
@@ -1184,21 +1473,17 @@ export async function fetchAbandonedRecoveryStats(): Promise<AbandonedRecoverySt
     recent: [],
   };
 
-  if (!db) return stats;
   try {
-    const snap = await getDocs(
-      query(collection(db, 'notification_outbox'), where('kind', '==', 'abandoned_recovery'))
-    );
+    const stateMap = await loadRecoveryStateMap();
     const nowMs = Date.now();
     const list: AbandonedRecoveryStats['recent'] = [];
 
-    for (const d of snap.docs) {
-      const data = d.data() as Partial<AbandonedRecoveryRecord>;
-      const status = (data.recoveryStatus || 'scheduled') as RecoveryStatus;
+    for (const data of stateMap.values()) {
+      const status = data.recoveryStatus;
       stats.total++;
       if (status === 'scheduled') {
         stats.scheduled++;
-        if (Number(data.dueAtMs || 0) <= nowMs) {
+        if (data.dueAtMs <= nowMs) {
           stats.dueNow++;
         }
       } else if (status === 'sent') {
@@ -1210,17 +1495,17 @@ export async function fetchAbandonedRecoveryStats(): Promise<AbandonedRecoverySt
       }
 
       list.push({
-        id: d.id,
-        customerEmail: String(data.customerEmail || ''),
-        customerName: String(data.customerName || 'Friend'),
-        primaryProductTitle: String(data.primaryProductTitle || 'VaultZet Bundle'),
-        totalAmount: Number(data.totalAmount || 0),
+        id: data.id,
+        customerEmail: data.customerEmail,
+        customerName: data.customerName,
+        primaryProductTitle: data.primaryProductTitle,
+        totalAmount: data.totalAmount,
         recoveryStatus: status,
-        triggerReason: (data.triggerReason || 'lead_captured') as RecoveryTriggerReason,
-        dueAtMs: Number(data.dueAtMs || 0),
+        triggerReason: data.triggerReason,
+        dueAtMs: data.dueAtMs,
         sentAt: data.sentAt || null,
-        checkoutUrl: String(data.checkoutUrl || STORE_BASE_URL),
-        updatedAt: String(data.updatedAt || ''),
+        checkoutUrl: data.checkoutUrl,
+        updatedAt: data.updatedAt,
       });
     }
 

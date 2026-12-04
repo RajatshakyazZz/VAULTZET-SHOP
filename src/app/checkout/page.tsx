@@ -746,7 +746,17 @@ function CheckoutContent() {
             sourcePageUrl: landingUrl || undefined,
             metaAttribution: getMetaAttributionData(),
           }),
-        }).catch(() => {});
+        })
+          .then((r) => r.json())
+          .then((resData) => {
+            if (resData?.scheduled && resData?.dueAtMs && resData?.mode !== 'resend_scheduled') {
+              const waitMs = Math.max(5_000, Number(resData.dueAtMs) - Date.now() + 8_000);
+              setTimeout(() => {
+                fetch('/api/recovery/process', { keepalive: true }).catch(() => {});
+              }, Math.min(waitMs, 360_000));
+            }
+          })
+          .catch(() => {});
       } catch {}
     }, 1500);
 
