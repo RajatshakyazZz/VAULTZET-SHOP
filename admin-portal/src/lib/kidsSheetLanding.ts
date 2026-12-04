@@ -1,4 +1,5 @@
 export const KIDS_SHEET_PRODUCT_ID = 'rb-kids-sheet-15000';
+export const KIDS_SHEET_BUMP_PRODUCT_ID = 'rb-kids-sheet-bump-addon';
 export const KIDS_SHEET_SLUG = 'kids-sheet';
 export const KIDS_SHEET_CONFIG_MARKER = '<!--KIDS_SHEET_CONFIG_JSON:';
 export const KIDS_SHEET_CONFIG_END = '-->';
@@ -134,6 +135,15 @@ export interface KidsSheetLandingConfig {
   primaryDriveUrl: string;
   extraDriveFiles: KidsSheetDriveFile[];
   dedicatedMetaPixelId: string;
+  bumpEnabled: boolean;
+  bumpBadge: string;
+  bumpTitle: string;
+  bumpSubtitle: string;
+  bumpPrice: number;
+  bumpOriginalPrice: number;
+  bumpImage: string;
+  bumpDriveUrl: string;
+  bumpCheckboxLabel: string;
 }
 
 export const KIDS_SHEET_CAROUSEL_SAMPLES: WorksheetSampleItem[] = [
@@ -421,6 +431,16 @@ export const DEFAULT_KIDS_SHEET_CONFIG: KidsSheetLandingConfig = {
   primaryDriveUrl: '',
   extraDriveFiles: [],
   dedicatedMetaPixelId: '',
+  bumpEnabled: false,
+  bumpBadge: '★ SPECIAL 1-TIME OFFER',
+  bumpTitle: '1,000+ Printable Moral Stories & Phonics Readers Pack',
+  bumpSubtitle:
+    'Add illustrated bedtime storybooks, early phonics readers & fun brain puzzles to pair with your worksheets!',
+  bumpPrice: 49,
+  bumpOriginalPrice: 499,
+  bumpImage: KIDS_SHEET_HERO_IMAGE,
+  bumpDriveUrl: '',
+  bumpCheckboxLabel: 'Yes! Add this Kids Story & Phonics Pack to my order for just ₹{bumpPrice}',
 };
 
 export function syncKidsSheetPriceInCopy(
@@ -546,6 +566,18 @@ export function serializeKidsSheetConfig(config: KidsSheetLandingConfig): string
     supportEmail: config.supportEmail,
     footerBrandText: config.footerBrandText,
     dedicatedMetaPixelId: config.dedicatedMetaPixelId,
+    bumpEnabled: Boolean(config.bumpEnabled),
+    bumpBadge: config.bumpBadge,
+    bumpTitle: config.bumpTitle,
+    bumpSubtitle: config.bumpSubtitle,
+    bumpPrice: Math.max(1, Number(config.bumpPrice || 49)),
+    bumpOriginalPrice: Math.max(
+      Math.max(1, Number(config.bumpPrice || 49)),
+      Number(config.bumpOriginalPrice || 499)
+    ),
+    bumpImage: config.bumpImage,
+    bumpDriveUrl: config.bumpDriveUrl,
+    bumpCheckboxLabel: config.bumpCheckboxLabel,
   };
   return `${KIDS_SHEET_CONFIG_MARKER}${JSON.stringify(payload)}${KIDS_SHEET_CONFIG_END}`.slice(
     0,
@@ -675,5 +707,17 @@ export function parseKidsSheetConfigFromDoc(
         ? parsedDesc.heroChips.map(String)
         : base.heroChips,
     dedicatedMetaPixelId: String(parsedDesc.dedicatedMetaPixelId || '').replace(/\D/g, ''),
+    bumpEnabled: Boolean(parsedDesc.bumpEnabled ?? base.bumpEnabled),
+    bumpBadge: String(parsedDesc.bumpBadge || base.bumpBadge),
+    bumpTitle: String(parsedDesc.bumpTitle || base.bumpTitle),
+    bumpSubtitle: String(parsedDesc.bumpSubtitle || base.bumpSubtitle),
+    bumpPrice: Math.max(1, Number(parsedDesc.bumpPrice ?? base.bumpPrice)),
+    bumpOriginalPrice: Math.max(
+      Math.max(1, Number(parsedDesc.bumpPrice ?? base.bumpPrice)),
+      Number(parsedDesc.bumpOriginalPrice ?? base.bumpOriginalPrice)
+    ),
+    bumpImage: String(parsedDesc.bumpImage || base.bumpImage),
+    bumpDriveUrl: String(parsedDesc.bumpDriveUrl || base.bumpDriveUrl).trim(),
+    bumpCheckboxLabel: String(parsedDesc.bumpCheckboxLabel || base.bumpCheckboxLabel),
   };
 }

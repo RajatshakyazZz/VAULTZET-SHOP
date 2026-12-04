@@ -2663,6 +2663,11 @@ class PortalApiClient {
   ): Promise<KidsSheetLandingConfig> {
     const cleanPrice = Math.max(1, Number(config.price || 199));
     const cleanRegPrice = Math.max(cleanPrice, Number(config.regularPrice || 1999));
+    const cleanBumpPrice = Math.max(1, Number(config.bumpPrice || 49));
+    const cleanBumpOrig = Math.max(
+      cleanBumpPrice,
+      Number(config.bumpOriginalPrice || 499)
+    );
     const prevConfig = this.getSavedSetting(
       'kids_sheet_landing_config',
       DEFAULT_KIDS_SHEET_CONFIG
@@ -2671,6 +2676,9 @@ class PortalApiClient {
       ...config,
       price: cleanPrice,
       regularPrice: cleanRegPrice,
+      bumpEnabled: Boolean(config.bumpEnabled),
+      bumpPrice: cleanBumpPrice,
+      bumpOriginalPrice: cleanBumpOrig,
       dedicatedMetaPixelId: String(config.dedicatedMetaPixelId || '').replace(/\D/g, ''),
     };
     const normalized =

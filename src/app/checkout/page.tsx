@@ -33,7 +33,12 @@ import {
   isSheruBhaiIdentifier,
   isGta6Identifier,
 } from '@/data/bundles';
-import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
+import {
+  isKidsSheetIdentifier,
+  toKidsSheetBumpOrderItem,
+  fetchKidsSheetLandingConfig,
+  type KidsSheetLandingConfig,
+} from '@/lib/kidsSheet';
 import type { OrderBumpItem } from '@/types';
 import { track, getMetaAttributionData, setKidsMetaPixelIdInBrowser } from '@/lib/analytics';
 import {
@@ -360,12 +365,17 @@ function CheckoutContent() {
         isKidsSheetIdentifier(i?.product?.slug)
     );
 
+  const [kidsSheetConfig, setKidsSheetConfig] = useState<KidsSheetLandingConfig | null>(null);
+
   useEffect(() => {
     if (!isKidsSheetContext) return;
-    import('@/lib/kidsSheet')
-      .then(({ fetchKidsSheetLandingConfig }) => fetchKidsSheetLandingConfig())
+    fetchKidsSheetLandingConfig()
       .then((cfg) => {
+        setKidsSheetConfig(cfg);
         setKidsMetaPixelIdInBrowser(cfg.dedicatedMetaPixelId);
+        if (!cfg.bumpEnabled) {
+          setOrderBumpAdded(false);
+        }
       })
       .catch(() => {});
   }, [isKidsSheetContext]);
@@ -415,10 +425,17 @@ function CheckoutContent() {
   };
 
   // Dynamically calculate gross total and discount with page-specific order bump
-  const checkoutOrderBump = getOrderBumpForContext(checkoutItems, buyNowItem, productParam);
+  const kidsSheetBump: OrderBumpItem | null =
+    isKidsSheetContext && kidsSheetConfig?.bumpEnabled
+      ? toKidsSheetBumpOrderItem(kidsSheetConfig)
+      : null;
+
+  const fallbackOrderBump = getOrderBumpForContext(checkoutItems, buyNowItem, productParam);
+  const checkoutOrderBump: OrderBumpItem = kidsSheetBump || fallbackOrderBump;
+
   const activeBumps: OrderBumpItem[] =
     isKidsSheetContext
-      ? []
+      ? (orderBumpAdded && kidsSheetBump ? [kidsSheetBump] : [])
       : orderBumpAdded && selectedBumps.length > 0
       ? selectedBumps
       : isSheruContext
@@ -1276,13 +1293,15 @@ function CheckoutContent() {
                 </div>
               </div>
 
-              {/* 2. Exclusive Order Bump with Live 10-Min Timer (hidden on kids-sheet funnel) */}
-              {!isBumpExpired && !isKidsSheetContext && (
+              {/* 2. Exclusive Order Bump with Live 10-Min Timer */}
+              {!isBumpExpired && (!isKidsSheetContext || Boolean(kidsSheetBump)) && (
                 <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-red-50/50 via-white to-red-100/30 border-2 border-red-400/60 shadow-sm relative overflow-hidden">
                   {/* Header ribbon */}
                   <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
                     <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-slate-950 text-red-400 border border-red-500/30 shadow-xs">
-                      ★ SPECIAL 1-TIME OFFER
+                      {isKidsSheetContext && kidsSheetConfig?.bumpBadge
+                        ? kidsSheetConfig.bumpBadge
+                        : '★ SPECIAL 1-TIME OFFER'}
                     </div>
                     <div className="flex items-center gap-1.5 text-xs font-black text-red-600 bg-red-50 px-2.5 py-1 rounded-full border border-red-200 animate-pulse">
                       <Clock className="w-3.5 h-3.5" />
@@ -1384,7 +1403,11 @@ function CheckoutContent() {
                           className="w-5 h-5 rounded text-red-600 focus:ring-red-500 border-slate-300 cursor-pointer"
                         />
                         <span className="text-xs font-extrabold text-slate-950">
-                          Yes! Add this {checkoutOrderBump.reelCount.toLocaleString('en-IN')}+ reels mega pack to my order for just ₹{checkoutOrderBump.discountPrice}
+                          {isKidsSheetContext && kidsSheetConfig
+                            ? (kidsSheetConfig.bumpCheckboxLabel ||
+                                'Yes! Add this pack to my order for just ₹{bumpPrice}')
+                                .replace(/\{bumpPrice\}|\{price\}/gi, String(checkoutOrderBump.discountPrice))
+                            : `Yes! Add this ${checkoutOrderBump.reelCount.toLocaleString('en-IN')}+ reels mega pack to my order for just ₹${checkoutOrderBump.discountPrice}`}
                         </span>
                       </label>
                     </>
@@ -1477,7 +1500,7 @@ function CheckoutContent() {
             <div className="lg:col-span-5 sticky top-28 space-y-4">
               <div className="rounded-3xl p-6 bg-white border border-slate-200/90 shadow-lg space-y-5">
                 <h2 className="text-base font-extrabold text-slate-950 pb-3 border-b border-slate-100">
-                  Order Summary ({checkoutItems.length + (orderBumpAdded ? 1 : 0)} {checkoutItems.length + (orderBumpAdded ? 1 : 0) === 1 ? 'item' : 'items'})
+                  Order Summary ({checkoutItems.length + activeBumps.length} {checkoutItems.length + activeBumps.length === 1 ? 'item' : 'items'})
                 </h2>
 
                 {/* Items List */}

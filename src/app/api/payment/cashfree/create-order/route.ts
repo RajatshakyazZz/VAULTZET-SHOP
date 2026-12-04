@@ -25,6 +25,7 @@ import {
 } from '@/lib/ebookLanding';
 import {
   isKidsSheetIdentifier,
+  KIDS_SHEET_BUMP_PRODUCT_ID,
   fetchKidsSheetLandingConfig,
 } from '@/lib/kidsSheet';
 
@@ -122,6 +123,22 @@ export async function POST(request: Request) {
             originalPrice: Number(cfg.bumpRegularPrice || 999),
             discountPrice: Number(cfg.bumpPrice || 499),
             thumbnail: cfg.bumpImage || '',
+          });
+        }
+        continue;
+      }
+
+      if (bId === KIDS_SHEET_BUMP_PRODUCT_ID || bSlug === KIDS_SHEET_BUMP_PRODUCT_ID) {
+        const kidsCfg = await fetchKidsSheetLandingConfig();
+        if (kidsCfg.bumpEnabled && !resolvedBumps.some((x) => x.id === KIDS_SHEET_BUMP_PRODUCT_ID)) {
+          resolvedBumps.push({
+            id: KIDS_SHEET_BUMP_PRODUCT_ID,
+            slug: KIDS_SHEET_BUMP_PRODUCT_ID,
+            title: kidsCfg.bumpTitle,
+            description: kidsCfg.bumpSubtitle,
+            originalPrice: Number(kidsCfg.bumpOriginalPrice || 499),
+            discountPrice: Number(kidsCfg.bumpPrice || 49),
+            thumbnail: kidsCfg.bumpImage || kidsCfg.heroImageUrl || '',
           });
         }
         continue;

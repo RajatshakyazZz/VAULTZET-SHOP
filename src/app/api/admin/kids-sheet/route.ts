@@ -65,6 +65,10 @@ export async function PUT(request: Request) {
 
     const existing = await fetchKidsSheetLandingConfig();
     const cleanPrice = Math.max(1, Number(incoming.price ?? DEFAULT_KIDS_SHEET_CONFIG.price));
+    const cleanBumpPrice = Math.max(
+      1,
+      Number(incoming.bumpPrice ?? DEFAULT_KIDS_SHEET_CONFIG.bumpPrice)
+    );
     const baseMerged: KidsSheetLandingConfig = {
       ...DEFAULT_KIDS_SHEET_CONFIG,
       ...incoming,
@@ -72,6 +76,12 @@ export async function PUT(request: Request) {
       regularPrice: Math.max(
         cleanPrice,
         Number(incoming.regularPrice ?? DEFAULT_KIDS_SHEET_CONFIG.regularPrice)
+      ),
+      bumpEnabled: Boolean(incoming.bumpEnabled),
+      bumpPrice: cleanBumpPrice,
+      bumpOriginalPrice: Math.max(
+        cleanBumpPrice,
+        Number(incoming.bumpOriginalPrice ?? DEFAULT_KIDS_SHEET_CONFIG.bumpOriginalPrice)
       ),
       dedicatedMetaPixelId: String(incoming.dedicatedMetaPixelId || '').replace(/\D/g, ''),
     };

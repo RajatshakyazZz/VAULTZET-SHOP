@@ -16,6 +16,7 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Zap,
 } from 'lucide-react';
 import AdminAccessGate, {
   getStorefrontAdminHeaders,
@@ -26,7 +27,7 @@ import {
   type KidsSheetLandingConfig,
 } from '@/lib/kidsSheet';
 
-type TabId = 'basics' | 'media' | 'sections' | 'routine' | 'faqs';
+type TabId = 'basics' | 'bump' | 'media' | 'sections' | 'routine' | 'faqs';
 
 function Field({
   label,
@@ -129,6 +130,7 @@ function KidsSheetAdminEditorInner() {
 
   const tabs: Array<{ id: TabId; label: string; icon: React.ComponentType<any> }> = [
     { id: 'basics', label: 'Pricing, Drive & Pixel', icon: FileArchive },
+    { id: 'bump', label: 'Checkout Bump Offer', icon: Zap },
     { id: 'media', label: 'Hero & Screenshots', icon: ImageIcon },
     { id: 'sections', label: 'Steps, Inside & Classes', icon: Layers },
     { id: 'routine', label: 'Week, Benefits & Offer', icon: Sparkles },
@@ -1332,6 +1334,200 @@ function KidsSheetAdminEditorInner() {
                     onChange={(e) => setForm({ ...form, footerBrandText: e.target.value })}
                   />
                 </Field>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: CHECKOUT BUMP OFFER */}
+        {tab === 'bump' && (
+          <div className="space-y-5">
+            <div className="bg-white border border-zinc-200 rounded-xl p-5 sm:p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
+                <div>
+                  <h2 className="font-display font-bold text-base text-zinc-950">
+                    One-Click Checkout Order Bump
+                  </h2>
+                  <p className="text-xs text-zinc-500">
+                    Shows as a high-converting 1-time upsell box directly on /checkout before payment.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-100 border border-zinc-200 cursor-pointer select-none self-start sm:self-auto">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.bumpEnabled)}
+                    onChange={(e) => setForm({ ...form, bumpEnabled: e.target.checked })}
+                    className="rounded text-red-600 focus:ring-red-500"
+                  />
+                  <span className="text-xs font-bold text-zinc-900">
+                    {form.bumpEnabled ? 'Bump Offer: ACTIVE' : 'Bump Offer: OFF'}
+                  </span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Top Ribbon Badge" hint='e.g. "★ SPECIAL 1-TIME OFFER"'>
+                  <input
+                    type="text"
+                    className={inputCls}
+                    value={form.bumpBadge}
+                    onChange={(e) => setForm({ ...form, bumpBadge: e.target.value })}
+                  />
+                </Field>
+                <Field label="Bump Offer Product Title">
+                  <input
+                    type="text"
+                    className={inputCls}
+                    value={form.bumpTitle}
+                    onChange={(e) => setForm({ ...form, bumpTitle: e.target.value })}
+                  />
+                </Field>
+              </div>
+
+              <Field label="Short Persuasive Pitch / Subtitle">
+                <textarea
+                  rows={2}
+                  className={inputCls}
+                  value={form.bumpSubtitle}
+                  onChange={(e) => setForm({ ...form, bumpSubtitle: e.target.value })}
+                />
+              </Field>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <Field label="Bump Add-On Price (₹)">
+                  <input
+                    type="number"
+                    min={1}
+                    className={inputCls}
+                    value={form.bumpPrice}
+                    onChange={(e) =>
+                      setForm({ ...form, bumpPrice: Math.max(1, Number(e.target.value || 1)) })
+                    }
+                  />
+                </Field>
+                <Field label="Original / Cut Price (₹)">
+                  <input
+                    type="number"
+                    min={1}
+                    className={inputCls}
+                    value={form.bumpOriginalPrice}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        bumpOriginalPrice: Math.max(1, Number(e.target.value || 1)),
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Computed Discount">
+                  <div className="px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-800">
+                    {form.bumpOriginalPrice > form.bumpPrice
+                      ? `${Math.round(
+                          ((form.bumpOriginalPrice - form.bumpPrice) / form.bumpOriginalPrice) * 100
+                        )}% OFF`
+                      : '0% OFF'}
+                  </div>
+                </Field>
+              </div>
+
+              <Field label="Bump Thumbnail Image URL">
+                <input
+                  type="url"
+                  className={`${inputCls} font-mono text-xs`}
+                  value={form.bumpImage}
+                  onChange={(e) => setForm({ ...form, bumpImage: e.target.value })}
+                />
+              </Field>
+
+              <Field
+                label="Checkbox Callout Label"
+                hint="Use {bumpPrice} to insert the live ₹ add-on price automatically."
+              >
+                <input
+                  type="text"
+                  className={inputCls}
+                  value={form.bumpCheckboxLabel}
+                  onChange={(e) => setForm({ ...form, bumpCheckboxLabel: e.target.value })}
+                />
+              </Field>
+
+              <Field
+                label="Bump Offer Google Drive Link"
+                hint="Delivered automatically on /order-success & Gmail ONLY when the buyer checks & pays for this bump."
+              >
+                <input
+                  type="url"
+                  placeholder="https://drive.google.com/drive/folders/..."
+                  className={`${inputCls} font-mono text-xs`}
+                  value={form.bumpDriveUrl}
+                  onChange={(e) => setForm({ ...form, bumpDriveUrl: e.target.value })}
+                />
+              </Field>
+            </div>
+
+            {/* Live Checkout Card Preview */}
+            <div className="bg-white border border-zinc-200 rounded-xl p-5 sm:p-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                  Live Checkout Bump Preview
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    form.bumpEnabled
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-zinc-100 text-zinc-500'
+                  }`}
+                >
+                  {form.bumpEnabled ? 'Visible on Checkout' : 'Hidden on Checkout'}
+                </span>
+              </div>
+
+              <div className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-red-50/60 via-white to-red-100/30 border-2 border-red-400/60 space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-zinc-950 text-red-400 border border-red-500/30">
+                    {form.bumpBadge || '★ SPECIAL 1-TIME OFFER'}
+                  </span>
+                  <span className="text-xs font-black text-red-600 bg-red-50 px-2.5 py-1 rounded-full border border-red-200">
+                    Offer ends in 09:59
+                  </span>
+                </div>
+                <div className="flex gap-4 items-start">
+                  <img
+                    src={form.bumpImage || form.heroImageUrl}
+                    alt={form.bumpTitle}
+                    className="w-20 aspect-[4/3] rounded-xl object-cover shrink-0 border border-red-200 bg-white"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-extrabold text-sm text-zinc-950 leading-snug">
+                      {form.bumpTitle}
+                    </h4>
+                    <p className="text-xs text-zinc-600 mt-1 line-clamp-2">{form.bumpSubtitle}</p>
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className="font-black text-sm text-red-700">₹{form.bumpPrice}.00</span>
+                      <span className="text-xs text-zinc-400 line-through">
+                        ₹{form.bumpOriginalPrice}.00
+                      </span>
+                      {form.bumpOriginalPrice > form.bumpPrice && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-red-100 text-red-800 border border-red-200">
+                          {Math.round(
+                            ((form.bumpOriginalPrice - form.bumpPrice) / form.bumpOriginalPrice) *
+                              100
+                          )}
+                          % OFF
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="pt-3 border-t border-red-200/80 flex items-center gap-3">
+                  <input type="checkbox" readOnly checked className="w-4 h-4 rounded text-red-600" />
+                  <span className="text-xs font-extrabold text-zinc-950">
+                    {(form.bumpCheckboxLabel || '').replace(
+                      /\{bumpPrice\}|\{price\}/gi,
+                      String(form.bumpPrice)
+                    )}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

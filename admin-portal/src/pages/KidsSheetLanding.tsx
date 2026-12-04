@@ -12,6 +12,7 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Zap,
 } from 'lucide-react';
 import { portalApi } from '../api/client';
 import { useToast } from '../context/ToastContext';
@@ -21,7 +22,7 @@ import {
   type KidsSheetLandingConfig,
 } from '../lib/kidsSheetLanding';
 
-type EditorTab = 'basics' | 'media' | 'sections' | 'routine' | 'faqs';
+type EditorTab = 'basics' | 'bump' | 'media' | 'sections' | 'routine' | 'faqs';
 
 const inputCls =
   'w-full px-3 py-2 rounded-md bg-zinc-50 border border-zinc-200 text-sm text-zinc-950 focus:outline-none focus:ring-2 focus:ring-red-500/25 focus:border-red-500';
@@ -95,6 +96,7 @@ export default function KidsSheetLanding() {
 
   const tabs: Array<{ id: EditorTab; label: string; icon: React.ComponentType<any> }> = [
     { id: 'basics', label: 'Pricing, Drive & Pixel', icon: FileArchive },
+    { id: 'bump', label: 'Checkout Bump Offer', icon: Zap },
     { id: 'media', label: 'Hero & Screenshots', icon: ImageIcon },
     { id: 'sections', label: 'Steps, Inside & Classes', icon: Layers },
     { id: 'routine', label: 'Week, Benefits & Offer', icon: Sparkles },
@@ -933,6 +935,127 @@ export default function KidsSheetLanding() {
                 />
               </Field>
             </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'bump' && (
+        <div className="space-y-5">
+          <div className="bg-white border border-zinc-200 rounded-xl p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
+              <div>
+                <h2 className="text-base font-bold text-zinc-950">One-Click Checkout Order Bump</h2>
+                <p className="text-xs text-zinc-500">
+                  Displayed directly on /checkout before payment so customers can add a 1-click upsell.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.bumpEnabled)}
+                  onChange={(e) => setForm({ ...form, bumpEnabled: e.target.checked })}
+                />
+                <span className="text-xs font-bold text-zinc-800">
+                  {form.bumpEnabled ? 'Bump Offer: ACTIVE' : 'Bump Offer: OFF'}
+                </span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Top Ribbon Badge">
+                <input
+                  type="text"
+                  className={inputCls}
+                  value={form.bumpBadge}
+                  onChange={(e) => setForm({ ...form, bumpBadge: e.target.value })}
+                />
+              </Field>
+              <Field label="Bump Offer Title">
+                <input
+                  type="text"
+                  className={inputCls}
+                  value={form.bumpTitle}
+                  onChange={(e) => setForm({ ...form, bumpTitle: e.target.value })}
+                />
+              </Field>
+            </div>
+
+            <Field label="Short Persuasive Pitch / Subtitle">
+              <textarea
+                rows={2}
+                className={inputCls}
+                value={form.bumpSubtitle}
+                onChange={(e) => setForm({ ...form, bumpSubtitle: e.target.value })}
+              />
+            </Field>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Field label="Bump Price (₹)">
+                <input
+                  type="number"
+                  min={1}
+                  className={inputCls}
+                  value={form.bumpPrice}
+                  onChange={(e) =>
+                    setForm({ ...form, bumpPrice: Math.max(1, Number(e.target.value || 1)) })
+                  }
+                />
+              </Field>
+              <Field label="Original Cut Price (₹)">
+                <input
+                  type="number"
+                  min={1}
+                  className={inputCls}
+                  value={form.bumpOriginalPrice}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      bumpOriginalPrice: Math.max(1, Number(e.target.value || 1)),
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Discount Badge">
+                <div className="px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-800">
+                  {form.bumpOriginalPrice > form.bumpPrice
+                    ? `${Math.round(
+                        ((form.bumpOriginalPrice - form.bumpPrice) / form.bumpOriginalPrice) * 100
+                      )}% OFF`
+                    : '0% OFF'}
+                </div>
+              </Field>
+            </div>
+
+            <Field label="Bump Cover Image URL">
+              <input
+                type="url"
+                className={`${inputCls} font-mono text-xs`}
+                value={form.bumpImage}
+                onChange={(e) => setForm({ ...form, bumpImage: e.target.value })}
+              />
+            </Field>
+
+            <Field label="Checkbox Text ({bumpPrice} auto-updates)">
+              <input
+                type="text"
+                className={inputCls}
+                value={form.bumpCheckboxLabel}
+                onChange={(e) => setForm({ ...form, bumpCheckboxLabel: e.target.value })}
+              />
+            </Field>
+
+            <Field
+              label="Bump Google Drive Link"
+              hint="Delivered automatically ONLY when buyer checks & pays for this bump offer."
+            >
+              <input
+                type="url"
+                placeholder="https://drive.google.com/drive/folders/..."
+                className={`${inputCls} font-mono text-xs`}
+                value={form.bumpDriveUrl}
+                onChange={(e) => setForm({ ...form, bumpDriveUrl: e.target.value })}
+              />
+            </Field>
           </div>
         </div>
       )}

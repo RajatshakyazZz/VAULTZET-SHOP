@@ -7,6 +7,10 @@ import {
   DEFAULT_EBOOK_LANDING_CONFIG,
   buildEbookDriveFiles,
 } from '@/lib/ebookLanding';
+import {
+  KIDS_SHEET_BUMP_PRODUCT_ID,
+  fetchKidsSheetLandingConfig,
+} from '@/lib/kidsSheet';
 
 export interface ResolvedProductFiles {
   primaryLink: string;
@@ -62,6 +66,24 @@ export async function resolveDriveFilesForProduct(item: {
   const cleanId = String(item.id || '').trim();
   const cleanSlug = String(item.slug || '').trim().toLowerCase();
   const cleanTitle = String(item.title || '').trim().toLowerCase();
+
+  // 0. Dedicated Kids Sheet Bump Offer resolution (delivered strictly when bump was purchased)
+  if (cleanId === KIDS_SHEET_BUMP_PRODUCT_ID || cleanSlug === KIDS_SHEET_BUMP_PRODUCT_ID) {
+    const kidsCfg = await fetchKidsSheetLandingConfig();
+    const bumpUrl = (kidsCfg.bumpDriveUrl || kidsCfg.primaryDriveUrl || '').trim();
+    if (bumpUrl) {
+      return {
+        primaryLink: bumpUrl,
+        files: [
+          {
+            id: KIDS_SHEET_BUMP_PRODUCT_ID,
+            name: `🎁 ${kidsCfg.bumpTitle || 'Kids Worksheets Bonus Add-On'} (Google Drive)`,
+            file_url: bumpUrl,
+          },
+        ],
+      };
+    }
+  }
 
   // 1. Check Firestore products collection directly
   const docLookupKey = cleanSlug || cleanId;
@@ -208,6 +230,7 @@ const BUMP_ID_TO_SLUG: Record<string, string> = {
   'rb-upcoming-gym-animated': '1000-animated-gym-workout-reels-bundle',
   'order-bump-course': 'viral-reels-masterclass',
   [EBOOK_BUMP_PRODUCT_ID]: EBOOK_BUMP_PRODUCT_ID,
+  [KIDS_SHEET_BUMP_PRODUCT_ID]: KIDS_SHEET_BUMP_PRODUCT_ID,
 };
 
 export function resolveOrderBumpSlug(bump: any): string {
