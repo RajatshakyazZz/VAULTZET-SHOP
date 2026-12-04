@@ -864,8 +864,34 @@ export function buildKidsSheetDriveFiles(config: KidsSheetLandingConfig) {
   return result;
 }
 
+const KIDS_SHEET_CLIENT_CACHE_KEY = 'vaultzet_kids_sheet_cfg_v1';
+
+export function cacheKidsSheetLandingConfig(config: KidsSheetLandingConfig): void {
+  if (typeof window === 'undefined' || !config) return;
+  try {
+    const serialized = JSON.stringify(config);
+    sessionStorage.setItem(KIDS_SHEET_CLIENT_CACHE_KEY, serialized);
+    localStorage.setItem(KIDS_SHEET_CLIENT_CACHE_KEY, serialized);
+  } catch {}
+}
+
+export function getCachedKidsSheetLandingConfig(): KidsSheetLandingConfig | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw =
+      sessionStorage.getItem(KIDS_SHEET_CLIENT_CACHE_KEY) ||
+      localStorage.getItem(KIDS_SHEET_CLIENT_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && parsed.title) {
+      return { ...DEFAULT_KIDS_SHEET_CONFIG, ...parsed };
+    }
+  } catch {}
+  return null;
+}
+
 export async function fetchKidsSheetLandingConfig(): Promise<KidsSheetLandingConfig> {
-  if (!db) return DEFAULT_KIDS_SHEET_CONFIG;
+  if (!db) return getCachedKidsSheetLandingConfig() || DEFAULT_KIDS_SHEET_CONFIG;
 
   try {
     let snap = await getDoc(doc(db, 'products', KIDS_SHEET_PRODUCT_ID)).catch(() => null);
@@ -876,10 +902,12 @@ export async function fetchKidsSheetLandingConfig(): Promise<KidsSheetLandingCon
     if (!data || data.is_deleted || data.status === 'trash') {
       return DEFAULT_KIDS_SHEET_CONFIG;
     }
-    return parseKidsSheetConfigFromDoc(data);
+    const parsed = parseKidsSheetConfigFromDoc(data);
+    cacheKidsSheetLandingConfig(parsed);
+    return parsed;
   } catch (err) {
     console.warn('Error fetching Kids Sheet landing config:', err);
-    return DEFAULT_KIDS_SHEET_CONFIG;
+    return getCachedKidsSheetLandingConfig() || DEFAULT_KIDS_SHEET_CONFIG;
   }
 }
 

@@ -19,6 +19,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { setKidsMetaPixelIdInBrowser } from '@/lib/analytics';
 import {
+  cacheKidsSheetLandingConfig,
   resolveKidsSheetText,
   toKidsSheetBundleProduct,
   type KidsSheetLandingConfig,
@@ -49,12 +50,14 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
 
   useEffect(() => {
     setKidsMetaPixelIdInBrowser(config.dedicatedMetaPixelId);
-  }, [config.dedicatedMetaPixelId]);
+    cacheKidsSheetLandingConfig(config);
+  }, [config]);
 
   const handleBuyClick = () => {
     if (!config.enabled) return;
     setIsRedirecting(true);
     setKidsMetaPixelIdInBrowser(config.dedicatedMetaPixelId);
+    cacheKidsSheetLandingConfig(config);
     buyNow(liveProduct, 'personal', false);
   };
 

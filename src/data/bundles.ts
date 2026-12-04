@@ -1,6 +1,11 @@
 import { COMPETITOR_CATEGORIES } from '@/lib/categories';
 import type { BundleProduct, OrderBumpItem } from '@/types';
-import { KIDS_SHEET_PRODUCT } from '@/lib/kidsSheet';
+import {
+  KIDS_SHEET_PRODUCT,
+  DEFAULT_KIDS_SHEET_CONFIG,
+  isKidsSheetIdentifier,
+  toKidsSheetBumpOrderItem,
+} from '@/lib/kidsSheet';
 
 export const CATEGORIES = COMPETITOR_CATEGORIES;
 
@@ -151,6 +156,21 @@ export function getOrderBumpForContext(
           isGta6Identifier(i?.product?.id) ||
           isGta6Identifier(i?.product?.slug)
       ));
+
+  const isKidsContext =
+    isKidsSheetIdentifier(explicitSlugOrId) ||
+    isKidsSheetIdentifier(buyNowItem?.product?.id) ||
+    isKidsSheetIdentifier(buyNowItem?.product?.slug) ||
+    (Array.isArray(items) &&
+      items.some(
+        (i) =>
+          isKidsSheetIdentifier(i?.product?.id) ||
+          isKidsSheetIdentifier(i?.product?.slug)
+      ));
+
+  if (isKidsContext) {
+    return toKidsSheetBumpOrderItem(DEFAULT_KIDS_SHEET_CONFIG);
+  }
 
   if (isSheruContext) {
     return GTA6_ORDER_BUMP;

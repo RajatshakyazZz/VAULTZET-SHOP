@@ -37,6 +37,7 @@ import {
   isKidsSheetIdentifier,
   toKidsSheetBumpOrderItem,
   fetchKidsSheetLandingConfig,
+  getCachedKidsSheetLandingConfig,
   type KidsSheetLandingConfig,
 } from '@/lib/kidsSheet';
 import type { OrderBumpItem } from '@/types';
@@ -368,9 +369,22 @@ function CheckoutContent() {
   const [kidsSheetConfig, setKidsSheetConfig] = useState<KidsSheetLandingConfig | null>(null);
 
   useEffect(() => {
-    if (!isKidsSheetContext) return;
+    if (!isKidsSheetContext) {
+      setKidsSheetConfig(null);
+      return;
+    }
+    const cached = getCachedKidsSheetLandingConfig();
+    if (cached) {
+      setKidsSheetConfig(cached);
+      setKidsMetaPixelIdInBrowser(cached.dedicatedMetaPixelId);
+      if (!cached.bumpEnabled) {
+        setOrderBumpAdded(false);
+      }
+    }
+    let mounted = true;
     fetchKidsSheetLandingConfig()
       .then((cfg) => {
+        if (!mounted) return;
         setKidsSheetConfig(cfg);
         setKidsMetaPixelIdInBrowser(cfg.dedicatedMetaPixelId);
         if (!cfg.bumpEnabled) {
@@ -378,13 +392,20 @@ function CheckoutContent() {
         }
       })
       .catch(() => {});
+    return () => {
+      mounted = false;
+    };
   }, [isKidsSheetContext]);
 
   const [selectedBumps, setSelectedBumps] = useState<OrderBumpItem[]>([]);
 
-  // Hydrate stored selected bumps
+  // Hydrate stored multi-add-on bumps ONLY for Sheru / GTA funnels (never leak onto Kids Sheet or other bundles)
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (isKidsSheetContext || (!isSheruContext && !isGta6Context)) {
+      setSelectedBumps([]);
+      return;
+    }
     try {
       const raw =
         sessionStorage.getItem('vaultzet_selected_bumps') ||
@@ -397,7 +418,7 @@ function CheckoutContent() {
         }
       }
     } catch {}
-  }, []);
+  }, [isKidsSheetContext, isSheruContext, isGta6Context]);
 
   const handleToggleSheruCheckoutBump = (bump: OrderBumpItem) => {
     setSelectedBumps((prev) => {
@@ -431,7 +452,10 @@ function CheckoutContent() {
       : null;
 
   const fallbackOrderBump = getOrderBumpForContext(checkoutItems, buyNowItem, productParam);
-  const checkoutOrderBump: OrderBumpItem = kidsSheetBump || fallbackOrderBump;
+  // Strictly NEVER show Sheru Bhai or unrelated fallback bump while Kids Sheet config loads
+  const checkoutOrderBump: OrderBumpItem | null = isKidsSheetContext
+    ? kidsSheetBump
+    : fallbackOrderBump;
 
   const activeBumps: OrderBumpItem[] =
     isKidsSheetContext
@@ -442,7 +466,7 @@ function CheckoutContent() {
       ? (orderBumpAdded ? [SHERU_ADDON_BUMPS[0]] : [])
       : isGta6Context
       ? (orderBumpAdded ? [GTA_ADDON_BUMPS[0]] : [])
-      : (orderBumpAdded ? [checkoutOrderBump] : []);
+      : (orderBumpAdded && checkoutOrderBump ? [checkoutOrderBump] : []);
 
   const bumpTotal = activeBumps.reduce((sum, b) => sum + (b.discountPrice || 0), 0);
   const grossSubtotal = checkoutSubtotal + bumpTotal;
@@ -1410,7 +1434,7 @@ function CheckoutContent() {
               </div>
 
               {/* 2. Exclusive Order Bump with Live 10-Min Timer */}
-              {!isBumpExpired && (!isKidsSheetContext || Boolean(kidsSheetBump)) && (
+              {!isBumpExpired && checkoutOrderBump && (!isKidsSheetContext || Boolean(kidsSheetBump)) && (
                 <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-red-50/50 via-white to-red-100/30 border-2 border-red-400/60 shadow-sm relative overflow-hidden">
                   {/* Header ribbon */}
                   <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
@@ -1481,7 +1505,7 @@ function CheckoutContent() {
                         })}
                       </div>
                     </div>
-                  ) : (
+                  ) : checkoutOrderBump ? (
                     <>
                       <div className="flex gap-4 items-start">
                         <img
@@ -1527,7 +1551,7 @@ function CheckoutContent() {
                         </span>
                       </label>
                     </>
-                  )}
+                  ) : null}
                 </div>
               )}
 
@@ -1660,70 +1684,48 @@ function CheckoutContent() {
                     </div>
                   ))}
 
-                  {orderBumpAdded && (
+                  {orderBumpAdded && activeBumps.length > 0 && (
                     <>
-                      {(isSheruContext || isGta6Context) && activeBumps.length > 0 ? (
-                        activeBumps.map((b) => (
-                          <div
-                            key={b.id}
-                            className="flex gap-3 items-center justify-between p-2.5 rounded-xl bg-red-50/70 border border-red-200"
-                          >
-                            <img
-                              src={b.thumbnail}
-                              alt={b.title}
-                              className="w-12 h-14 object-cover rounded-lg shrink-0"
-                            />
-                            <div className="flex-1 min-w-0 px-1">
-                              <h4 className="font-bold text-xs text-red-950 line-clamp-1">
-                                {b.title}
-                              </h4>
-                              <span className="text-[10px] font-bold text-red-800 bg-red-200 px-1.5 py-0.5 rounded">
-                                Add-On (+₹{b.discountPrice})
-                              </span>
-                            </div>
-                            <div className="text-right shrink-0">
-                              <div className="font-extrabold text-xs text-red-950">
-                                +₹{b.discountPrice}.00
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => handleToggleSheruCheckoutBump(b)}
-                                className="text-slate-400 hover:text-red-500 text-xs p-1 cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="flex gap-3 items-center justify-between p-2.5 rounded-xl bg-red-50/70 border border-red-200">
+                      {activeBumps.map((b) => (
+                        <div
+                          key={b.id}
+                          className="flex gap-3 items-center justify-between p-2.5 rounded-xl bg-red-50/70 border border-red-200"
+                        >
                           <img
-                            src={checkoutOrderBump.thumbnail}
-                            alt={checkoutOrderBump.title}
+                            src={b.thumbnail}
+                            alt={b.title}
                             className="w-12 h-14 object-cover rounded-lg shrink-0"
                           />
                           <div className="flex-1 min-w-0 px-1">
                             <h4 className="font-bold text-xs text-red-950 line-clamp-1">
-                              {checkoutOrderBump.title}
+                              {b.title}
                             </h4>
                             <span className="text-[10px] font-bold text-red-800 bg-red-200 px-1.5 py-0.5 rounded">
-                              Bonus Offer
+                              {isSheruContext || isGta6Context
+                                ? `Add-On (+₹${b.discountPrice})`
+                                : 'Bonus Offer'}
                             </span>
                           </div>
                           <div className="text-right shrink-0">
                             <div className="font-extrabold text-xs text-red-950">
-                              ₹{checkoutOrderBump.discountPrice}.00
+                              {isSheruContext || isGta6Context
+                                ? `+₹${b.discountPrice}.00`
+                                : `₹${b.discountPrice}.00`}
                             </div>
                             <button
                               type="button"
-                              onClick={() => setOrderBumpAdded(false)}
+                              onClick={() =>
+                                isSheruContext || isGta6Context
+                                  ? handleToggleSheruCheckoutBump(b)
+                                  : setOrderBumpAdded(false)
+                              }
                               className="text-slate-400 hover:text-red-500 text-xs p-1 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
-                      )}
+                      ))}
                     </>
                   )}
                 </div>
