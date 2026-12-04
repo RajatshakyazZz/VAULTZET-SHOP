@@ -33,6 +33,7 @@ import {
   isSheruBhaiIdentifier,
   isGta6Identifier,
 } from '@/data/bundles';
+import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
 import type { OrderBumpItem } from '@/types';
 import { track, getMetaAttributionData } from '@/lib/analytics';
 import {
@@ -349,6 +350,16 @@ function CheckoutContent() {
         isGta6Identifier(i?.product?.slug)
     );
 
+  const isKidsSheetContext =
+    isKidsSheetIdentifier(productParam) ||
+    isKidsSheetIdentifier(buyNowItem?.product?.id) ||
+    isKidsSheetIdentifier(buyNowItem?.product?.slug) ||
+    checkoutItems.some(
+      (i) =>
+        isKidsSheetIdentifier(i?.product?.id) ||
+        isKidsSheetIdentifier(i?.product?.slug)
+    );
+
   const [selectedBumps, setSelectedBumps] = useState<OrderBumpItem[]>([]);
 
   // Hydrate stored selected bumps
@@ -396,7 +407,9 @@ function CheckoutContent() {
   // Dynamically calculate gross total and discount with page-specific order bump
   const checkoutOrderBump = getOrderBumpForContext(checkoutItems, buyNowItem, productParam);
   const activeBumps: OrderBumpItem[] =
-    orderBumpAdded && selectedBumps.length > 0
+    isKidsSheetContext
+      ? []
+      : orderBumpAdded && selectedBumps.length > 0
       ? selectedBumps
       : isSheruContext
       ? (orderBumpAdded ? [SHERU_ADDON_BUMPS[0]] : [])
@@ -689,6 +702,7 @@ function CheckoutContent() {
       totalAmount: checkoutTotal,
       resellerSlug: resellerSlug || undefined,
       couponCode: appliedCoupon ? appliedCoupon.code : undefined,
+      sourceFunnel: isKidsSheetContext ? 'kids-sheet' : undefined,
       metaAttribution: getMetaAttributionData(),
     };
 
@@ -912,7 +926,7 @@ function CheckoutContent() {
                             }}
                           />
                           <span className="absolute bottom-1 right-1 bg-black/80 text-white text-[9px] font-black px-1.5 py-0.5 rounded backdrop-blur-xs">
-                            1080P
+                            {isKidsSheetIdentifier(item?.product?.id || item?.product?.slug) ? 'A4 PDF' : '1080P'}
                           </span>
                         </div>
 
@@ -941,17 +955,33 @@ function CheckoutContent() {
                           </h3>
 
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-slate-500">
-                            {item?.product?.reelCount ? (
-                              <span className="flex items-center gap-1 text-slate-700 font-bold">
-                                <span>✨</span> {item.product.reelCount.toLocaleString('en-IN')}+ Video Clips
-                              </span>
-                            ) : null}
-                            <span className="flex items-center gap-1">
-                              <span>⚡</span> No Watermark
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <span>📱</span> 9:16 Vertical
-                            </span>
+                            {isKidsSheetIdentifier(item?.product?.id || item?.product?.slug) ? (
+                              <>
+                                <span className="flex items-center gap-1 text-slate-700 font-bold">
+                                  <span>✨</span> 15,000+ Printable Sheets
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <span>📦</span> 1 PDF + 5 ZIP
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <span>🖨️</span> Ages 2–7 · No Screen Time
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                {item?.product?.reelCount ? (
+                                  <span className="flex items-center gap-1 text-slate-700 font-bold">
+                                    <span>✨</span> {item.product.reelCount.toLocaleString('en-IN')}+ Video Clips
+                                  </span>
+                                ) : null}
+                                <span className="flex items-center gap-1">
+                                  <span>⚡</span> No Watermark
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <span>📱</span> 9:16 Vertical
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -980,7 +1010,11 @@ function CheckoutContent() {
               <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2 text-[11px] font-semibold text-slate-600">
                 <span className="flex items-center gap-1.5 text-emerald-700">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Ready-to-Post Reels • Lifetime Access • Google Drive Access</span>
+                  <span>
+                    {isKidsSheetContext
+                      ? 'Print-Ready A4 Worksheets • Lifetime Access • Google Drive Link'
+                      : 'Ready-to-Post Reels • Lifetime Access • Google Drive Access'}
+                  </span>
                 </span>
                 <span className="text-slate-400 font-normal">
                   ⚡ Sent directly to your Gmail within 5 seconds after payment
@@ -1232,8 +1266,8 @@ function CheckoutContent() {
                 </div>
               </div>
 
-              {/* 2. Exclusive Order Bump with Live 10-Min Timer */}
-              {!isBumpExpired && (
+              {/* 2. Exclusive Order Bump with Live 10-Min Timer (hidden on kids-sheet funnel) */}
+              {!isBumpExpired && !isKidsSheetContext && (
                 <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-red-50/50 via-white to-red-100/30 border-2 border-red-400/60 shadow-sm relative overflow-hidden">
                   {/* Header ribbon */}
                   <div className="flex items-center justify-between flex-wrap gap-2 mb-3">

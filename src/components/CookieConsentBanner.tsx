@@ -104,7 +104,12 @@ export default function CookieConsentBanner() {
     setShowPreferences(false);
   };
 
-  if (!isMounted || !isOpen || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men')) {
+  const isKidsSheetCheckout =
+    typeof window !== 'undefined' &&
+    (pathname === '/checkout' || pathname === '/order-success') &&
+    window.location.search.includes('kids-sheet');
+
+  if (!isMounted || !isOpen || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men') || pathname?.startsWith('/kids-sheet') || isKidsSheetCheckout) {
     return null;
   }
 

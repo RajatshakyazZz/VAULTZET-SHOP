@@ -52,6 +52,53 @@ export const PRIMARY_META_PIXEL_ID = (
 ).trim();
 
 /**
+ * Routes and funnel states where the store's primary Meta Pixel is intentionally suppressed
+ * (e.g., dedicated standalone /kids-sheet funnel awaiting its own separate pixel).
+ */
+export function isMetaPixelSuppressedPath(
+  pathname?: string | null,
+  search?: string | null
+): boolean {
+  const path = String(pathname || '').toLowerCase();
+  const qs = String(search || '').toLowerCase();
+  if (path.startsWith('/kids-sheet')) return true;
+  if (
+    path.startsWith('/checkout') &&
+    (qs.includes('kids-sheet') || qs.includes('rb-kids-sheet-15000'))
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function isMetaPixelSuppressedInBrowser(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (isMetaPixelSuppressedPath(window.location.pathname, window.location.search)) {
+    return true;
+  }
+  // Also suppress Purchase pixel fire on /order-success if this order came from the /kids-sheet funnel
+  if (window.location.pathname.toLowerCase().startsWith('/order-success')) {
+    try {
+      const qs = window.location.search.toLowerCase();
+      if (qs.includes('funnel=kids-sheet') || qs.includes('kids-sheet')) {
+        return true;
+      }
+      const raw =
+        sessionStorage.getItem('vaultzet_buynow_item') ||
+        localStorage.getItem('vaultzet_buynow_item') ||
+        localStorage.getItem('vaultzet_latest_order');
+      if (raw) {
+        const lower = raw.toLowerCase();
+        if (lower.includes('rb-kids-sheet-15000') || lower.includes('"kids-sheet"')) {
+          return true;
+        }
+      }
+    } catch {}
+  }
+  return false;
+}
+
+/**
  * Checks whether analytics debug mode is enabled via ?debug=1 query param or localStorage.
  */
 export function isDebugMode(): boolean {
@@ -470,6 +517,7 @@ export function getMetaAttributionData(): {
  */
 function ensureMetaPixelInitialized(): boolean {
   if (typeof window === 'undefined' || !PRIMARY_META_PIXEL_ID) return false;
+  if (isMetaPixelSuppressedInBrowser()) return false;
 
   if (typeof window.fbq !== 'function') {
     const n: any = function (...args: any[]) {
@@ -635,6 +683,7 @@ function applyMetaAdvancedMatching(customer?: Record<string, any>): void {
  * at PRIMARY_META_PIXEL_ID via trackSingle/trackSingleCustom.
  */
 function bridgeToMetaPixel(event: AnalyticsEventName, payload: Record<string, any>): void {
+  if (isMetaPixelSuppressedInBrowser()) return;
   if (!ensureMetaPixelInitialized() || typeof window.fbq !== 'function') return;
 
   try {

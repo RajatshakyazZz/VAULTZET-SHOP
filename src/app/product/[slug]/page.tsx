@@ -4,6 +4,7 @@ import { BUNDLE_PRODUCTS, isGta6Identifier } from '@/data/bundles';
 import { resolveBundleSlug } from '@/lib/bundleResolver';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
 import { isEbookProductIdentifier } from '@/lib/ebookLanding';
+import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
 import { getBundleContentDetails } from '@/lib/bundleContent';
 import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
 import { GTA6_SAMPLE_CLIPS } from '@/data/gtaCampaign';
@@ -29,6 +30,12 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   if (isEbookProductIdentifier(slug)) {
     return {
       title: '100 Non-Negotiable Rules For Men',
+      robots: { index: false, follow: false },
+    };
+  }
+  if (isKidsSheetIdentifier(slug)) {
+    return {
+      title: '15,000+ Printable Kids Worksheets Bundle — Vaultzet Store',
       robots: { index: false, follow: false },
     };
   }
@@ -234,6 +241,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
   if (isEbookProductIdentifier(slug)) {
     permanentRedirect('/100-non-negotiable-rules-for-men');
+  }
+  if (isKidsSheetIdentifier(slug)) {
+    permanentRedirect('/kids-sheet');
   }
   const product = (await fetchCustomProductBySlug(slug, true)) || resolveBundleSlug(slug);
 

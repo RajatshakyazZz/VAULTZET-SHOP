@@ -5,6 +5,7 @@ import { doc, getDoc, updateDoc, collection, getDocs } from 'firebase/firestore'
 import { sendAbandonedOrPendingTelegramAlert } from '@/lib/telegram';
 import { BUNDLE_PRODUCTS, isSheruBhaiIdentifier } from '@/data/bundles';
 import { sendMetaCapiPurchase } from '@/lib/metaCapi';
+import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
 import { sendGa4ServerPurchase } from '@/lib/ga4MeasurementProtocol';
 import { extractClientMetadata, verifyOrderToken, generateOrderToken } from '@/lib/orderToken';
 import { recordSaleEarning } from '@/lib/resellerService';
@@ -126,9 +127,19 @@ async function handleVerify(
         latestOrder?.totalAmount || storedOrder?.totalAmount || verification.order_amount || 0
       );
 
+      const resolvedOrderItems = latestOrder?.items || storedOrder?.items || [];
+      const isKidsSheetOnlyOrder =
+        latestOrder?.source_funnel === 'kids-sheet' ||
+        storedOrder?.source_funnel === 'kids-sheet' ||
+        (Array.isArray(resolvedOrderItems) &&
+          resolvedOrderItems.length > 0 &&
+          resolvedOrderItems.every((it: any) => isKidsSheetIdentifier(it?.id || it?.slug || it?.title)));
+
       let capiStatus = latestOrder?.purchase_event_status || 'pending';
       let capiSentAt = latestOrder?.purchase_event_sent_at || null;
-      if (capiStatus !== 'delivered') {
+      if (isKidsSheetOnlyOrder) {
+        capiStatus = 'skipped_kids_sheet_funnel';
+      } else if (capiStatus !== 'delivered') {
         try {
           const capiResult = await sendMetaCapiPurchase({
             orderId,

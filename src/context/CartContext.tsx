@@ -228,7 +228,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
     setIsCartOpen(false);
     const slugOrId = product.slug || product.id;
-    router.push(`/checkout?product=${encodeURIComponent(slugOrId)}&mode=buynow`);
+    const isKidsFunnel = slugOrId === 'kids-sheet' || product.id === 'rb-kids-sheet-15000';
+    router.push(
+      `/checkout?product=${encodeURIComponent(slugOrId)}&mode=buynow${isKidsFunnel ? '&funnel=kids-sheet' : ''}`
+    );
   };
 
   const clearBuyNowItem = () => {

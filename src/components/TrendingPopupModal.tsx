@@ -38,10 +38,11 @@ export default function TrendingPopupModal() {
   }, []);
 
   useEffect(() => {
-    // Avoid showing on checkout, order success, admin, standalone ebook funnel, or the product page itself
+    // Avoid showing on checkout, order success, admin, standalone funnels, or the product page itself
     if (
       pathname?.startsWith('/ebook') ||
       pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
+      pathname?.startsWith('/kids-sheet') ||
       pathname?.includes('/product/2000-gta-6') ||
       pathname?.includes('/checkout') ||
       pathname?.includes('/order-') ||
@@ -107,7 +108,7 @@ export default function TrendingPopupModal() {
     } catch {}
   };
 
-  if (!isOpen || !gta6Product || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men')) return null;
+  if (!isOpen || !gta6Product || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men') || pathname?.startsWith('/kids-sheet')) return null;
 
   return (
     <div

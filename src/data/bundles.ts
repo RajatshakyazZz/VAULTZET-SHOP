@@ -1,5 +1,6 @@
 import { COMPETITOR_CATEGORIES } from '@/lib/categories';
 import type { BundleProduct, OrderBumpItem } from '@/types';
+import { KIDS_SHEET_PRODUCT } from '@/lib/kidsSheet';
 
 export const CATEGORIES = COMPETITOR_CATEGORIES;
 
@@ -6061,7 +6062,8 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
         "answer": "Yes! All reels are 100% watermark-free MP4 files that you can edit in CapCut, VN, Premiere Pro, or post directly."
       }
     ]
-  }
+  },
+  KIDS_SHEET_PRODUCT
 ];
 
 export const ALL_ACCESS_PLANS = [

@@ -36,15 +36,19 @@ export default function Footer() {
       );
       const isResellerCheckoutOrSuccess =
         (pathname === '/checkout' || pathname === '/order-success') && hasResellerParam;
-      setIsResellerRoute(isR || isResellerCheckoutOrSuccess);
+      const isKidsSheetCheckoutOrSuccess =
+        (pathname === '/checkout' || pathname === '/order-success') &&
+        (params.get('funnel') === 'kids-sheet' || params.get('product') === 'kids-sheet');
+      setIsResellerRoute(isR || isResellerCheckoutOrSuccess || isKidsSheetCheckoutOrSuccess);
     }
   }, [pathname]);
 
-  // Hide footer on reels page, standalone ebook funnel, and reseller pages
+  // Hide footer on reels page, standalone funnels (/ebook, /kids-sheet), and reseller pages
   if (
     pathname?.startsWith('/reels') ||
     pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
+    pathname?.startsWith('/kids-sheet') ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     isResellerRoute

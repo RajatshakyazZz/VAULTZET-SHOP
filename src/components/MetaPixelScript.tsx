@@ -1,0 +1,67 @@
+'use client';
+
+import React, { Suspense } from 'react';
+import Script from 'next/script';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { isMetaPixelSuppressedPath } from '@/lib/analytics';
+
+interface MetaPixelScriptProps {
+  pixelId: string;
+}
+
+function MetaPixelScriptInner({ pixelId }: MetaPixelScriptProps) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const searchString = searchParams?.toString() || '';
+
+  if (!pixelId || isMetaPixelSuppressedPath(pathname, searchString)) {
+    return null;
+  }
+
+  return (
+    <>
+      <noscript>
+        <img
+          height="1"
+          width="1"
+          style={{ display: 'none' }}
+          src={`https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1`}
+          alt=""
+        />
+      </noscript>
+      <Script id="meta-pixel" strategy="afterInteractive">
+        {`
+          try {
+            if (window.location.pathname.indexOf('/kids-sheet') === 0 || (window.location.pathname.indexOf('/checkout') === 0 && window.location.search.indexOf('kids-sheet') !== -1)) {
+              throw new Error('Suppressed on kids-sheet funnel');
+            }
+            !function(f,b,e,v,n,t,s)
+            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+            n.queue=[];
+            if(!b.querySelector('script[src*="fbevents.js"]')){
+              t=b.createElement(e);t.async=!0;
+              t.src=v;s=b.getElementsByTagName(e)[0];
+              if(s && s.parentNode){s.parentNode.insertBefore(t,s);}
+              else{(b.head||b.body||b.documentElement).appendChild(t);}
+            }}(window, document,'script',
+            'https://connect.facebook.net/en_US/fbevents.js');
+            if(window.__vzMetaPixelInited !== '${pixelId}') {
+              window.__vzMetaPixelInited = '${pixelId}';
+              window.fbq('init', '${pixelId}');
+            }
+          } catch(e) {}
+        `}
+      </Script>
+    </>
+  );
+}
+
+export default function MetaPixelScript({ pixelId }: MetaPixelScriptProps) {
+  return (
+    <Suspense fallback={null}>
+      <MetaPixelScriptInner pixelId={pixelId} />
+    </Suspense>
+  );
+}

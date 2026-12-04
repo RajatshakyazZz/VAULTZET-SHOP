@@ -2,6 +2,7 @@ import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { initialStoreReels } from '@/lib/reels';
 import { BundleProduct, ReelItem } from '@/types';
 import { getLocalCustomProductsSync, fetchCustomProductBySlug, isRemovedUnavailableBundle } from '@/lib/customProducts';
+import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
 
 /**
  * Normalizes input slugs by stripping leading/trailing slashes, product prefixes,
@@ -258,6 +259,8 @@ export function hasIncludedResellRights(
   const slug = String(item.slug || '').trim().toLowerCase();
   const title = String(item.title || item.name || '').trim().toLowerCase();
   const isPersonalOnlyPlan =
+    isKidsSheetIdentifier(id) ||
+    isKidsSheetIdentifier(slug) ||
     id === 'rb-all-bundles-personal-use' ||
     id === 'plan-personal' ||
     slug === 'all-bundles-personal-use' ||

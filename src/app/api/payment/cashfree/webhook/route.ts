@@ -3,6 +3,7 @@ import { verifyCashfreeWebhookSignature } from '@/lib/cashfree';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { sendMetaCapiPurchase } from '@/lib/metaCapi';
+import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
 import { sendGa4ServerPurchase } from '@/lib/ga4MeasurementProtocol';
 import { recordSaleEarning } from '@/lib/resellerService';
 import { expandAndResolveOrderItems } from '@/lib/driveResolver';
@@ -81,12 +82,20 @@ export async function POST(request: Request) {
 
       const isAlreadyCompleted = storedOrder?.status === 'completed';
       const isCapiDelivered = storedOrder?.purchase_event_status === 'delivered';
+      const webhookOrderItems = storedOrder?.items || [];
+      const isKidsSheetOnlyOrder =
+        storedOrder?.source_funnel === 'kids-sheet' ||
+        (Array.isArray(webhookOrderItems) &&
+          webhookOrderItems.length > 0 &&
+          webhookOrderItems.every((it: any) => isKidsSheetIdentifier(it?.id || it?.slug || it?.title)));
 
       let capiStatus = storedOrder?.purchase_event_status || 'pending';
       let capiSentAt = storedOrder?.purchase_event_sent_at || null;
 
-      // 1. Dispatch CAPI if not already delivered (using persisted fbc/fbp/IP/UA from order creation)
-      if (!isCapiDelivered) {
+      // 1. Dispatch CAPI if not already delivered (skipped for kids-sheet standalone funnel)
+      if (isKidsSheetOnlyOrder) {
+        capiStatus = 'skipped_kids_sheet_funnel';
+      } else if (!isCapiDelivered) {
         try {
           const storedMeta = storedOrder?.meta_attribution || {};
           const capiResult = await sendMetaCapiPurchase({

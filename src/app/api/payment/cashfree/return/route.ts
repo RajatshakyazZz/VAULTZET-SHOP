@@ -6,6 +6,7 @@ import { sendAbandonedOrPendingTelegramAlert } from '@/lib/telegram';
 import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
 import { generateOrderToken } from '@/lib/orderToken';
 import { isEbookProductIdentifier } from '@/lib/ebookLanding';
+import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -57,8 +58,14 @@ export async function GET(request: Request) {
       storedOrder?.source_funnel === 'ebook' ||
       (Array.isArray(storedOrder?.items) &&
         storedOrder.items.some((it: any) => isEbookProductIdentifier(it?.id || it?.slug)));
+    const isKidsSheetFunnel =
+      funnelParam === 'kids-sheet' ||
+      storedOrder?.source_funnel === 'kids-sheet' ||
+      (Array.isArray(storedOrder?.items) &&
+        storedOrder.items.some((it: any) => isKidsSheetIdentifier(it?.id || it?.slug)));
     const successPath = isEbookFunnel ? '/ebook/success' : '/order-success';
     const checkoutPath = isEbookFunnel ? '/ebook/checkout' : '/checkout';
+    const kidsSheetQuery = isKidsSheetFunnel ? '&funnel=kids-sheet' : '';
     const resellerQuery = storedOrder?.reseller_slug
       ? `&r=${encodeURIComponent(storedOrder.reseller_slug)}&reseller_slug=${encodeURIComponent(storedOrder.reseller_slug)}`
       : '';
@@ -82,7 +89,7 @@ export async function GET(request: Request) {
         }
       });
       return NextResponse.redirect(
-        `${baseUrl}${checkoutPath}?error=payment_amount_tampered&orderId=${encodeURIComponent(orderId)}${resellerQuery}`
+        `${baseUrl}${checkoutPath}?error=payment_amount_tampered&orderId=${encodeURIComponent(orderId)}${resellerQuery}${kidsSheetQuery}`
       );
     }
 
@@ -117,7 +124,7 @@ export async function GET(request: Request) {
       });
 
       return NextResponse.redirect(
-        `${baseUrl}${successPath}?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}&paid=1${resellerQuery}`
+        `${baseUrl}${successPath}?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}&paid=1${resellerQuery}${kidsSheetQuery}`
       );
     }
 

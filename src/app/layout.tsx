@@ -28,6 +28,7 @@ import FreeBundlesModal from '@/components/FreeBundlesModal';
 import TrendingPopupModal from '@/components/TrendingPopupModal';
 import FloatingSheruButton from '@/components/FloatingSheruButton';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
+import MetaPixelScript from '@/components/MetaPixelScript';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import { getLiveStoreMetrics } from '@/lib/storeMetrics';
@@ -218,18 +219,8 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col antialiased selection:bg-red-600 selection:text-white pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
         {/* Global Storefront Red Dots Grid Background */}
         <div aria-hidden="true" className="vz-store-dot-grid" />
-        {/* Meta Pixel (noscript) — single primary pixel only */}
-        {META_PIXEL_ID && (
-          <noscript>
-            <img
-              height="1"
-              width="1"
-              style={{ display: 'none' }}
-              src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`}
-              alt=""
-            />
-          </noscript>
-        )}
+        {/* Single Consolidated Meta Pixel (suppressed automatically on /kids-sheet standalone funnel) */}
+        <MetaPixelScript pixelId={META_PIXEL_ID} />
 
         {/* Google Consent Mode v2: default denied, update non-blocking */}
         <Script id="consent-mode-v2" strategy="afterInteractive">
@@ -271,31 +262,7 @@ export default function RootLayout({
           </>
         )}
 
-        {/* Meta Pixel Script (single consolidated primary pixel) */}
-        {META_PIXEL_ID && (
-          <Script id="meta-pixel" strategy="afterInteractive">
-            {`
-              try {
-                !function(f,b,e,v,n,t,s)
-                {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-                n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-                if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-                n.queue=[];
-                if(!b.querySelector('script[src*="fbevents.js"]')){
-                  t=b.createElement(e);t.async=!0;
-                  t.src=v;s=b.getElementsByTagName(e)[0];
-                  if(s && s.parentNode){s.parentNode.insertBefore(t,s);}
-                  else{(b.head||b.body||b.documentElement).appendChild(t);}
-                }}(window, document,'script',
-                'https://connect.facebook.net/en_US/fbevents.js');
-                if(window.__vzMetaPixelInited !== '${META_PIXEL_ID}') {
-                  window.__vzMetaPixelInited = '${META_PIXEL_ID}';
-                  window.fbq('init', '${META_PIXEL_ID}');
-                }
-              } catch(e) { console.warn('Meta Pixel init skipped:', e); }
-            `}
-          </Script>
-        )}
+        {/* Google Analytics 4 + Meta Pixel controlled dynamically via MetaPixelScript */}
 
         {/* Site-Wide JSON-LD Structured Data: Organization & WebSite */}
         <script

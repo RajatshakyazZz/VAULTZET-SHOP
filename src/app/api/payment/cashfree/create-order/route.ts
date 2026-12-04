@@ -23,6 +23,7 @@ import {
   isEbookProductIdentifier,
   type EbookLandingConfig,
 } from '@/lib/ebookLanding';
+import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
 
 export async function POST(request: Request) {
   try {
@@ -83,6 +84,11 @@ export async function POST(request: Request) {
       (Array.isArray(items) &&
         items.some((it: any) => isEbookProductIdentifier(it?.slug || it?.id || it?.productId))) ||
       incomingBumps.some((b: any) => isEbookProductIdentifier(b?.slug || b?.id));
+
+    const hasKidsSheetReference =
+      sourceFunnel === 'kids-sheet' ||
+      (Array.isArray(items) &&
+        items.some((it: any) => isKidsSheetIdentifier(it?.slug || it?.id || it?.productId)));
 
     let ebookConfig: EbookLandingConfig | null = null;
     if (hasEbookReference) {
@@ -404,7 +410,7 @@ export async function POST(request: Request) {
           order_token: orderToken,
           applied_coupon: appliedCouponDetails || null,
           discount_amount: appliedCouponDetails?.discount_amount || 0,
-          ...(hasEbookReference ? { source_funnel: 'ebook' } : {}),
+          ...(hasEbookReference ? { source_funnel: 'ebook' } : hasKidsSheetReference ? { source_funnel: 'kids-sheet' } : {}),
           meta_attribution: Object.keys(metaAttribution).length > 0 ? metaAttribution : null,
           ...resellerAttribution,
         });

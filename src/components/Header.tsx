@@ -35,7 +35,10 @@ export default function Header() {
       );
       const isResellerCheckoutOrSuccess =
         (pathname === '/checkout' || pathname === '/order-success') && hasResellerParam;
-      setIsResellerRoute(isR || isResellerCheckoutOrSuccess);
+      const isKidsSheetCheckoutOrSuccess =
+        (pathname === '/checkout' || pathname === '/order-success') &&
+        (params.get('funnel') === 'kids-sheet' || params.get('product') === 'kids-sheet');
+      setIsResellerRoute(isR || isResellerCheckoutOrSuccess || isKidsSheetCheckoutOrSuccess);
     }
   }, [pathname]);
 
@@ -134,11 +137,12 @@ export default function Header() {
     { name: 'About Us', href: '/about-us' },
   ];
 
-  // Hide header on full-screen reels page, standalone ebook funnel, or reseller pages
+  // Hide header on full-screen reels page, standalone funnels (/ebook, /kids-sheet), or reseller pages
   if (
     pathname?.startsWith('/reels') ||
     pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
+    pathname?.startsWith('/kids-sheet') ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     isResellerRoute
