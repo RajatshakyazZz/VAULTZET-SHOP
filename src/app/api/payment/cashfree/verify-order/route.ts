@@ -110,6 +110,23 @@ async function handleVerify(
       }
     }
 
+    const resolvedBaseItems = storedOrder?.items || verifiedItems || [];
+    const isKidsSheetOnlyOrder =
+      storedOrder?.source_funnel === 'kids-sheet' ||
+      (Array.isArray(resolvedBaseItems) &&
+        resolvedBaseItems.length > 0 &&
+        resolvedBaseItems.every((it: any) =>
+          isKidsSheetIdentifier(it?.id || it?.slug || it?.title)
+        ));
+
+    let dedicatedKidsPixelId = '';
+    if (isKidsSheetOnlyOrder) {
+      try {
+        const kidsCfg = await fetchKidsSheetLandingConfig();
+        dedicatedKidsPixelId = String(kidsCfg.dedicatedMetaPixelId || '').replace(/\D/g, '');
+      } catch {}
+    }
+
     // Dispatch CAPI, GA4, Telegram, Reseller Settlement & Delivery Email asynchronously after response
     after(async () => {
       let latestOrder = storedOrder;
@@ -126,22 +143,6 @@ async function handleVerify(
       const finalOrderAmount = Number(
         latestOrder?.totalAmount || storedOrder?.totalAmount || verification.order_amount || 0
       );
-
-      const resolvedOrderItems = latestOrder?.items || storedOrder?.items || [];
-      const isKidsSheetOnlyOrder =
-        latestOrder?.source_funnel === 'kids-sheet' ||
-        storedOrder?.source_funnel === 'kids-sheet' ||
-        (Array.isArray(resolvedOrderItems) &&
-          resolvedOrderItems.length > 0 &&
-          resolvedOrderItems.every((it: any) => isKidsSheetIdentifier(it?.id || it?.slug || it?.title)));
-
-      let dedicatedKidsPixelId = '';
-      if (isKidsSheetOnlyOrder) {
-        try {
-          const kidsCfg = await fetchKidsSheetLandingConfig();
-          dedicatedKidsPixelId = String(kidsCfg.dedicatedMetaPixelId || '').replace(/\D/g, '');
-        } catch {}
-      }
 
       let capiStatus = latestOrder?.purchase_event_status || 'pending';
       let capiSentAt = latestOrder?.purchase_event_sent_at || null;
@@ -353,6 +354,8 @@ export async function GET(request: Request) {
         purchase_event_id: verification.purchase_event_id,
         eligible_for_browser_event: verification.eligible_for_browser_event,
         order_token: verification.order_token,
+        is_kids_sheet_order: verification.is_kids_sheet_order || false,
+        dedicated_pixel_id: verification.dedicated_pixel_id || null,
         reseller_id: verification.reseller_id || null,
         reseller_slug: verification.reseller_slug || null,
         reseller_name: verification.reseller_name || null,
@@ -429,6 +432,8 @@ export async function POST(request: Request) {
         purchase_event_id: verification.purchase_event_id,
         eligible_for_browser_event: verification.eligible_for_browser_event,
         order_token: verification.order_token,
+        is_kids_sheet_order: verification.is_kids_sheet_order || false,
+        dedicated_pixel_id: verification.dedicated_pixel_id || null,
         reseller_id: verification.reseller_id || null,
         reseller_slug: verification.reseller_slug || null,
         reseller_name: verification.reseller_name || null,
