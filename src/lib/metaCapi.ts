@@ -158,7 +158,17 @@ export async function sendMetaCapiPurchase(params: MetaPurchaseEventParams): Pro
   const eventId = `purchase_${params.orderId}`;
 
   const creds = await getMetaCredentials();
-  if (!creds || !creds.accessToken) {
+  const dedicatedToken = (
+    process.env.KIDS_SHEET_META_CAPI_TOKEN ||
+    process.env.NEXT_PUBLIC_KIDS_SHEET_META_CAPI_TOKEN ||
+    ''
+  ).trim();
+  const overridePixelId = (params.pixelId || '').replace(/\D/g, '');
+  const resolvedAccessToken =
+    overridePixelId && dedicatedToken ? dedicatedToken : creds?.accessToken || '';
+  const activePixelId = overridePixelId || creds?.pixelId || '';
+
+  if (!activePixelId || !resolvedAccessToken) {
     console.warn(`[Meta CAPI] Skipped CAPI for order ${params.orderId}: META_CAPI_ACCESS_TOKEN is not yet configured.`);
     return {
       success: false,
@@ -222,13 +232,12 @@ export async function sendMetaCapiPurchase(params: MetaPurchaseEventParams): Pro
     data: [eventPayload],
   };
 
-  const activeTestCode = (params.testEventCode || creds.testEventCode || '').trim();
+  const activeTestCode = (params.testEventCode || creds?.testEventCode || '').trim();
   if (activeTestCode) {
     requestBody.test_event_code = activeTestCode;
   }
 
-  const activePixelId = (params.pixelId || '').replace(/\D/g, '') || creds.pixelId;
-  const endpoint = `https://graph.facebook.com/v19.0/${activePixelId}/events?access_token=${encodeURIComponent(creds.accessToken)}`;
+  const endpoint = `https://graph.facebook.com/v19.0/${activePixelId}/events?access_token=${encodeURIComponent(resolvedAccessToken)}`;
 
   // Retry up to 2 times on transient network / 5xx errors with exponential backoff
   let lastError = '';
