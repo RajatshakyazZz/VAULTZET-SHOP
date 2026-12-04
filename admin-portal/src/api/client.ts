@@ -60,6 +60,15 @@ import {
   serializeEbookConfigDescription,
 } from '../lib/ebookLanding';
 import {
+  KIDS_SHEET_PRODUCT_ID,
+  KIDS_SHEET_SLUG,
+  KIDS_SHEET_HERO_IMAGE,
+  DEFAULT_KIDS_SHEET_CONFIG,
+  type KidsSheetLandingConfig,
+  parseKidsSheetConfigFromDoc,
+  serializeKidsSheetConfig,
+} from '../lib/kidsSheetLanding';
+import {
   collection,
   doc,
   getDocs,
@@ -2626,6 +2635,120 @@ class PortalApiClient {
       action: 'UPDATE_EBOOK_LANDING',
       module: 'Ebook Landing',
       details: `Updated /ebook landing (${normalized.enabled ? 'LIVE' : 'PAUSED'}, ₹${cleanPrice})`,
+    });
+
+    return normalized;
+  }
+
+  async getKidsSheetLandingConfig(): Promise<KidsSheetLandingConfig> {
+    if (db) {
+      try {
+        const snap = await getDoc(doc(db, 'products', KIDS_SHEET_PRODUCT_ID)).catch(() => null);
+        const data = snap && snap.exists() ? snap.data() : null;
+        if (data) {
+          const parsed = parseKidsSheetConfigFromDoc(data);
+          this.saveSettingLocally('kids_sheet_landing_config', parsed);
+          return parsed;
+        }
+      } catch (e) {
+        console.warn('Error loading Kids Sheet landing config from Firestore:', e);
+      }
+    }
+    return this.getSavedSetting('kids_sheet_landing_config', DEFAULT_KIDS_SHEET_CONFIG);
+  }
+
+  async saveKidsSheetLandingConfig(
+    config: KidsSheetLandingConfig
+  ): Promise<KidsSheetLandingConfig> {
+    const cleanPrice = Math.max(1, Number(config.price || 199));
+    const cleanRegPrice = Math.max(cleanPrice, Number(config.regularPrice || 1999));
+    const normalized: KidsSheetLandingConfig = {
+      ...config,
+      price: cleanPrice,
+      regularPrice: cleanRegPrice,
+      dedicatedMetaPixelId: String(config.dedicatedMetaPixelId || '').replace(/\D/g, ''),
+    };
+
+    const primaryDriveUrl = String(normalized.primaryDriveUrl || '').trim();
+    const extraFiles = Array.isArray(normalized.extraDriveFiles)
+      ? normalized.extraDriveFiles.filter((f) => f && String(f.file_url || '').trim())
+      : [];
+
+    const files = [
+      primaryDriveUrl
+        ? {
+            id: 'kids-sheet-main-pack',
+            name: '📚 15,000+ Printable Kids Worksheets Bundle (Google Drive)',
+            file_url: primaryDriveUrl,
+          }
+        : null,
+      ...extraFiles.map((f, idx) => ({
+        id: f.id || `kids-sheet-extra-${idx + 1}`,
+        name: String(f.name || `Bonus / Pack #${idx + 1}`).slice(0, 200),
+        file_url: String(f.file_url).trim().slice(0, 990),
+      })),
+    ].filter(Boolean);
+
+    const galleryImages = [
+      normalized.heroImageUrl,
+      ...normalized.gallerySamples.map((s) => s.imageUrl),
+      ...normalized.carouselSamples.map((s) => s.imageUrl),
+    ]
+      .filter((u) => typeof u === 'string' && u.trim())
+      .slice(0, 50);
+
+    const payload = sanitizePayload({
+      id: KIDS_SHEET_PRODUCT_ID,
+      slug: KIDS_SHEET_SLUG,
+      name: String(normalized.title || DEFAULT_KIDS_SHEET_CONFIG.title).slice(0, 240),
+      price: cleanPrice,
+      regular_price: cleanRegPrice,
+      sale_price: cleanPrice,
+      reseller_price: cleanPrice,
+      reseller_regular_price: cleanRegPrice,
+      status: 'publish',
+      stock_status: normalized.enabled ? 'instock' : 'outofstock',
+      categories: ['Kids Learning & Printables'],
+      reel_count: 15000,
+      format: String(normalized.fileFormatBadge || '1 PDF, 5 ZIP').slice(0, 95),
+      resolution: 'Print-Ready A4 PDF',
+      featured_image: String(normalized.heroImageUrl || KIDS_SHEET_HERO_IMAGE).slice(0, 990),
+      gallery_images: galleryImages,
+      google_drive_link: primaryDriveUrl.slice(0, 990),
+      googleDriveLink: primaryDriveUrl.slice(0, 990),
+      short_description: String(
+        normalized.heroLead || DEFAULT_KIDS_SHEET_CONFIG.heroLead
+      ).slice(0, 4900),
+      description: serializeKidsSheetConfig({
+        ...normalized,
+        primaryDriveUrl,
+        extraDriveFiles: extraFiles,
+      }),
+      features: normalized.insideItems.slice(0, 50),
+      faqs: normalized.faqs.slice(0, 50).map((f) => ({
+        question: String(f.q || '').trim(),
+        answer: String(f.a || '').trim(),
+      })),
+      downloadable: true,
+      is_hot: true,
+      is_trending: true,
+      rating: 4.9,
+      review_count: 3000,
+      tags: ['PRINTABLE PDF', '15,000+ SHEETS', 'AGES 2-7', 'NO SCREEN TIME'],
+      files: files.slice(0, 50),
+    });
+
+    this.saveSettingLocally('kids_sheet_landing_config', normalized);
+
+    if (db) {
+      await setDoc(doc(db, 'products', KIDS_SHEET_PRODUCT_ID), payload, { merge: true });
+    }
+
+    await logAdminAction({
+      adminEmail: 'admin@vaultzet.shop',
+      action: 'UPDATE_KIDS_SHEET_LANDING',
+      module: 'Kids Sheet Landing',
+      details: `Updated /kids-sheet (${normalized.enabled ? 'LIVE' : 'PAUSED'}, ₹${cleanPrice})`,
     });
 
     return normalized;

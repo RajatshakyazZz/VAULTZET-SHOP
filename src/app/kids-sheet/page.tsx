@@ -1,52 +1,65 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import KidsSheetLandingClient from './KidsSheetLandingClient';
-import { KIDS_SHEET_HERO_IMAGE, KIDS_SHEET_PRODUCT } from '@/lib/kidsSheet';
+import {
+  DEFAULT_KIDS_SHEET_CONFIG,
+  fetchKidsSheetLandingConfig,
+} from '@/lib/kidsSheet';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export const metadata: Metadata = {
-  title: '15,000+ Printable Kids Worksheets Bundle (Ages 2–7) | Vaultzet Store',
-  description:
-    'Get 15,000+ printable kids worksheets for Playgroup, Nursery, LKG, UKG & Class 1 (ages 2 to 7). Instant digital PDF & ZIP download at ₹199 one-time. Print at home anytime.',
-  alternates: {
-    canonical: 'https://www.vaultzet.shop/kids-sheet',
-  },
-  openGraph: {
-    type: 'website',
-    url: 'https://www.vaultzet.shop/kids-sheet',
-    title: '15,000+ Printable Kids Worksheets Bundle — Playgroup to Class 1',
-    description:
-      'A neat printable worksheet set for Playgroup, Nursery, LKG, UKG & Class 1. Download in minutes, print at home, and keep kids happily busy without screens.',
-    siteName: 'Vaultzet Store',
-    locale: 'en_IN',
-    images: [
-      {
-        url: KIDS_SHEET_HERO_IMAGE,
-        width: 1200,
-        height: 900,
-        alt: '15,000+ Printable Kids Worksheets Bundle Box Preview',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: '15,000+ Printable Kids Worksheets Bundle — ₹199',
-    description:
-      'Playgroup to Class 1 printable activity sheets for ages 2–7. Instant digital download + 2 free bonus packs.',
-    images: [KIDS_SHEET_HERO_IMAGE],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await fetchKidsSheetLandingConfig();
+  const title = config.seoTitle || DEFAULT_KIDS_SHEET_CONFIG.seoTitle;
+  const description = config.seoDescription || DEFAULT_KIDS_SHEET_CONFIG.seoDescription;
+  const image = config.heroImageUrl || DEFAULT_KIDS_SHEET_CONFIG.heroImageUrl;
 
-export default function KidsSheetPage() {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop').replace(/\/+$/, '');
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: 'https://www.vaultzet.shop/kids-sheet',
+    },
+    openGraph: {
+      type: 'website',
+      url: 'https://www.vaultzet.shop/kids-sheet',
+      title,
+      description,
+      siteName: 'Vaultzet Store',
+      locale: 'en_IN',
+      images: [
+        {
+          url: image,
+          width: 1200,
+          height: 900,
+          alt: config.title,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [image],
+    },
+  };
+}
+
+export default async function KidsSheetPage() {
+  const config = await fetchKidsSheetLandingConfig();
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop').replace(
+    /\/+$/,
+    ''
+  );
+  const dedicatedPixel = (config.dedicatedMetaPixelId || '').replace(/\D/g, '');
 
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: KIDS_SHEET_PRODUCT.title,
-    image: [KIDS_SHEET_HERO_IMAGE],
-    description: KIDS_SHEET_PRODUCT.shortDescription,
+    name: config.title,
+    image: [config.heroImageUrl].filter(Boolean),
+    description: config.heroLead,
     brand: {
       '@type': 'Brand',
       name: 'Vaultzet Store',
@@ -55,18 +68,39 @@ export default function KidsSheetPage() {
       '@type': 'Offer',
       url: `${siteUrl}/kids-sheet`,
       priceCurrency: 'INR',
-      price: '199',
-      availability: 'https://schema.org/InStock',
+      price: String(Number(config.price || 199)),
+      availability: config.enabled
+        ? 'https://schema.org/InStock'
+        : 'https://schema.org/OutOfStock',
     },
   };
 
   return (
     <>
+      {dedicatedPixel && (
+        <Script id="kids-sheet-dedicated-meta-pixel" strategy="afterInteractive">
+          {`
+            try {
+              !function(f,b,e,v,n,t,s)
+              {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+              n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+              if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+              n.queue=[];t=b.createElement(e);t.async=!0;
+              t.src=v;s=b.getElementsByTagName(e)[0];
+              if(s && s.parentNode){s.parentNode.insertBefore(t,s);}
+              else{(b.head||b.body||b.documentElement).appendChild(t);}
+              }(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
+              window.fbq('init', '${dedicatedPixel}');
+              window.fbq('trackSingle', '${dedicatedPixel}', 'PageView');
+            } catch(e) {}
+          `}
+        </Script>
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
       />
-      <KidsSheetLandingClient />
+      <KidsSheetLandingClient config={config} />
     </>
   );
 }

@@ -28,6 +28,7 @@ import SettingsIntegrations from './pages/SettingsIntegrations';
 import AuditLogs from './pages/AuditLogs';
 import Resellers from './pages/Resellers';
 import EbookLanding from './pages/EbookLanding';
+import KidsSheetLanding from './pages/KidsSheetLanding';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -60,6 +61,7 @@ export default function App() {
                     <Route path="customers" element={<Customers />} />
                     <Route path="resellers" element={<Resellers />} />
                     <Route path="ebook-landing" element={<EbookLanding />} />
+                    <Route path="kids-sheet-landing" element={<KidsSheetLanding />} />
                     <Route path="coupons" element={<Coupons />} />
                     <Route path="content" element={<Content />} />
                     <Route path="branding" element={<Branding />} />

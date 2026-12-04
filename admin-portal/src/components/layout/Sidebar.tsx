@@ -33,6 +33,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       group: 'CONTENT & STORE',
       items: [
         { name: 'Ebook Landing', href: '/ebook-landing' },
+        { name: 'Kids Sheet Landing', href: '/kids-sheet-landing' },
         { name: 'Content & Pages', href: '/content' },
         { name: 'Branding & Theme', href: '/branding' },
         { name: 'Site Mode', href: '/site-mode' },

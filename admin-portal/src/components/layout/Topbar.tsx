@@ -20,6 +20,7 @@ const QUICK_ROUTES = [
   { label: 'Customers CRM', path: '/customers', desc: 'Verified buyer history & lifetime value' },
   { label: 'Meta Pixel & CAPI', path: '/meta-pixel', desc: 'Pixel ID, Conversion API & test event code' },
   { label: 'Ebook Landing Page', path: '/ebook-landing', desc: 'Configure flagship ebook funnel page' },
+  { label: 'Kids Sheet Landing', path: '/kids-sheet-landing', desc: 'Edit /kids-sheet prices, images, FAQs & Drive links' },
   { label: 'Store Setup', path: '/store-setup', desc: 'Store metadata & checkout configuration' },
   { label: 'Integrations & Settings', path: '/settings', desc: 'Payment bridge, WhatsApp & connectors' },
 ];

@@ -23,7 +23,10 @@ import {
   isEbookProductIdentifier,
   type EbookLandingConfig,
 } from '@/lib/ebookLanding';
-import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
+import {
+  isKidsSheetIdentifier,
+  fetchKidsSheetLandingConfig,
+} from '@/lib/kidsSheet';
 
 export async function POST(request: Request) {
   try {
@@ -241,6 +244,10 @@ export async function POST(request: Request) {
           return identifier.toLowerCase() === EBOOK_BUMP_PRODUCT_ID
             ? Number(cfg.bumpPrice || 499)
             : Number(cfg.price || 199);
+        }
+        if (isKidsSheetIdentifier(identifier)) {
+          const kidsCfg = await fetchKidsSheetLandingConfig();
+          return Number(kidsCfg.price || 199);
         }
         let matchedProd = identifier ? await fetchCustomProductBySlug(identifier) : null;
         if (!matchedProd) {

@@ -116,6 +116,25 @@ export default function AdminHubPage() {
           </Link>
 
           <Link
+            href="/admin/kids-sheet"
+            className="group p-6 rounded-lg bg-white border border-zinc-200 hover:border-red-300 transition-colors shadow-xs flex flex-col justify-between gap-5"
+          >
+            <div>
+              <span className="vz-eyebrow block">FUNNEL EDITOR • /KIDS-SHEET</span>
+              <h2 className="font-display text-lg font-bold text-zinc-950 mt-1.5">
+                Kids Worksheets Landing Editor
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-600 mt-1.5 leading-relaxed">
+                Edit all copy, prices, screenshots, bonuses, classes, FAQs, Google Drive links &amp; optional Pixel for /kids-sheet.
+              </p>
+            </div>
+            <span className="text-xs font-bold text-red-600 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+              <span>Edit /kids-sheet Page</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </Link>
+
+          <Link
             href="/broad"
             className="group p-6 rounded-lg bg-white border border-zinc-200 hover:border-red-300 transition-colors shadow-xs flex flex-col justify-between gap-5"
           >
