@@ -5,7 +5,7 @@ import { doc, getDoc, updateDoc, collection, getDocs } from 'firebase/firestore'
 import { sendAbandonedOrPendingTelegramAlert } from '@/lib/telegram';
 import { BUNDLE_PRODUCTS, isSheruBhaiIdentifier } from '@/data/bundles';
 import { sendMetaCapiPurchase } from '@/lib/metaCapi';
-import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
+import { isKidsSheetIdentifier, fetchKidsSheetLandingConfig } from '@/lib/kidsSheet';
 import { sendGa4ServerPurchase } from '@/lib/ga4MeasurementProtocol';
 import { extractClientMetadata, verifyOrderToken, generateOrderToken } from '@/lib/orderToken';
 import { recordSaleEarning } from '@/lib/resellerService';
@@ -135,9 +135,17 @@ async function handleVerify(
           resolvedOrderItems.length > 0 &&
           resolvedOrderItems.every((it: any) => isKidsSheetIdentifier(it?.id || it?.slug || it?.title)));
 
+      let dedicatedKidsPixelId = '';
+      if (isKidsSheetOnlyOrder) {
+        try {
+          const kidsCfg = await fetchKidsSheetLandingConfig();
+          dedicatedKidsPixelId = String(kidsCfg.dedicatedMetaPixelId || '').replace(/\D/g, '');
+        } catch {}
+      }
+
       let capiStatus = latestOrder?.purchase_event_status || 'pending';
       let capiSentAt = latestOrder?.purchase_event_sent_at || null;
-      if (isKidsSheetOnlyOrder) {
+      if (isKidsSheetOnlyOrder && !dedicatedKidsPixelId) {
         capiStatus = 'skipped_kids_sheet_funnel';
       } else if (capiStatus !== 'delivered') {
         try {
@@ -153,6 +161,7 @@ async function handleVerify(
             fbc: clientMeta?.fbc || storedMeta.fbc || undefined,
             eventSourceUrl: storedMeta.eventSourceUrl || undefined,
             testEventCode: clientMeta?.testEventCode || storedMeta.testEventCode || undefined,
+            pixelId: dedicatedKidsPixelId || undefined,
           });
           if (capiResult.success) {
             capiStatus = 'delivered';
@@ -275,6 +284,8 @@ async function handleVerify(
       purchase_event_id: `purchase_${orderId}`,
       eligible_for_browser_event: eligibleForBrowserEvent,
       order_token: storedOrder?.order_token || validToken,
+      is_kids_sheet_order: isKidsSheetOnlyOrder,
+      dedicated_pixel_id: dedicatedKidsPixelId || null,
       reseller_id: storedOrder?.reseller_id || null,
       reseller_slug: storedOrder?.reseller_slug || null,
       reseller_name: storedOrder?.reseller_name || null,

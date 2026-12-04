@@ -86,6 +86,11 @@ export default async function KidsSheetPage() {
         <Script id="kids-sheet-dedicated-meta-pixel" strategy="afterInteractive">
           {`
             try {
+              window.__vzKidsMetaPixelId = '${dedicatedPixel}';
+              try {
+                sessionStorage.setItem('vaultzet_kids_pixel_id', '${dedicatedPixel}');
+                localStorage.setItem('vaultzet_kids_pixel_id', '${dedicatedPixel}');
+              } catch(e) {}
               !function(f,b,e,v,n,t,s)
               {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
               n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -95,8 +100,11 @@ export default async function KidsSheetPage() {
               if(s && s.parentNode){s.parentNode.insertBefore(t,s);}
               else{(b.head||b.body||b.documentElement).appendChild(t);}
               }(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
-              window.fbq('init', '${dedicatedPixel}');
-              window.fbq('trackSingle', '${dedicatedPixel}', 'PageView');
+              window.__vzInitedMetaPixels = window.__vzInitedMetaPixels || {};
+              if(!window.__vzInitedMetaPixels['${dedicatedPixel}']){
+                window.__vzInitedMetaPixels['${dedicatedPixel}'] = true;
+                window.fbq('init', '${dedicatedPixel}');
+              }
             } catch(e) {}
           `}
         </Script>

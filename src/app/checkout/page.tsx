@@ -35,7 +35,7 @@ import {
 } from '@/data/bundles';
 import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
 import type { OrderBumpItem } from '@/types';
-import { track, getMetaAttributionData } from '@/lib/analytics';
+import { track, getMetaAttributionData, setKidsMetaPixelIdInBrowser } from '@/lib/analytics';
 import {
   attachCashfreePendingRecovery,
   launchCashfreeCheckout,
@@ -359,6 +359,16 @@ function CheckoutContent() {
         isKidsSheetIdentifier(i?.product?.id) ||
         isKidsSheetIdentifier(i?.product?.slug)
     );
+
+  useEffect(() => {
+    if (!isKidsSheetContext) return;
+    import('@/lib/kidsSheet')
+      .then(({ fetchKidsSheetLandingConfig }) => fetchKidsSheetLandingConfig())
+      .then((cfg) => {
+        setKidsMetaPixelIdInBrowser(cfg.dedicatedMetaPixelId);
+      })
+      .catch(() => {});
+  }, [isKidsSheetContext]);
 
   const [selectedBumps, setSelectedBumps] = useState<OrderBumpItem[]>([]);
 

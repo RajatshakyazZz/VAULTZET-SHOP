@@ -31,7 +31,7 @@ import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useCart } from '@/context/CartContext';
 import { ALL_ACCESS_PLANS } from '@/data/bundles';
 import { BundleProduct } from '@/types';
-import { track } from '@/lib/analytics';
+import { track, setKidsMetaPixelIdInBrowser } from '@/lib/analytics';
 import { STATIC_STORE_METRICS, getLiveStoreMetrics } from '@/lib/storeMetrics';
 
 function OrderSuccessContent() {
@@ -181,6 +181,10 @@ function OrderSuccessContent() {
                 } catch {}
               }
 
+              if (data.dedicated_pixel_id) {
+                setKidsMetaPixelIdInBrowser(data.dedicated_pixel_id);
+              }
+
               // Fire GA4 and Meta Pixel with deterministic event ID identical to CAPI
               track('purchase', {
                 transaction_id: String(orderNum),
@@ -191,6 +195,8 @@ function OrderSuccessContent() {
                 shipping: 0,
                 items: purchaseItems,
                 customer: data.customer,
+                metaPixelId: data.dedicated_pixel_id || undefined,
+                isKidsSheetOrder: Boolean(data.is_kids_sheet_order),
               });
 
               // Notify server to mark client fired

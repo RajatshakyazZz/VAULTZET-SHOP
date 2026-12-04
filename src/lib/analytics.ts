@@ -44,6 +44,8 @@ declare global {
     };
     _fbq?: any;
     __vzMetaPixelInited?: string;
+    __vzInitedMetaPixels?: Record<string, boolean>;
+    __vzKidsMetaPixelId?: string;
   }
 }
 
@@ -63,7 +65,7 @@ export function isMetaPixelSuppressedPath(
   const qs = String(search || '').toLowerCase();
   if (path.startsWith('/kids-sheet')) return true;
   if (
-    path.startsWith('/checkout') &&
+    (path.startsWith('/checkout') || path.startsWith('/order-success')) &&
     (qs.includes('kids-sheet') || qs.includes('rb-kids-sheet-15000'))
   ) {
     return true;
@@ -71,18 +73,18 @@ export function isMetaPixelSuppressedPath(
   return false;
 }
 
-function isMetaPixelSuppressedInBrowser(): boolean {
+function isKidsSheetBrowserContext(payload?: Record<string, any>): boolean {
+  if (payload?.isKidsSheetOrder === true || payload?.metaPixelId) return true;
   if (typeof window === 'undefined') return false;
-  if (isMetaPixelSuppressedPath(window.location.pathname, window.location.search)) {
+  const path = window.location.pathname.toLowerCase();
+  const qs = window.location.search.toLowerCase();
+  if (path.startsWith('/kids-sheet')) return true;
+  if (path.startsWith('/checkout') && (qs.includes('kids-sheet') || qs.includes('rb-kids-sheet-15000'))) {
     return true;
   }
-  // Also suppress Purchase pixel fire on /order-success if this order came from the /kids-sheet funnel
-  if (window.location.pathname.toLowerCase().startsWith('/order-success')) {
+  if (path.startsWith('/order-success')) {
+    if (qs.includes('funnel=kids-sheet') || qs.includes('kids-sheet')) return true;
     try {
-      const qs = window.location.search.toLowerCase();
-      if (qs.includes('funnel=kids-sheet') || qs.includes('kids-sheet')) {
-        return true;
-      }
       const raw =
         sessionStorage.getItem('vaultzet_buynow_item') ||
         localStorage.getItem('vaultzet_buynow_item') ||
@@ -96,6 +98,54 @@ function isMetaPixelSuppressedInBrowser(): boolean {
     } catch {}
   }
   return false;
+}
+
+function getStoredKidsMetaPixelId(): string {
+  if (typeof window === 'undefined') return '';
+  if (window.__vzKidsMetaPixelId) {
+    return String(window.__vzKidsMetaPixelId).replace(/\D/g, '');
+  }
+  try {
+    const raw =
+      sessionStorage.getItem('vaultzet_kids_pixel_id') ||
+      localStorage.getItem('vaultzet_kids_pixel_id') ||
+      '';
+    return String(raw).replace(/\D/g, '');
+  } catch {
+    return '';
+  }
+}
+
+export function setKidsMetaPixelIdInBrowser(pixelId?: string | null): void {
+  if (typeof window === 'undefined') return;
+  const clean = String(pixelId || '').replace(/\D/g, '');
+  window.__vzKidsMetaPixelId = clean;
+  try {
+    if (clean) {
+      sessionStorage.setItem('vaultzet_kids_pixel_id', clean);
+      localStorage.setItem('vaultzet_kids_pixel_id', clean);
+    } else {
+      sessionStorage.removeItem('vaultzet_kids_pixel_id');
+      localStorage.removeItem('vaultzet_kids_pixel_id');
+    }
+  } catch {}
+}
+
+/**
+ * Resolves which Meta Pixel ID should receive events for the active route/event.
+ * Returns `''` when on the `/kids-sheet` funnel and no dedicated Pixel ID is configured yet,
+ * preventing any events from reaching the main Vaultzet store pixel.
+ */
+function resolveTargetMetaPixelId(payload?: Record<string, any>): string {
+  if (typeof window === 'undefined') return '';
+  const explicit = String(payload?.metaPixelId || '').replace(/\D/g, '');
+  if (explicit) return explicit;
+
+  if (isKidsSheetBrowserContext(payload)) {
+    return getStoredKidsMetaPixelId();
+  }
+
+  return PRIMARY_META_PIXEL_ID;
 }
 
 /**
@@ -515,9 +565,9 @@ export function getMetaAttributionData(): {
  * Ensures Meta Pixel queue stub and fbevents.js loader are synchronously ready for the
  * single primary pixel (1715650960276913), so early React mount events never get dropped.
  */
-function ensureMetaPixelInitialized(): boolean {
-  if (typeof window === 'undefined' || !PRIMARY_META_PIXEL_ID) return false;
-  if (isMetaPixelSuppressedInBrowser()) return false;
+function ensureMetaPixelInitialized(targetPixelId: string = PRIMARY_META_PIXEL_ID): boolean {
+  const cleanPixelId = String(targetPixelId || '').replace(/\D/g, '');
+  if (typeof window === 'undefined' || !cleanPixelId) return false;
 
   if (typeof window.fbq !== 'function') {
     const n: any = function (...args: any[]) {
@@ -547,9 +597,13 @@ function ensureMetaPixelInitialized(): boolean {
     }
   }
 
-  if (window.__vzMetaPixelInited !== PRIMARY_META_PIXEL_ID && typeof window.fbq === 'function') {
-    window.__vzMetaPixelInited = PRIMARY_META_PIXEL_ID;
-    window.fbq('init', PRIMARY_META_PIXEL_ID);
+  window.__vzInitedMetaPixels = window.__vzInitedMetaPixels || {};
+  if (!window.__vzInitedMetaPixels[cleanPixelId] && typeof window.fbq === 'function') {
+    window.__vzInitedMetaPixels[cleanPixelId] = true;
+    if (cleanPixelId === PRIMARY_META_PIXEL_ID) {
+      window.__vzMetaPixelInited = cleanPixelId;
+    }
+    window.fbq('init', cleanPixelId);
   }
 
   return true;
@@ -646,19 +700,22 @@ export function track(event: AnalyticsEventName, payload: Record<string, any> = 
 }
 
 function fireMetaStandardEvent(
+  targetPixelId: string,
   eventName: string,
   data: Record<string, any>,
   eventId: string
 ): void {
   try {
-    window.fbq?.('trackSingle', PRIMARY_META_PIXEL_ID, eventName, data, { eventID: eventId });
+    window.fbq?.('trackSingle', targetPixelId, eventName, data, { eventID: eventId });
   } catch {}
-  try {
-    window.fbq?.('track', eventName, data, { eventID: eventId });
-  } catch {}
+  if (targetPixelId === PRIMARY_META_PIXEL_ID) {
+    try {
+      window.fbq?.('track', eventName, data, { eventID: eventId });
+    } catch {}
+  }
 }
 
-function applyMetaAdvancedMatching(customer?: Record<string, any>): void {
+function applyMetaAdvancedMatching(targetPixelId: string, customer?: Record<string, any>): void {
   if (!customer || typeof customer !== 'object') return;
   const email = String(customer.email || '').trim().toLowerCase();
   let phoneDigits = String(customer.phone || '').replace(/\D/g, '');
@@ -673,18 +730,19 @@ function applyMetaAdvancedMatching(customer?: Record<string, any>): void {
   });
   if (Object.keys(userData).length > 0) {
     try {
-      window.fbq?.('setUserProperties', PRIMARY_META_PIXEL_ID, userData);
+      window.fbq?.('setUserProperties', targetPixelId, userData);
     } catch {}
   }
 }
 
 /**
  * Maps storefront events to Meta Pixel standard & custom events targeted exclusively
- * at PRIMARY_META_PIXEL_ID via trackSingle/trackSingleCustom.
+ * at the active Pixel ID via trackSingle/trackSingleCustom.
  */
 function bridgeToMetaPixel(event: AnalyticsEventName, payload: Record<string, any>): void {
-  if (isMetaPixelSuppressedInBrowser()) return;
-  if (!ensureMetaPixelInitialized() || typeof window.fbq !== 'function') return;
+  const targetPixelId = resolveTargetMetaPixelId(payload);
+  if (!targetPixelId) return;
+  if (!ensureMetaPixelInitialized(targetPixelId) || typeof window.fbq !== 'function') return;
 
   try {
     const eventName = event as string;
@@ -693,7 +751,7 @@ function bridgeToMetaPixel(event: AnalyticsEventName, payload: Record<string, an
         const eventId = payload.event_id || `pv_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
         window.fbq(
           'trackSingle',
-          PRIMARY_META_PIXEL_ID,
+          targetPixelId,
           'PageView',
           omitUndefined({
             page_path: payload.page_path,
@@ -707,27 +765,28 @@ function bridgeToMetaPixel(event: AnalyticsEventName, payload: Record<string, an
         const productData = buildMetaProductPayload(payload);
         const itemId = productData.content_ids?.[0] || 'prod';
         const eventId = payload.event_id || `vc_${itemId}_${Date.now()}`;
-        fireMetaStandardEvent('ViewContent', productData, eventId);
+        fireMetaStandardEvent(targetPixelId, 'ViewContent', productData, eventId);
         return;
       }
       case 'add_to_cart': {
         const productData = buildMetaProductPayload(payload);
         const itemId = productData.content_ids?.[0] || 'cart';
         const eventId = payload.event_id || `atc_${itemId}_${Date.now()}`;
-        fireMetaStandardEvent('AddToCart', productData, eventId);
+        fireMetaStandardEvent(targetPixelId, 'AddToCart', productData, eventId);
         return;
       }
       case 'begin_checkout': {
         const productData = buildMetaProductPayload(payload);
         const eventId = payload.event_id || `ic_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-        fireMetaStandardEvent('InitiateCheckout', productData, eventId);
+        fireMetaStandardEvent(targetPixelId, 'InitiateCheckout', productData, eventId);
         return;
       }
       case 'add_payment_info': {
-        applyMetaAdvancedMatching(payload.customer);
+        applyMetaAdvancedMatching(targetPixelId, payload.customer);
         const productData = buildMetaProductPayload(payload);
         const eventId = payload.event_id || `api_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
         fireMetaStandardEvent(
+          targetPixelId,
           'AddPaymentInfo',
           omitUndefined({
             ...productData,
@@ -738,30 +797,30 @@ function bridgeToMetaPixel(event: AnalyticsEventName, payload: Record<string, an
         return;
       }
       case 'generate_lead': {
-        applyMetaAdvancedMatching(payload.customer);
+        applyMetaAdvancedMatching(targetPixelId, payload.customer);
         const productData = buildMetaProductPayload(payload);
         const eventId = payload.event_id || `lead_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-        fireMetaStandardEvent('Lead', productData, eventId);
+        fireMetaStandardEvent(targetPixelId, 'Lead', productData, eventId);
         return;
       }
       case 'purchase': {
         const orderId = payload.transaction_id || payload.order_id || '';
         const eventId = payload.event_id || (orderId ? `purchase_${orderId}` : `purchase_${Date.now()}`);
-        applyMetaAdvancedMatching(payload.customer);
+        applyMetaAdvancedMatching(targetPixelId, payload.customer);
 
         const fbData = omitUndefined({
           ...buildMetaProductPayload(payload),
           order_id: orderId || undefined,
         });
 
-        fireMetaStandardEvent('Purchase', fbData, eventId);
+        fireMetaStandardEvent(targetPixelId, 'Purchase', fbData, eventId);
         return;
       }
       case 'search': {
         const eventId = payload.event_id || `search_${Date.now()}`;
         window.fbq(
           'trackSingle',
-          PRIMARY_META_PIXEL_ID,
+          targetPixelId,
           'Search',
           omitUndefined({
             search_string: payload.search_term,
@@ -774,7 +833,7 @@ function bridgeToMetaPixel(event: AnalyticsEventName, payload: Record<string, an
         const eventId = payload.event_id || `contact_${Date.now()}`;
         window.fbq(
           'trackSingle',
-          PRIMARY_META_PIXEL_ID,
+          targetPixelId,
           'Contact',
           omitUndefined({
             source: payload.source || payload.location || 'storefront',
@@ -786,11 +845,11 @@ function bridgeToMetaPixel(event: AnalyticsEventName, payload: Record<string, an
       default: {
         const customMetaName = CUSTOM_META_EVENT_MAP[eventName];
         if (!customMetaName) return;
-        const { event_id, event: _ignored, ...rest } = payload;
+        const { event_id, event: _ignored, metaPixelId: _m, isKidsSheetOrder: _k, ...rest } = payload;
         const eventId = event_id || `${eventName}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
         window.fbq(
           'trackSingleCustom',
-          PRIMARY_META_PIXEL_ID,
+          targetPixelId,
           customMetaName,
           omitUndefined(rest),
           { eventID: eventId }

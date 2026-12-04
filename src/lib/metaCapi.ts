@@ -35,6 +35,7 @@ export interface MetaPurchaseEventParams {
   fbc?: string;
   eventSourceUrl?: string;
   testEventCode?: string;
+  pixelId?: string;
 }
 
 export interface MetaCapiResult {
@@ -226,7 +227,8 @@ export async function sendMetaCapiPurchase(params: MetaPurchaseEventParams): Pro
     requestBody.test_event_code = activeTestCode;
   }
 
-  const endpoint = `https://graph.facebook.com/v19.0/${creds.pixelId}/events?access_token=${encodeURIComponent(creds.accessToken)}`;
+  const activePixelId = (params.pixelId || '').replace(/\D/g, '') || creds.pixelId;
+  const endpoint = `https://graph.facebook.com/v19.0/${activePixelId}/events?access_token=${encodeURIComponent(creds.accessToken)}`;
 
   // Retry up to 2 times on transient network / 5xx errors with exponential backoff
   let lastError = '';

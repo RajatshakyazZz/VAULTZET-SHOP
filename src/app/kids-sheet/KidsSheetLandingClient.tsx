@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Check,
@@ -17,6 +17,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { setKidsMetaPixelIdInBrowser } from '@/lib/analytics';
 import {
   resolveKidsSheetText,
   toKidsSheetBundleProduct,
@@ -46,21 +47,14 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
   const formatCopy = (text: string) =>
     resolveKidsSheetText(text, currentPrice, strikePrice, false);
 
+  useEffect(() => {
+    setKidsMetaPixelIdInBrowser(config.dedicatedMetaPixelId);
+  }, [config.dedicatedMetaPixelId]);
+
   const handleBuyClick = () => {
     if (!config.enabled) return;
     setIsRedirecting(true);
-    const dedicatedPixel = (config.dedicatedMetaPixelId || '').replace(/\D/g, '');
-    if (dedicatedPixel && typeof window !== 'undefined' && typeof window.fbq === 'function') {
-      try {
-        window.fbq('trackSingle', dedicatedPixel, 'InitiateCheckout', {
-          content_ids: [liveProduct.id],
-          content_name: config.title,
-          content_type: 'product',
-          value: currentPrice,
-          currency: 'INR',
-        });
-      } catch {}
-    }
+    setKidsMetaPixelIdInBrowser(config.dedicatedMetaPixelId);
     buyNow(liveProduct, 'personal', false);
   };
 
