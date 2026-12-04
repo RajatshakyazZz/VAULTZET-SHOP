@@ -1,4 +1,5 @@
 import { BundleProduct } from '@/types';
+import { getSpecResolutionLabel } from '@/lib/productResolution';
 
 export interface BundleDetailsData {
   overview: string;
@@ -36,9 +37,7 @@ export function getBundleContentDetails(product: BundleProduct): BundleDetailsDa
       { label: 'Package Type', value: 'Digital video / reels bundle' },
       {
         label: 'Resolution',
-        value: /hd|4k|720|1080/i.test(product.resolution || '')
-          ? product.resolution!
-          : `${product.resolution || '1080P'} Full HD`,
+        value: getSpecResolutionLabel(product.resolution),
       },
       { label: 'Aspect Ratio', value: '9:16 (Optimized for Reels & Shorts)' },
       { label: 'Audio', value: product.audioIncluded ? 'Viral BGM & Sound Effects Included' : 'Clean Audio Track Included' },
@@ -116,7 +115,7 @@ export function getBundleContentDetails(product: BundleProduct): BundleDetailsDa
       { label: 'Package Type', value: 'Digital video bundle', icon: 'folder', color: 'cyan' },
       { label: 'Delivery / Storage', value: 'Instant Google Drive', icon: 'cloud', color: 'orange' },
       { label: 'Aspect Ratio', value: '9:16 (Fullscreen)', icon: 'smartphone', color: 'pink' },
-      { label: 'Resolution', value: product.resolution || '1080P HD', icon: 'monitor', color: 'violet' },
+      { label: 'Resolution', value: getSpecResolutionLabel(product.resolution), icon: 'monitor', color: 'violet' },
       { label: 'Audio', value: 'Included', icon: 'volume', color: 'emerald' },
       { label: 'Watermark', value: 'Zero (100% Clean)', icon: 'sparkles', color: 'amber' },
       { label: 'License Access', value: 'Lifetime Access', icon: 'shield', color: 'indigo' },

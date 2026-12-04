@@ -149,7 +149,7 @@ function GtaInlineCard({ sample, index }: GtaInlineCardProps) {
       ) : (
         <img
           src={sample.thumbnailUrl}
-          alt={`${sample.title} – 2000+ GTA 6 Video Bundle 4K Preview`}
+          alt={`${sample.title} – 2000+ GTA 6 Video Bundle 1080P Full HD Preview`}
           loading="lazy"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
@@ -270,11 +270,13 @@ interface Gta6VideoPreviewSectionProps {
   previewVideoUrl?: string | null;
   previewVideoUrls?: string[] | null;
   price?: number;
+  resolution?: string;
   onBuyClick?: () => void;
 }
 
 export default function Gta6VideoPreviewSection({
   price = 99,
+  resolution = '1080P Full HD',
   onBuyClick,
 }: Gta6VideoPreviewSectionProps) {
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -355,14 +357,14 @@ export default function Gta6VideoPreviewSection({
           Watch Real GTA 6 Video Bundle &amp; Reel Bundle Previews
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
-          Tap any reel in the carousel below to play it right here — zero popup delay, true 4K 9:16 vertical ratio. Genuine GTA 6 Vice City footage (unlike cheap fake scams), 100% watermark-free with pre-synced viral audio.
+          Tap any reel in the carousel below to play it right here — zero popup delay, crisp {resolution} 9:16 vertical ratio. Genuine GTA 6 Vice City footage (unlike cheap fake scams), 100% watermark-free with pre-synced viral audio.
         </p>
 
         {/* Minimal Trust Badges */}
         <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2.5 text-[10px] sm:text-[11px] font-bold text-slate-700">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200/80">
             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            <span>9:16 Vertical 4K</span>
+            <span>9:16 Vertical {resolution}</span>
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200/80">
             <ShieldCheck className="w-3 h-3 text-red-600" />

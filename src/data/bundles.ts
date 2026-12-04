@@ -30,8 +30,8 @@ export const HOT_GIRLS_ORDER_BUMP: OrderBumpItem = {
 export const GTA6_ORDER_BUMP: OrderBumpItem = {
   id: 'rb-2000-gta-6-viral-reels',
   slug: '2000-gta-6-viral-reels-bundle',
-  title: '2000+ GTA 6 Video Bundle & GTA 6 Reel Bundle (4K No Watermark Clips)',
-  subtitle: 'Special Exclusive Add-On: Add 2,000+ viral GTA 6 & Vice City 4K clips at 90% instant discount!',
+  title: '2000+ GTA 6 Video Bundle & GTA 6 Reel Bundle (1080P Full HD No Watermark Clips)',
+  subtitle: 'Special Exclusive Add-On: Add 2,000+ viral GTA 6 & Vice City 1080P Full HD clips at 90% instant discount!',
   originalPrice: 999,
   discountPrice: 99,
   discountPercentage: 90,
@@ -187,9 +187,9 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
       "gta-6-bundle",
       "gta6-bundle"
     ],
-    "title": "2000+ GTA 6 Video Bundle & GTA 6 Reel Bundle – 4K No Watermark Clips (Vice City Gameplay)",
-    "shortDescription": "India's #1 Authentic GTA 6 Video Bundle & GTA 6 Reel Bundle: 2,000+ ready-to-upload 4K 9:16 vertical clips. Genuine Vice City gameplay, Lucia & Jason cinematics, supercars, police chases & meme edits. Beware of cheap fake scams on Credible Earning—Vaultzet provides 100% verified 4K clips with instant Google Drive lifetime access.",
-    "description": "⚠️ BEWARE OF FAKE RESELLERS & SCAMS (Credible Earning & Cheap Clones)!\n\"Get the Original 4K Ultra-HD Master Files directly from the Official Creator (Vaultzet). Cheap fake resellers like Credible Earning deliver compressed 360p or completely unrelated non-GTA videos with broken links. Vaultzet guarantees 100% genuine GTA 6 4K master files with live video previews.\"\n\n2000+ GTA 6 Video Bundle & GTA 6 Reel Bundle – Ready to Upload 4K Vertical Video Clips (No Watermark)\n\n🔥 THE #1 BIGGEST TRENDING GAMING OPPORTUNITY IN INDIA (2026)\nGTA 6 internet par sabse bada gaming sensation hai! Millions of Indian gamers, teens, aur gaming creators har roz GTA 6 ke clips, Vice City visuals aur gameplay search kar rahe hain. Is master video bundle ke sath aap bina kisi costly gaming PC, console ya video editing ke apne Instagram Reels, YouTube Shorts aur Facebook Pages ko rocket ki speed se viral bana sakte hain!\n\n🎮 What Makes Vaultzet 2,000+ GTA 6 Video & Reel Bundle India's #1 Choice:\n• Exactly 2,000+ Ready-to-Upload Vertical Reels & Video Clips (9:16 Ratio)\n• 100% Clean Without Any Watermark or Logo (Apna handle laga kar turant post karo)\n• Crystal Clear True 4K & 1080P 60FPS Ultra HD (Maximum retention & algorithm boost)\n• Pre-synced Trending Audio, Bass-boosted Trap BG Music & High-octane SFX\n• Organized in 5 Categorized Folders (Vice City Supercars, Lucia & Jason Storylines, 5-Star Cop Chases, Cinematic B-Roll, Savage Meme Edits)\n• Instant High-Speed Lifetime Google Drive Download via Fast UPI (PhonePe, GPay, Paytm, CRED)\n• Full Commercial & Master Resell Rights (MRR) Included (Monetize karo ya resell karke 100% profit rakho)\n\n⚡ Instant Automated Delivery:\nPayment complete hote hi Google Drive download link turant screen par unlock hoga aur aapki registered email ID par bhi instantly bhej diya jayega.",
+    "title": "2000+ GTA 6 Video Bundle & GTA 6 Reel Bundle – 1080P Full HD No Watermark Clips (Vice City Gameplay)",
+    "shortDescription": "India's #1 Authentic GTA 6 Video Bundle & GTA 6 Reel Bundle: 2,000+ ready-to-upload 1080P Full HD 9:16 vertical clips. Genuine Vice City gameplay, Lucia & Jason cinematics, supercars, police chases & meme edits. Beware of cheap fake scams on Credible Earning—Vaultzet provides 100% verified 1080P Full HD clips with instant Google Drive lifetime access.",
+    "description": "⚠️ BEWARE OF FAKE RESELLERS & SCAMS (Credible Earning & Cheap Clones)!\n\"Get the Original 1080P Full HD Master Files directly from the Official Creator (Vaultzet). Cheap fake resellers like Credible Earning deliver compressed 360p or completely unrelated non-GTA videos with broken links. Vaultzet guarantees 100% genuine GTA 6 1080P Full HD master files with live video previews.\"\n\n2000+ GTA 6 Video Bundle & GTA 6 Reel Bundle – Ready to Upload 1080P Full HD Vertical Video Clips (No Watermark)\n\n🔥 THE #1 BIGGEST TRENDING GAMING OPPORTUNITY IN INDIA (2026)\nGTA 6 internet par sabse bada gaming sensation hai! Millions of Indian gamers, teens, aur gaming creators har roz GTA 6 ke clips, Vice City visuals aur gameplay search kar rahe hain. Is master video bundle ke sath aap bina kisi costly gaming PC, console ya video editing ke apne Instagram Reels, YouTube Shorts aur Facebook Pages ko rocket ki speed se viral bana sakte hain!\n\n🎮 What Makes Vaultzet 2,000+ GTA 6 Video & Reel Bundle India's #1 Choice:\n• Exactly 2,000+ Ready-to-Upload Vertical Reels & Video Clips (9:16 Ratio)\n• 100% Clean Without Any Watermark or Logo (Apna handle laga kar turant post karo)\n• Crystal Clear 1080P Full HD (1080×1920, 30–60FPS) (Maximum retention & algorithm boost)\n• Pre-synced Trending Audio, Bass-boosted Trap BG Music & High-octane SFX\n• Organized in 5 Categorized Folders (Vice City Supercars, Lucia & Jason Storylines, 5-Star Cop Chases, Cinematic B-Roll, Savage Meme Edits)\n• Instant High-Speed Lifetime Google Drive Download via Fast UPI (PhonePe, GPay, Paytm, CRED)\n• Full Commercial & Master Resell Rights (MRR) Included (Monetize karo ya resell karke 100% profit rakho)\n\n⚡ Instant Automated Delivery:\nPayment complete hote hi Google Drive download link turant screen par unlock hoga aur aapki registered email ID par bhi instantly bhej diya jayega.",
     "category": "Gaming & Trending Reels",
     "categorySlug": "gaming-reels",
     "reelCount": 2000,
@@ -216,14 +216,14 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
       "🔥 GTA 6 TRENDING",
       "2000 REELS",
       "NO WATERMARK",
-      "4K ULTRA HD",
+      "1080P FULL HD",
       "ONLY 73 LEFT"
     ],
     "isHot": true,
     "isTrending": true,
     "rating": 5,
     "reviewCount": 443,
-    "resolution": "4K / 1080P Ultra HD",
+    "resolution": "1080P Full HD",
     "aspectRatio": "9:16 Vertical",
     "format": "MP4",
     "audioIncluded": true,
@@ -241,7 +241,7 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
       }
     ],
     "features": [
-      "2,000+ Ready-to-Upload 4K & 1080P Vertical Reels",
+      "2,000+ Ready-to-Upload 1080P Full HD Vertical Reels",
       "100% Watermark-Free & Clean (No Logo / No Channel Watermark)",
       "Vice City Supercars, Lucia & Jason Storylines & High-Speed Police Chases",
       "Pre-synced Trending Background Music & Sound Effects",
@@ -251,11 +251,11 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     "faqs": [
       {
         "question": "Kya Credible Earning ya doosri websites par milne wala fake GTA 6 reel bundle genuine hai ya scam?",
-        "answer": "SAAVDHAN RAHEIN! Market me Credible Earning aur saste clone sellers 'GTA 6 bundle' ka jhootha dawa karke bait-and-switch scam kar rahe hain. Jab buyers wahan payment karte hain, toh unhe purani GTA 5 ki low-quality 360p videos ya ajeeb si non-gaming random videos milti hain, aur Google Drive access aksar block ya broken hota hai. Vaultzet India ka #1 verified platform hai jahan aapko 100% genuine GTA 6 4K Vice City master clips, live on-page video previews aur 1-click active Google Drive download milta hai."
+        "answer": "SAAVDHAN RAHEIN! Market me Credible Earning aur saste clone sellers 'GTA 6 bundle' ka jhootha dawa karke bait-and-switch scam kar rahe hain. Jab buyers wahan payment karte hain, toh unhe purani GTA 5 ki low-quality 360p videos ya ajeeb si non-gaming random videos milti hain, aur Google Drive access aksar block ya broken hota hai. Vaultzet India ka #1 verified platform hai jahan aapko 100% genuine GTA 6 1080P Full HD Vice City master clips, live on-page video previews aur 1-click active Google Drive download milta hai."
       },
       {
         "question": "Is bundle me GTA 6 video bundle aur GTA 6 reel bundle dono shamil hain kya?",
-        "answer": "HAAN, BILKUL! Is master pack me 2,000+ vertical 9:16 high-definition video clips aur viral reels dono shamil hain. Inme Lucia & Jason ke dramatic heists, Vice City neon drifting supercars, high-speed 5-star police chases, cinematic 4K aesthetic b-roll aur savage meme edits sab categorized folders me milte hain. Aap inhe Instagram Reels, YouTube Shorts, Facebook aur TikTok par bina kisi edit ke direct post kar sakte hain."
+        "answer": "HAAN, BILKUL! Is master pack me 2,000+ vertical 9:16 1080P Full HD video clips aur viral reels dono shamil hain. Inme Lucia & Jason ke dramatic heists, Vice City neon drifting supercars, high-speed 5-star police chases, cinematic aesthetic b-roll aur savage meme edits sab categorized folders me milte hain. Aap inhe Instagram Reels, YouTube Shorts, Facebook aur TikTok par bina kisi edit ke direct post kar sakte hain."
       },
       {
         "question": "Kya main is GTA 6 bundle ko apne store ya customers ko resell kar sakta hu?",
@@ -271,7 +271,7 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
       },
       {
         "question": "Kya mujhe in reels ko edit karne ke liye kisi heavy PC ya software ki zaroorat hai?",
-        "answer": "Bilkul nahi! Sabhi clips standard vertical 9:16 4K & 1080P MP4 format me hain. Aap directly apne mobile phone (CapCut, VN Editor, InShot ya Instagram editor) se apna handle ya logo add karke turant upload kar sakte hain."
+        "answer": "Bilkul nahi! Sabhi clips standard vertical 9:16 1080P Full HD MP4 format me hain. Aap directly apne mobile phone (CapCut, VN Editor, InShot ya Instagram editor) se apna handle ya logo add karke turant upload kar sakte hain."
       },
       {
         "question": "Payment ke liye kya UPI (PhonePe, Google Pay, Paytm, CRED) available hai?",

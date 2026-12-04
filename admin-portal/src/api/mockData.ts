@@ -53,7 +53,7 @@ export const initialSummary: DailySummary = {
 export const initialProducts: Product[] = [
   {
     "id": "rb-2000-gta-6-viral-reels",
-    "name": "2000+ GTA 6 Viral Reels Bundle – Ready to Upload 4K No Watermark Videos",
+    "name": "2000+ GTA 6 Viral Reels Bundle – Ready to Upload 1080P No Watermark Videos",
     "slug": "2000-gta-6-viral-reels-bundle",
     "status": "publish",
     "price": 99,
@@ -70,7 +70,7 @@ export const initialProducts: Product[] = [
     ],
     "reel_count": 2000,
     "format": "MP4",
-    "resolution": "4K / 1080P Ultra HD",
+    "resolution": "1080P Full HD",
     "featured_image": "/gta6-bundle-cover.webp",
     "gallery_images": [
       "/gta6-bundle-cover.webp",
@@ -81,8 +81,8 @@ export const initialProducts: Product[] = [
       "https://drive.google.com/file/d/19OtwWku9JxAV2rz2jdNlaShWvFqw1cl6/preview"
     ],
     "google_drive_link": "https://drive.google.com/drive/folders/1sr2POBi408SvcrkDbbuCnEskLFwz4HuK",
-    "short_description": "2000+ GTA 6 Viral Reels Bundle: 2,000 ready to upload, 100% watermark-free, 4K Full HD 9:16 vertical clips. Vice City gameplay, Lucia & Jason cinematic cuts, supercar chases, heists & trending meme edits. Instant Google Drive lifetime access.",
-    "description": "2000+ GTA 6 Viral Reels Bundle – Ready to Upload 4K Vertical Video Clips (No Watermark)\n\n🔥 THE #1 BIGGEST TRENDING GAMING OPPORTUNITY OF 2026\nGTA 6 internet par sabse bada sensation hai! Millions of gamers, teens, aur casual viewers har roz GTA 6 ke clips aur Vice City visuals search kar rahe hain.",
+    "short_description": "2000+ GTA 6 Viral Reels Bundle: 2,000 ready to upload, 100% watermark-free, 1080P Full HD 9:16 vertical clips. Vice City gameplay, Lucia & Jason cinematic cuts, supercar chases, heists & trending meme edits. Instant Google Drive lifetime access.",
+    "description": "2000+ GTA 6 Viral Reels Bundle – Ready to Upload 1080P Full HD Vertical Video Clips (No Watermark)\n\n🔥 THE #1 BIGGEST TRENDING GAMING OPPORTUNITY OF 2026\nGTA 6 internet par sabse bada sensation hai! Millions of gamers, teens, aur casual viewers har roz GTA 6 ke clips aur Vice City visuals search kar rahe hain.",
     "tags": [
       "GTA 6",
       "GTA VI",
@@ -99,7 +99,7 @@ export const initialProducts: Product[] = [
     "rating": 5,
     "review_count": 443,
     "features": [
-      "2,000+ Ready-to-Upload 4K & 1080P Vertical Reels",
+      "2,000+ Ready-to-Upload 1080P Full HD Vertical Reels",
       "100% Watermark-Free & Clean (No Logo / No Channel Watermark)",
       "Vice City Supercars, Lucia & Jason Storylines & High-Speed Police Chases",
       "Pre-synced Trending Background Music & Sound Effects",

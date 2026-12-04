@@ -15,6 +15,7 @@ import {
 import type { BundleProduct, LicenseType } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { captureBlogSourceAttribution } from '@/lib/analytics';
+import { getSpecResolutionLabel } from '@/lib/productResolution';
 
 export function BlogAttributionMount({ slug }: { slug: string }) {
   useEffect(() => {
@@ -85,7 +86,7 @@ export function BlogProductCta({
                 </span>
                 <span className="text-zinc-300">•</span>
                 <span className="text-zinc-600">
-                  {product.reelCount}+ 4K Clips · Zero Watermark
+                  {product.reelCount}+ {getSpecResolutionLabel(product.resolution)} Clips · Zero Watermark
                 </span>
               </div>
               <h3 className="text-base sm:text-lg font-extrabold text-zinc-950 leading-snug">
@@ -150,7 +151,7 @@ export function BlogProductCta({
                 </span>
               </span>
               <span className="text-zinc-500 font-semibold">
-                · {product.reelCount}+ 4K Clips · No Watermark
+                · {product.reelCount}+ {getSpecResolutionLabel(product.resolution)} Clips · No Watermark
               </span>
             </div>
 

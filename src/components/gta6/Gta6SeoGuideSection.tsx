@@ -21,11 +21,13 @@ import {
 
 interface Gta6SeoGuideSectionProps {
   price?: number;
+  resolution?: string;
   onBuyClick?: () => void;
 }
 
 export default function Gta6SeoGuideSection({
   price = 99,
+  resolution = '1080P Full HD',
   onBuyClick,
 }: Gta6SeoGuideSectionProps) {
   return (
@@ -126,7 +128,7 @@ export default function Gta6SeoGuideSection({
                 </span>
               </div>
               <span className="text-xs font-bold text-slate-700">
-                100% Genuine 4K Video Master Files
+                100% Genuine {resolution} Video Master Files
               </span>
             </div>
 
@@ -194,7 +196,7 @@ export default function Gta6SeoGuideSection({
                     <td className="p-3 font-bold text-slate-900 bg-emerald-50/30">
                       <div className="flex items-start gap-1.5">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>Crystal Clear 4K &amp; 1080P 60FPS vertical 9:16</span>
+                        <span>Crystal Clear {resolution} (30–60FPS) vertical 9:16</span>
                       </div>
                     </td>
                   </tr>
@@ -256,7 +258,7 @@ export default function Gta6SeoGuideSection({
               Why 2,000+ Ready Reels Beat Recording Manually
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Compare the cost, time, and hardware required to create 2000 4K clips:
+              Compare the cost, time, and hardware required to create 2000 {resolution} clips:
             </p>
           </div>
 
@@ -331,7 +333,7 @@ export default function Gta6SeoGuideSection({
               <span>Limited Launch Batch Copies Remaining</span>
             </span>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Includes 2,000+ 4K Reels + Bonus 150+ Audio Tracks + Lifetime Google Drive Access
+              Includes 2,000+ {resolution} Reels + Bonus 150+ Audio Tracks + Lifetime Google Drive Access
             </p>
           </div>
 
@@ -341,7 +343,7 @@ export default function Gta6SeoGuideSection({
             className="vz-cta-sheen w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-black text-xs sm:text-sm shadow-lg shadow-red-600/25 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Zap className="w-4 h-4 fill-white" />
-            <span>Unlock 2,000+ GTA 6 4K Reels Now</span>
+            <span>Unlock 2,000+ GTA 6 {resolution} Reels Now</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

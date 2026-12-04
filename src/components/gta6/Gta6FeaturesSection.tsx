@@ -16,6 +16,7 @@ import {
 
 interface Gta6FeaturesSectionProps {
   price?: number;
+  resolution?: string;
   onBuyClick?: () => void;
 }
 
@@ -43,7 +44,7 @@ const GTA6_FOLDERS = [
   },
   {
     folder: 'Folder 04',
-    title: '4K Ultra HD Vice City B-Roll',
+    title: 'Full HD Vice City Aesthetic B-Roll',
     count: '400+ Reels',
     description: 'Crystal clear sunset beaches, neon ocean drive, luxury penthouses & cinematic Miami aesthetic.',
     tag: 'Aesthetic / Mood',
@@ -57,33 +58,33 @@ const GTA6_FOLDERS = [
   },
 ];
 
-const ADVANTAGES = [
-  {
-    icon: ShieldCheck,
-    title: '100% Watermark-Free',
-    desc: 'Koi watermark ya logo nahi hai. Apna handle lagayein aur bina copyright fear ke post karein.',
-  },
-  {
-    icon: Smartphone,
-    title: '9:16 Vertical 4K & 1080P',
-    desc: 'Instagram Reels, YouTube Shorts, Facebook aur TikTok ke liye perfectly cropped & optimized.',
-  },
-  {
-    icon: Music,
-    title: 'Pre-Synced Trending Audio',
-    desc: 'Trap beats, synthwave music aur high-octane sound effects pehle se perfectly synced hain.',
-  },
-  {
-    icon: Crown,
-    title: '100% Master Resell Rights (MRR)',
-    desc: 'Apne store, Instagram, WhatsApp ya website par bechein aur seedha Google Drive link deliver karein. 100% profit aapka!',
-  },
-];
-
 export default function Gta6FeaturesSection({
   price = 99,
+  resolution = '1080P Full HD',
   onBuyClick,
 }: Gta6FeaturesSectionProps) {
+  const advantages = [
+    {
+      icon: ShieldCheck,
+      title: '100% Watermark-Free',
+      desc: 'Koi watermark ya logo nahi hai. Apna handle lagayein aur bina copyright fear ke post karein.',
+    },
+    {
+      icon: Smartphone,
+      title: `9:16 Vertical ${resolution}`,
+      desc: 'Instagram Reels, YouTube Shorts, Facebook aur TikTok ke liye perfectly cropped & optimized.',
+    },
+    {
+      icon: Music,
+      title: 'Pre-Synced Trending Audio',
+      desc: 'Trap beats, synthwave music aur high-octane sound effects pehle se perfectly synced hain.',
+    },
+    {
+      icon: Crown,
+      title: '100% Master Resell Rights (MRR)',
+      desc: 'Apne store, Instagram, WhatsApp ya website par bechein aur seedha Google Drive link deliver karein. 100% profit aapka!',
+    },
+  ];
   return (
     <section className="my-10 space-y-5">
       {/* 5 Organized Folders Breakdown */}
@@ -139,7 +140,7 @@ export default function Gta6FeaturesSection({
 
       {/* 4 Core Advantages Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {ADVANTAGES.map((adv, idx) => {
+        {advantages.map((adv, idx) => {
           const Icon = adv.icon;
           return (
             <div

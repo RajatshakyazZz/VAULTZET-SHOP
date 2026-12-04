@@ -8,6 +8,7 @@ import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
 import { BundleProduct } from '@/types';
 import { STORE_REVIEWS_COUNT, STORE_RATING } from '@/data/reviews';
+import { getModalResolutionLabel } from '@/lib/productResolution';
 
 const GTA6_PRODUCT_URL = '/product/2000-gta-6-viral-reels-bundle';
 
@@ -96,11 +97,7 @@ export default function TrendingPopupModal() {
       ? Math.round(((originalPrice - activePrice) / originalPrice) * 100)
       : 0;
   const clipCount = gta6Product?.reelCount || 2000;
-  const resText = gta6Product?.resolution
-    ? /4k/i.test(gta6Product.resolution)
-      ? '4K Ultra HD Reels'
-      : `${gta6Product.resolution} Reels`
-    : '4K Ultra HD Reels';
+  const resText = getModalResolutionLabel(gta6Product?.resolution);
 
   const handleClose = () => {
     setIsOpen(false);

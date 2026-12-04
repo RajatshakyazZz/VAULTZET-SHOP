@@ -48,6 +48,7 @@ import { useCart } from '@/context/CartContext';
 import { BundleProduct } from '@/types';
 import { optimizeImageUrl } from '@/lib/imageOptimized';
 import { getBundleContentDetails } from '@/lib/bundleContent';
+import { getCardResolutionBadge, getSpecResolutionLabel } from '@/lib/productResolution';
 import { hasIncludedResellRights } from '@/lib/bundleResolver';
 import { track } from '@/lib/analytics';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
@@ -343,7 +344,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 src={optimizeImageUrl(currentImage, 1024)}
                 alt={
                   isGta6Page
-                    ? '2000+ GTA 6 Viral Reels Bundle & GTA 6 Video Bundle 4K No Watermark Preview'
+                    ? `2000+ GTA 6 Viral Reels Bundle & GTA 6 Video Bundle ${getSpecResolutionLabel(p.resolution)} No Watermark Preview`
                     : `${p.title} preview`
                 }
                 width={1024}
@@ -356,11 +357,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
 
               <div className="absolute top-3 left-3 flex items-center gap-1.5">
                 <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-950/80 text-white backdrop-blur-md border border-white/15">
-                  {p.resolution
-                    ? /hd|4k/i.test(p.resolution)
-                      ? p.resolution
-                      : `${p.resolution} Full HD`
-                    : '1080P Full HD'}
+                  {getSpecResolutionLabel(p.resolution)}
                 </span>
                 <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-950/80 text-white backdrop-blur-md border border-white/15">
                   9:16 Vertical
@@ -406,6 +403,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             {isGta6Page && (
               <Gta6DriveProofCarousel
                 price={activePrice}
+                resolution={getCardResolutionBadge(p.resolution)}
                 onBuyClick={triggerPrimaryBuy}
               />
             )}
@@ -511,7 +509,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 <div className="rounded-xl bg-red-50/60 border border-red-200/70 px-3.5 py-2.5 flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <p className="text-[11.5px] text-slate-700 leading-snug">
-                    <strong className="text-slate-950">Original 4K Master Pack + 100% MRR License:</strong> Verified Vice City clips &amp; lifetime replacement guarantee. Beware of cheap non-GTA clones.
+                    <strong className="text-slate-950">Original {getSpecResolutionLabel(p.resolution)} Master Pack + 100% MRR License:</strong> Verified Vice City clips &amp; lifetime replacement guarantee. Beware of cheap non-GTA clones.
                   </p>
                 </div>
               )}
@@ -619,7 +617,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
 
                 {isGta6Page && (
                   <a
-                    href="https://wa.me/917895317940?text=Hi%20VaultZet!%20I%20am%20from%20outside%20India%20and%20want%20to%20buy%20the%20GTA%206%204K%20Reels%20Bundle%20for%20%2410%20USD.%20Please%20share%20the%20international%20payment%20link."
+                    href={`https://wa.me/917895317940?text=${encodeURIComponent(`Hi VaultZet! I am from outside India and want to buy the GTA 6 ${getCardResolutionBadge(p.resolution)} Reels Bundle for $10 USD. Please share the international payment link.`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 font-extrabold text-emerald-700 hover:text-emerald-800"
@@ -825,16 +823,32 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         {isGta6Page && (
           <>
             <SmoothReveal>
-              <Gta6FeaturesSection price={activePrice} onBuyClick={triggerPrimaryBuy} />
+              <Gta6FeaturesSection
+                price={activePrice}
+                resolution={getSpecResolutionLabel(p.resolution)}
+                onBuyClick={triggerPrimaryBuy}
+              />
             </SmoothReveal>
             <SmoothReveal>
-              <Gta6ResellSection price={activePrice} onBuyClick={triggerPrimaryBuy} />
+              <Gta6ResellSection
+                price={activePrice}
+                resolution={getSpecResolutionLabel(p.resolution)}
+                onBuyClick={triggerPrimaryBuy}
+              />
             </SmoothReveal>
             <SmoothReveal>
-              <Gta6GrowthProofSection price={activePrice} onBuyClick={triggerPrimaryBuy} />
+              <Gta6GrowthProofSection
+                price={activePrice}
+                resolution={getSpecResolutionLabel(p.resolution)}
+                onBuyClick={triggerPrimaryBuy}
+              />
             </SmoothReveal>
             <SmoothReveal>
-              <Gta6SeoGuideSection price={activePrice} onBuyClick={triggerPrimaryBuy} />
+              <Gta6SeoGuideSection
+                price={activePrice}
+                resolution={getSpecResolutionLabel(p.resolution)}
+                onBuyClick={triggerPrimaryBuy}
+              />
             </SmoothReveal>
           </>
         )}

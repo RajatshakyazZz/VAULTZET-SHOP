@@ -17,6 +17,7 @@ import {
 
 interface Gta6DriveProofCarouselProps {
   price?: number;
+  resolution?: string;
   onBuyClick?: () => void;
 }
 
@@ -46,8 +47,8 @@ const DRIVE_SAMPLES: DriveSampleItem[] = [
     tag: '🌴 Vice City & Neon Vibes',
     title: 'Folder: 1000 Clips Main Bundle',
     folderPath: 'GTA6 2000 videos > gta6 bundle 1000 clips',
-    description: 'Vice City 4K cinematics, Indian YouTubers pack, 400+ Vaultzet clips & 450+ gameplay cuts.',
-    fileCount: '1,000 Clips (4K)',
+    description: 'Vice City 1080P cinematics, Indian YouTubers pack, 400+ Vaultzet clips & 450+ gameplay cuts.',
+    fileCount: '1,000 Clips (1080P)',
   },
   {
     id: 'npc-moments',
@@ -64,7 +65,7 @@ const DRIVE_SAMPLES: DriveSampleItem[] = [
     tag: '⚡ RTX 5090 DLSS 5 Graphics',
     title: 'Folder: GTA 6 Movie Storyline (Part 44-61)',
     folderPath: '750 clips uploading > 01_GTA6_Movie_DLSS5',
-    description: 'Ultra 4K 60FPS cinematics, Jason & Lucia story parts, weapon combat, sunsets & ray-traced visuals.',
+    description: 'Crisp 1080P 60FPS cinematics, Jason & Lucia story parts, weapon combat, sunsets & ray-traced visuals.',
     fileCount: '61 Storyline Parts',
   },
   {
@@ -98,6 +99,7 @@ const DRIVE_SAMPLES: DriveSampleItem[] = [
 
 export default function Gta6DriveProofCarousel({
   price = 99,
+  resolution = '1080P',
   onBuyClick,
 }: Gta6DriveProofCarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);

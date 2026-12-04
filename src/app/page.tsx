@@ -10,6 +10,9 @@ import MembershipPlans from '@/components/MembershipPlans';
 import UpcomingBundles from '@/components/UpcomingBundles';
 import CreatorProof from '@/components/CreatorProof';
 import ReelBundleStoreSEOSection from '@/components/ReelBundleStoreSEOSection';
+import { resolveBundleSlug } from '@/lib/bundleResolver';
+import { fetchCustomProductBySlug } from '@/lib/customProducts';
+import { getSpecResolutionLabel } from '@/lib/productResolution';
 import { getLiveStoreMetrics } from '@/lib/storeMetrics';
 
 export const revalidate = 3600;
@@ -39,14 +42,21 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const metrics = await getLiveStoreMetrics();
+  const [metrics, fetchedGta6] = await Promise.all([
+    getLiveStoreMetrics(),
+    fetchCustomProductBySlug('2000-gta-6-viral-reels-bundle').catch(() => null),
+  ]);
+  const gta6Product = fetchedGta6 || resolveBundleSlug('2000-gta-6-viral-reels-bundle');
+  const gta6PromoResolution = getSpecResolutionLabel(gta6Product?.resolution);
+  const gta6PromoCount = gta6Product?.reelCount || 2000;
+  const gta6PromoPrice = Number(gta6Product?.personalPrice || 99);
 
   return (
     <div>
       {/* Featured Top Trending GTA 6 Viral Reels Announcement Bar */}
       <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 overflow-hidden">
         <Link
-          href="/product/2000-gta-6-viral-reels-bundle"
+          href={`/product/${gta6Product?.slug || '2000-gta-6-viral-reels-bundle'}`}
           className="w-full flex items-center justify-between gap-2 p-2.5 sm:py-2.5 sm:px-4 rounded-lg bg-zinc-950 text-white shadow-sm hover:border-red-500/60 transition-all border border-zinc-800 group overflow-hidden"
         >
           <div className="flex items-center gap-2.5 min-w-0 max-w-full overflow-hidden">
@@ -55,11 +65,11 @@ export default async function HomePage() {
               HOT
             </span>
             <span className="text-xs sm:text-[13px] font-bold truncate block min-w-0">
-              🔥 <strong className="text-amber-300">GTA 6 Viral Reels Bundle (2000+)</strong> — Ready to Upload 4K Pack
+              🔥 <strong className="text-amber-300">GTA 6 Viral Reels Bundle ({gta6PromoCount}+)</strong> — Ready to Upload {gta6PromoResolution} Pack
             </span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
-            <span className="text-xs sm:text-sm font-black text-amber-300">₹99</span>
+            <span className="text-xs sm:text-sm font-black text-amber-300">₹{gta6PromoPrice}</span>
             <span className="px-3 py-1 rounded-md bg-red-600 text-white font-bold text-[11px] sm:text-xs group-hover:bg-red-500 transition-colors flex items-center gap-1">
               <span>Get Now</span>
               <ArrowRight className="w-3 h-3" />

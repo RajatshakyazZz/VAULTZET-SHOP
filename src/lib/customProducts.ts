@@ -3,6 +3,11 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
+import {
+  isGta6ProductRecord,
+  sanitizeLegacyGta6Text,
+  VERIFIED_GTA6_RESOLUTION,
+} from '@/lib/productResolution';
 
 export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
   if (!data) data = {};
@@ -774,14 +779,31 @@ export function normalizeProductSlug(rawSlug: string): string {
 
 export function normalizeBundleProduct(product: BundleProduct): BundleProduct {
   const cleanSlug = normalizeProductSlug(product.slug);
+  const isGta6 = isGta6ProductRecord({ id: product.id, slug: cleanSlug, title: product.title });
   const cleanUploadq = (val: string) =>
     val.replace(/\bUploadq\b/g, 'Upload').replace(/\bUltra HDq\b/gi, 'Ultra HD');
-  const cleanTitle = cleanUploadq(String(product.title || ''));
-  const cleanResolution = product.resolution ? cleanUploadq(String(product.resolution)) : product.resolution;
+  const sanitizeText = (val: string) => {
+    const step1 = cleanUploadq(val);
+    return isGta6 ? sanitizeLegacyGta6Text(step1) : step1;
+  };
+  const cleanTitle = sanitizeText(String(product.title || ''));
+  const cleanResolution = isGta6
+    ? (/\b4k\b|2160|hdq/i.test(String(product.resolution || '')) || !product.resolution
+        ? VERIFIED_GTA6_RESOLUTION
+        : cleanUploadq(String(product.resolution)))
+    : product.resolution
+    ? cleanUploadq(String(product.resolution))
+    : product.resolution;
   const cleanShortDesc = product.shortDescription
-    ? cleanUploadq(String(product.shortDescription))
+    ? sanitizeText(String(product.shortDescription))
     : product.shortDescription;
-  const cleanDesc = product.description ? cleanUploadq(String(product.description)) : product.description;
+  const cleanDesc = product.description ? sanitizeText(String(product.description)) : product.description;
+  const cleanFeatures = isGta6 && Array.isArray(product.features)
+    ? product.features.map((f) => sanitizeText(String(f || '')))
+    : product.features;
+  const cleanTags = isGta6 && Array.isArray(product.tags)
+    ? product.tags.map((t) => sanitizeText(String(t || '')))
+    : product.tags;
   const cleanFiles = Array.isArray(product.files)
     ? product.files.map((f: any) =>
         f && typeof f === 'object'
@@ -800,6 +822,8 @@ export function normalizeBundleProduct(product: BundleProduct): BundleProduct {
       typeof f?.name === 'string' && /\bUploadq\b/.test(f.name) ||
       typeof f?.file_name === 'string' && /\bUploadq\b/.test(f.file_name)
     );
+  const hasFeatureOrTagChange =
+    cleanFeatures !== product.features || cleanTags !== product.tags;
 
   if (
     cleanSlug === product.slug &&
@@ -807,7 +831,8 @@ export function normalizeBundleProduct(product: BundleProduct): BundleProduct {
     cleanResolution === product.resolution &&
     cleanShortDesc === product.shortDescription &&
     cleanDesc === product.description &&
-    !hasUploadqFileChange
+    !hasUploadqFileChange &&
+    !hasFeatureOrTagChange
   ) {
     return product;
   }
@@ -819,6 +844,8 @@ export function normalizeBundleProduct(product: BundleProduct): BundleProduct {
     resolution: cleanResolution,
     shortDescription: cleanShortDesc,
     description: cleanDesc,
+    features: cleanFeatures,
+    tags: cleanTags,
     files: cleanFiles,
     aliases: Array.from(
       new Set([

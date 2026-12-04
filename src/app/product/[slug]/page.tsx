@@ -7,6 +7,7 @@ import { isEbookProductIdentifier } from '@/lib/ebookLanding';
 import { getBundleContentDetails } from '@/lib/bundleContent';
 import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
 import { GTA6_SAMPLE_CLIPS } from '@/data/gtaCampaign';
+import { getCardResolutionBadge, getSpecResolutionLabel } from '@/lib/productResolution';
 import ProductDetailClient from './ProductDetailClient';
 
 interface ProductPageProps {
@@ -47,8 +48,11 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
   // High-Intent SEO, GEO & AEO Metadata tailored for Indian creators (Zero price in SEO)
   if (isGta6) {
-    const gtaTitle = 'GTA 6 Video Bundle & GTA 6 Reel Bundle (2000+ 4K Clips)';
-    const gtaDesc = 'Download 2,000+ GTA 6 Video Bundle & Viral Reels in 4K 9:16 MP4. 100% watermark-free Vice City clips, instant Google Drive link & Master Resell Rights.';
+    const gtaCount = product.reelCount || 2000;
+    const gtaResLabel = getSpecResolutionLabel(product.resolution);
+    const gtaResBadge = getCardResolutionBadge(product.resolution);
+    const gtaTitle = `GTA 6 Video Bundle & GTA 6 Reel Bundle (${gtaCount}+ ${gtaResBadge} Clips)`;
+    const gtaDesc = `Download ${gtaCount.toLocaleString('en-IN')}+ GTA 6 Video Bundle & Viral Reels in ${gtaResLabel} 9:16 MP4. 100% watermark-free Vice City clips, instant Google Drive link & Master Resell Rights.`;
     const gtaKeywords = [
       'gta 6 video bundle',
       'gta6 video bundle',
@@ -62,7 +66,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
       'gta 6 reels bundle download',
       'gta 6 reels bundle download india',
       'gta 6 video clips download india',
-      'gta 6 viral reels 4k no watermark',
+      'gta 6 viral reels 1080p no watermark',
       'gta 6 shorts download for youtube india',
       'gta 6 reels google drive link',
       'gta 6 bundle with master resell rights',
@@ -70,7 +74,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
       'genuine gta 6 video bundle vs fake',
       'credible earning gta 6 real or fake',
       'gaming reels bundle india download',
-      'gta 6 vice city reels 4k vertical',
+      'gta 6 vice city reels 1080p vertical',
       'faceless gaming reels pack india',
       'ready to post gta 6 videos 9:16',
       'lucia and jason gta 6 gameplay clips',
@@ -91,7 +95,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
         url: primaryPoster,
         width: 1200,
         height: 630,
-        alt: 'GTA 6 Video Bundle and 2000+ Viral Reels Bundle 4K No Watermark India',
+        alt: `GTA 6 Video Bundle and ${gtaCount}+ Viral Reels Bundle ${gtaResLabel} No Watermark India`,
       },
       ...(primaryPoster !== neonPoster
         ? [
@@ -99,7 +103,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
               url: neonPoster,
               width: 1200,
               height: 630,
-              alt: '2000+ GTA 6 Viral Reels Bundle Pack 4K Ultra HD',
+              alt: `${gtaCount}+ GTA 6 Viral Reels Bundle Pack ${gtaResLabel}`,
             },
           ]
         : []),
@@ -245,6 +249,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const canonicalUrl = `${siteUrl}/product/${product.slug}`;
 
   const isProductGta6 = isGta6Identifier(product.slug) || isGta6Identifier(slug);
+  const gtaResLabel = getSpecResolutionLabel(product.resolution);
+  const gtaResBadge = getCardResolutionBadge(product.resolution);
+  const gtaCount = product.reelCount || 2000;
 
   // Structured Data: Authentic Product Schema (Omit offers on GTA 6 to keep SERP price-free while preserving Review stars)
   const productJsonLd: any = {
@@ -296,25 +303,24 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       )
     );
 
-    productJsonLd.name = 'GTA 6 Video Bundle & GTA 6 Reel Bundle (2000+ 4K Clips)';
+    productJsonLd.name = `GTA 6 Video Bundle & GTA 6 Reel Bundle (${gtaCount}+ ${gtaResBadge} Clips)`;
     productJsonLd.image = resolvedImages;
     productJsonLd.alternateName = [
-      '2000+ GTA 6 Viral Reels Bundle',
-      '2000 GTA 6 Video Bundle',
+      `${gtaCount}+ GTA 6 Viral Reels Bundle`,
+      `${gtaCount} GTA 6 Video Bundle`,
       'GTA 6 Video Bundle',
       'GTA 6 Reel Bundle',
       'gta6 video bundle',
       'gta6 reel bundle',
-      'GTA 6 Viral Reels 4K',
+      `GTA 6 Viral Reels ${gtaResBadge}`,
     ];
     productJsonLd.category = 'Gaming & Video Bundles';
     productJsonLd.mpn = 'VZ-GTA6-2000';
     productJsonLd.sku = 'rb-2000-gta-6-viral-reels';
-    productJsonLd.description =
-      'India’s authentic 2000+ GTA 6 Video Bundle and Viral Reels Bundle in 4K Ultra HD. 100% watermark-free Vice City gameplay, Lucia & Jason cinematics, supercars, police chases, and trending edits. Includes Master Resell Rights (MRR) and instant Google Drive lifetime delivery.';
+    productJsonLd.description = `India’s authentic ${gtaCount}+ GTA 6 Video Bundle and Viral Reels Bundle in ${gtaResLabel}. 100% watermark-free Vice City gameplay, Lucia & Jason cinematics, supercars, police chases, and trending edits. Includes Master Resell Rights (MRR) and instant Google Drive lifetime delivery.`;
     productJsonLd.additionalProperty = [
-      { '@type': 'PropertyValue', name: 'Total Clips', value: '2,000+ Vertical Reels' },
-      { '@type': 'PropertyValue', name: 'Resolution', value: '4K Ultra HD & 1080P 60FPS' },
+      { '@type': 'PropertyValue', name: 'Total Clips', value: `${gtaCount.toLocaleString('en-IN')}+ Vertical Reels` },
+      { '@type': 'PropertyValue', name: 'Resolution', value: gtaResLabel },
       { '@type': 'PropertyValue', name: 'Aspect Ratio', value: '9:16 (Instagram Reels & YouTube Shorts)' },
       { '@type': 'PropertyValue', name: 'Watermark', value: 'Zero Watermark (100% Clean)' },
       { '@type': 'PropertyValue', name: 'License', value: 'Commercial & Master Resell Rights (MRR)' },
@@ -404,13 +410,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     ? {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
-        name: '2000+ GTA 6 Video Bundle & Reel Bundle 4K Sample Clips',
-        description: 'Watch authentic 4K sample clips included in the Vaultzet 2000+ GTA 6 Video Bundle and Reel Bundle.',
+        name: `${gtaCount}+ GTA 6 Video Bundle & Reel Bundle ${gtaResBadge} Sample Clips`,
+        description: `Watch sample ${gtaResLabel} clips included in the Vaultzet ${gtaCount}+ GTA 6 Video Bundle and Reel Bundle.`,
         itemListElement: GTA6_SAMPLE_CLIPS.slice(0, 6).map((clip, index) => ({
           '@type': 'VideoObject',
           position: index + 1,
-          name: `${clip.title} – 2000+ GTA 6 Video Bundle 4K Preview`,
-          description: `Sample 4K vertical 9:16 clip from Vaultzet 2000+ GTA 6 Video Bundle: ${clip.category} (${clip.tag}), 100% watermark-free with pre-synced audio.`,
+          name: `${clip.title} – ${gtaCount}+ GTA 6 Video Bundle ${gtaResBadge} Preview`,
+          description: `Sample ${gtaResLabel} vertical 9:16 clip from Vaultzet ${gtaCount}+ GTA 6 Video Bundle: ${clip.category} (${clip.tag}), 100% watermark-free with pre-synced audio.`,
           thumbnailUrl: [`${siteUrl}${clip.thumbnailUrl}`],
           uploadDate: '2026-11-20T12:00:00+05:30',
           contentUrl: clip.viewUrl,
@@ -433,8 +439,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     ? {
         '@context': 'https://schema.org',
         '@type': 'HowTo',
-        name: 'How to Download, Brand and Monetize 2000+ GTA 6 Video Reels in India',
-        description: 'Step-by-step instructions for Indian creators to download 2,000+ GTA 6 4K clips, add handles, and grow on Instagram Reels and YouTube Shorts.',
+        name: `How to Download, Brand and Monetize ${gtaCount}+ GTA 6 Video Reels in India`,
+        description: `Step-by-step instructions for Indian creators to download ${gtaCount.toLocaleString('en-IN')}+ GTA 6 ${gtaResLabel} clips, add handles, and grow on Instagram Reels and YouTube Shorts.`,
         totalTime: 'PT5M',
         step: [
           {
@@ -455,7 +461,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             '@type': 'HowToStep',
             position: 3,
             name: 'Brand with Your Logo or Handle',
-            text: 'Open the 4K MP4 clips in CapCut, VN Editor, or InShot on your smartphone, add your username, and export with zero re-editing.',
+            text: `Open the ${gtaResLabel} MP4 clips in CapCut, VN Editor, or InShot on your smartphone, add your username, and export with zero re-editing.`,
             url: `${canonicalUrl}#editing`,
           },
           {

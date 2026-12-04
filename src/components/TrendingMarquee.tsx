@@ -6,6 +6,7 @@ import { ArrowRight, ShoppingCart, Film } from 'lucide-react';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { useCart } from '@/context/CartContext';
 import { optimizeImageUrl } from '@/lib/imageOptimized';
+import { getCardResolutionBadge } from '@/lib/productResolution';
 import {
   fetchCustomProducts,
   getAllCatalogBundles,
@@ -120,9 +121,9 @@ export default function TrendingMarquee() {
                       HOT
                     </span>
 
-                    {/* 1080P Badge in Bottom Right */}
+                    {/* Resolution Badge from Product Field */}
                     <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded text-[10px] font-bold bg-zinc-950/90 text-white border border-white/15">
-                      1080P
+                      {getCardResolutionBadge(bundle.resolution)}
                     </span>
                   </Link>
 

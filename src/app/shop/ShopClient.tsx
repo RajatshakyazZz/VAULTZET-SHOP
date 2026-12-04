@@ -24,6 +24,7 @@ import { fetchCustomProducts, getAllCatalogBundles, getLocalCustomProductsSync }
 import { filterBundlesByQuery } from '@/lib/search';
 import { track } from '@/lib/analytics';
 import { optimizeImageUrl } from '@/lib/imageOptimized';
+import { getCardResolutionBadge } from '@/lib/productResolution';
 import { BundleProduct } from '@/types';
 import FreeBundleOfferBanner from '@/components/FreeBundleOfferBanner';
 
@@ -571,7 +572,7 @@ export default function ShopClient({
 
                   <span className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 px-1.5 py-0.5 sm:px-2 rounded text-[9px] sm:text-[10px] font-bold bg-zinc-950/90 text-white border border-white/15 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    <span>{String(bundle.resolution || '').includes('1080') ? '1080P' : 'HD'}</span>
+                    <span>{getCardResolutionBadge(bundle.resolution)}</span>
                   </span>
                 </Link>
 

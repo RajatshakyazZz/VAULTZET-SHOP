@@ -13,6 +13,7 @@ import {
 
 interface Gta6GrowthProofSectionProps {
   price?: number;
+  resolution?: string;
   onBuyClick?: () => void;
 }
 
@@ -42,6 +43,7 @@ const CREATOR_RESULTS = [
 
 export default function Gta6GrowthProofSection({
   price = 99,
+  resolution = '1080P Full HD',
   onBuyClick,
 }: Gta6GrowthProofSectionProps) {
   return (
@@ -113,7 +115,7 @@ export default function Gta6GrowthProofSection({
               100% Risk-Free Content Guarantee
             </h5>
             <p className="text-[11px] text-slate-400">
-              High bitrate 4K &amp; 1080P format. Zero watermarks. Lifetime access to download anytime.
+              High bitrate {resolution} format. Zero watermarks. Lifetime access to download anytime.
             </p>
           </div>
         </div>

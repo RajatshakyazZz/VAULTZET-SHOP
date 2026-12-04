@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   keywords: [
     'gta 6 reels bundle',
     'gta 6 viral reels bundle download',
-    'gta 6 video bundle 4k',
+    'gta 6 video bundle 1080p',
     'instagram reels algorithm 2026',
     'how to go viral on reels',
     'high rpm shorts niches',

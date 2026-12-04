@@ -20,11 +20,13 @@ import {
 
 interface Gta6ResellSectionProps {
   price?: number;
+  resolution?: string;
   onBuyClick?: () => void;
 }
 
 export default function Gta6ResellSection({
   price = 99,
+  resolution = '1080P Full HD',
   onBuyClick,
 }: Gta6ResellSectionProps) {
   const RESELL_CHANNELS = [
@@ -103,7 +105,7 @@ export default function Gta6ResellSection({
             Buy Once for Just ₹{price}
           </h3>
           <p className="text-xs text-slate-300 leading-relaxed font-normal">
-            Sirf ₹{price} me 2,000+ 4K reels ka lifetime Google Drive access aur Commercial Resell License unlock karein. Koi recurring fee nahi.
+            Sirf ₹{price} me 2,000+ {resolution} reels ka lifetime Google Drive access aur Commercial Resell License unlock karein. Koi recurring fee nahi.
           </p>
         </div>
 
