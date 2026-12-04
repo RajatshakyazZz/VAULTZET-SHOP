@@ -219,7 +219,7 @@ export const DEFAULT_KIDS_SHEET_CONFIG: KidsSheetLandingConfig = {
   title: '15,000+ Printable Kids Worksheets Bundle (Ages 2–7 | Playgroup to Class 1)',
   seoTitle: '15,000+ Printable Kids Worksheets Bundle (Ages 2–7) | Vaultzet Store',
   seoDescription:
-    'Get 15,000+ printable kids worksheets for Playgroup, Nursery, LKG, UKG & Class 1 (ages 2 to 7). Instant digital PDF & ZIP download at ₹199 one-time. Print at home anytime.',
+    'Get 15,000+ printable kids worksheets for Playgroup, Nursery, LKG, UKG & Class 1 (ages 2 to 7). Instant digital PDF & ZIP download at ₹{price} one-time. Print at home anytime.',
   price: 199,
   regularPrice: 1999,
   pageUnitBadge: '1.3 paise per worksheet',
@@ -232,9 +232,9 @@ export const DEFAULT_KIDS_SHEET_CONFIG: KidsSheetLandingConfig = {
   heroLead:
     'A neat set of activity sheets for Playgroup, Nursery, LKG, UKG, and Class 1. Download in minutes, print at home, and keep your child happily busy without screens.',
   heroChips: ['Instant download', 'Print at home', 'Ages 2 to 7', 'One-time payment'],
-  ctaPrimaryLabel: 'Buy Now for ₹199',
-  ctaOfferLabel: 'Buy Now ₹199',
-  ctaFinalLabel: 'Buy Now for ₹199',
+  ctaPrimaryLabel: 'Buy Now for ₹{price}',
+  ctaOfferLabel: 'Buy Now ₹{price}',
+  ctaFinalLabel: 'Buy Now for ₹{price}',
   ctaStickyLabel: 'Buy Now',
   heroDigitalNotice: 'Digital download only. No physical book will be shipped.',
   heroTrustLine: 'Instant access after payment · UPI / GPay / PhonePe / Cards',
@@ -242,7 +242,7 @@ export const DEFAULT_KIDS_SHEET_CONFIG: KidsSheetLandingConfig = {
   heroImageTopLabel: 'Vaultzet Printable Edition',
   heroImageTopBadge: '15,000+ Pages · A4',
   heroImageFooterLeft: '1 PDF + 5 Organised ZIPs',
-  heroImageFooterRight: '₹199 One-time',
+  heroImageFooterRight: '₹{price} One-time',
   ticketLeftValue: '3,000+ parents',
   ticketLeftLabel: 'have bought it',
   ticketRightValue: '15,000+ worksheets',
@@ -251,7 +251,7 @@ export const DEFAULT_KIDS_SHEET_CONFIG: KidsSheetLandingConfig = {
   carouselHeading: 'Flip through real worksheet pages',
   carouselSubheading:
     'Swipe or click Next to see the exact printable worksheets inside your bundle.',
-  carouselCtaLabel: 'Get the Bundle ₹199',
+  carouselCtaLabel: 'Get the Bundle ₹{price}',
   carouselSamples: KIDS_SHEET_CAROUSEL_SAMPLES,
   howItWorksEyebrow: 'QUICK START',
   howItWorksHeading: 'How it works',
@@ -259,7 +259,7 @@ export const DEFAULT_KIDS_SHEET_CONFIG: KidsSheetLandingConfig = {
   howItWorksSteps: [
     {
       num: '1',
-      title: 'Pay ₹199',
+      title: 'Pay ₹{price}',
       description: 'Click any Buy button and finish your quick UPI or card payment.',
     },
     {
@@ -325,7 +325,7 @@ export const DEFAULT_KIDS_SHEET_CONFIG: KidsSheetLandingConfig = {
       topics: 'Sentences, subtraction, time and brain games',
     },
   ],
-  classesCtaLabel: 'Get All Classes for ₹199',
+  classesCtaLabel: 'Get All Classes for ₹{price}',
   weekEyebrow: 'DAILY ROUTINE',
   weekHeading: 'A simple plan for one week',
   weekSubheading: 'Just fifteen minutes a day makes a steady, happy habit.',
@@ -371,10 +371,10 @@ export const DEFAULT_KIDS_SHEET_CONFIG: KidsSheetLandingConfig = {
   faqs: [
     {
       q: 'Is this a physical book or a digital download?',
-      a: 'Digital download only. No courier or physical book will be shipped. Payment is one-time (₹199) and you are not enrolled in any subscription. You download the PDF files right after payment and print them when you want. Some bundles are delivered as compressed ZIP files to keep large multi-category collections organised.',
+      a: 'Digital download only. No courier or physical book will be shipped. Payment is one-time (₹{price}) and you are not enrolled in any subscription. You download the PDF files right after payment and print them when you want. Some bundles are delivered as compressed ZIP files to keep large multi-category collections organised.',
     },
     {
-      q: 'What is included in ₹199?',
+      q: 'What is included in ₹{price}?',
       a: 'All 15,000+ printable worksheets (Playgroup to Class 1, English, Maths, Hindi, Tracing, Phonics, Brain Games and Drawing) plus two free bonuses: 2,500+ Cute Colouring Pages and a 4,000+ Early Learning Pack. No subscription, no renewal.',
     },
     {
@@ -383,7 +383,7 @@ export const DEFAULT_KIDS_SHEET_CONFIG: KidsSheetLandingConfig = {
     },
     {
       q: 'Are there any hidden charges or extra renewals?',
-      a: 'None. You pay ₹199 once through UPI, GPay, PhonePe, Paytm or Card. There is no recurring charge or monthly fee.',
+      a: 'None. You pay ₹{price} once through UPI, GPay, PhonePe, Paytm or Card. There is no recurring charge or monthly fee.',
     },
     {
       q: 'Do I need a colour printer at home?',
@@ -415,13 +415,61 @@ export const DEFAULT_KIDS_SHEET_CONFIG: KidsSheetLandingConfig = {
     },
   ],
   finalCtaHeading: 'Give your child a good daily habit.',
-  finalCtaSubheading: '15,000+ worksheets ready to print, for ₹199 once.',
+  finalCtaSubheading: '15,000+ worksheets ready to print, for ₹{price} once.',
   supportEmail: 'support@vaultzet.shop',
   footerBrandText: '© 2026 Vaultzet Store · Digital Learning Library',
   primaryDriveUrl: '',
   extraDriveFiles: [],
   dedicatedMetaPixelId: '',
 };
+
+export function syncKidsSheetPriceInCopy(
+  config: KidsSheetLandingConfig,
+  oldPrice: number,
+  newPrice: number
+): KidsSheetLandingConfig {
+  const cleanNext = Math.max(1, Number(newPrice || 199));
+  const nextFmt = cleanNext.toLocaleString('en-IN');
+  const cleanPrev = Math.max(1, Number(oldPrice || 199));
+
+  const replaceRupee = (str: string, syncAnyIfNumeric = false): string => {
+    const raw = String(str || '');
+    if (/\{price\}/i.test(raw)) return raw;
+    if (syncAnyIfNumeric) {
+      return raw.replace(/₹\s*[\d,]+/g, `₹${nextFmt}`);
+    }
+    const prevVariants = Array.from(
+      new Set([String(cleanPrev), cleanPrev.toLocaleString('en-IN')])
+    );
+    let updated = raw;
+    for (const p of prevVariants) {
+      const re = new RegExp(`₹\\s*${p.replace(/,/g, ',?')}(?!\\d)`, 'g');
+      updated = updated.replace(re, `₹${nextFmt}`);
+    }
+    return updated;
+  };
+
+  return {
+    ...config,
+    price: cleanNext,
+    seoDescription: replaceRupee(config.seoDescription),
+    ctaPrimaryLabel: replaceRupee(config.ctaPrimaryLabel, true),
+    ctaOfferLabel: replaceRupee(config.ctaOfferLabel, true),
+    ctaFinalLabel: replaceRupee(config.ctaFinalLabel, true),
+    ctaStickyLabel: replaceRupee(config.ctaStickyLabel, true),
+    heroImageFooterRight: replaceRupee(config.heroImageFooterRight, true),
+    carouselCtaLabel: replaceRupee(config.carouselCtaLabel, true),
+    classesCtaLabel: replaceRupee(config.classesCtaLabel, true),
+    finalCtaSubheading: replaceRupee(config.finalCtaSubheading, true),
+    howItWorksSteps: (config.howItWorksSteps || []).map((s, idx) =>
+      idx === 0 ? { ...s, title: replaceRupee(s.title, true) } : s
+    ),
+    faqs: (config.faqs || []).map((f) => ({
+      q: replaceRupee(f.q),
+      a: replaceRupee(f.a),
+    })),
+  };
+}
 
 export function serializeKidsSheetConfig(config: KidsSheetLandingConfig): string {
   const payload = {

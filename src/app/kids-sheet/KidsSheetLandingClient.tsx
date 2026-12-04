@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import {
+  resolveKidsSheetText,
   toKidsSheetBundleProduct,
   type KidsSheetLandingConfig,
   type WorksheetSampleItem,
@@ -40,6 +41,10 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
   const strikePrice = Number(config.regularPrice || 1999);
   const formattedPrice = currentPrice.toLocaleString('en-IN');
   const formattedStrike = strikePrice.toLocaleString('en-IN');
+  const formatCta = (label: string) =>
+    resolveKidsSheetText(label, currentPrice, strikePrice, true);
+  const formatCopy = (text: string) =>
+    resolveKidsSheetText(text, currentPrice, strikePrice, false);
 
   const handleBuyClick = () => {
     if (!config.enabled) return;
@@ -180,7 +185,7 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
                   disabled={isRedirecting}
                   className="vz-btn-red px-6 sm:px-7 py-4 text-base sm:text-[17px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
                 >
-                  <span>{isRedirecting ? 'Opening Checkout...' : config.ctaPrimaryLabel}</span>
+                  <span>{isRedirecting ? 'Opening Checkout...' : formatCta(config.ctaPrimaryLabel)}</span>
                 </button>
 
                 <div className="inline-flex items-baseline gap-2.5 px-4 py-2.5 rounded-lg bg-white border border-zinc-200 shadow-xs">
@@ -231,7 +236,9 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
                     <Download className="w-3.5 h-3.5 text-red-600" />
                     <span>{config.heroImageFooterLeft}</span>
                   </span>
-                  <span className="text-zinc-950 font-bold">{config.heroImageFooterRight}</span>
+                  <span className="text-zinc-950 font-bold">
+                    {formatCta(config.heroImageFooterRight)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -350,7 +357,7 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
               disabled={isRedirecting}
               className="vz-btn-red px-7 py-3.5 text-base inline-flex items-center justify-center cursor-pointer disabled:opacity-75"
             >
-              {config.carouselCtaLabel}
+              {formatCta(config.carouselCtaLabel)}
             </button>
           </div>
         </div>
@@ -373,8 +380,10 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
                 <div className="w-10 h-10 rounded-full bg-zinc-950 text-white border-2 border-red-500/40 font-display font-bold text-lg inline-flex items-center justify-center mx-auto">
                   {step.num}
                 </div>
-                <h3 className="font-display font-bold text-lg text-zinc-950">{step.title}</h3>
-                <p className="text-sm text-zinc-600 leading-relaxed">{step.description}</p>
+                <h3 className="font-display font-bold text-lg text-zinc-950">
+                  {idx === 0 ? formatCta(step.title) : formatCopy(step.title)}
+                </h3>
+                <p className="text-sm text-zinc-600 leading-relaxed">{formatCopy(step.description)}</p>
               </div>
             ))}
           </div>
@@ -430,7 +439,7 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
               disabled={isRedirecting}
               className="vz-btn-red px-7 py-3.5 text-base inline-flex items-center justify-center cursor-pointer disabled:opacity-75"
             >
-              {config.galleryCtaLabel}
+              {formatCta(config.galleryCtaLabel)}
             </button>
           </div>
         </div>
@@ -520,7 +529,7 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
               disabled={isRedirecting}
               className="vz-btn-red px-7 py-3.5 text-base inline-flex items-center justify-center cursor-pointer disabled:opacity-75"
             >
-              {config.classesCtaLabel}
+              {formatCta(config.classesCtaLabel)}
             </button>
           </div>
         </div>
@@ -622,7 +631,7 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
               className="vz-btn-red w-full py-4 px-6 text-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
             >
               <Lock className="w-4 h-4 shrink-0" />
-              <span>{isRedirecting ? 'Opening Checkout...' : config.ctaOfferLabel}</span>
+              <span>{isRedirecting ? 'Opening Checkout...' : formatCta(config.ctaOfferLabel)}</span>
             </button>
 
             <p className="text-[12.5px] font-medium text-zinc-500 mt-4">
@@ -672,7 +681,7 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
                     aria-expanded={isOpen}
                     className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left font-display font-bold text-[15px] sm:text-base text-zinc-950 hover:bg-zinc-50/80 transition-colors cursor-pointer"
                   >
-                    <span>{faq.q}</span>
+                    <span>{formatCopy(faq.q)}</span>
                     <ChevronDown
                       className={`w-4 h-4 text-red-600 shrink-0 transition-transform duration-200 ${
                         isOpen ? 'rotate-180' : ''
@@ -681,7 +690,7 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
                   </button>
                   {isOpen && (
                     <div className="px-5 pb-4 pt-1 text-sm text-zinc-600 leading-relaxed border-t border-zinc-100">
-                      {faq.a}
+                      {formatCopy(faq.a)}
                     </div>
                   )}
                 </div>
@@ -697,7 +706,7 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
           <h2 className="font-display font-bold text-[28px] sm:text-[38px] text-white leading-tight">
             {config.finalCtaHeading}
           </h2>
-          <p className="text-base text-zinc-400">{config.finalCtaSubheading}</p>
+          <p className="text-base text-zinc-400">{formatCta(config.finalCtaSubheading)}</p>
           <div className="pt-1">
             <button
               type="button"
@@ -705,7 +714,7 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
               disabled={isRedirecting}
               className="vz-btn-red px-8 py-4 text-base sm:text-lg inline-flex items-center justify-center cursor-pointer disabled:opacity-75"
             >
-              {config.ctaFinalLabel}
+              {formatCta(config.ctaFinalLabel)}
             </button>
           </div>
           <p className="text-xs text-zinc-400 pt-1">
@@ -774,7 +783,7 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
           disabled={isRedirecting}
           className="vz-btn-red px-5 py-2.5 text-sm font-bold flex-1 max-w-[200px] cursor-pointer disabled:opacity-75"
         >
-          {isRedirecting ? 'Opening...' : config.ctaStickyLabel}
+          {isRedirecting ? 'Opening...' : formatCta(config.ctaStickyLabel)}
         </button>
       </div>
 

@@ -8,6 +8,7 @@ import {
   fetchKidsSheetLandingConfig,
   KIDS_SHEET_PRODUCT_ID,
   parseKidsSheetConfigFromDoc,
+  syncKidsSheetPriceInCopy,
   type KidsSheetLandingConfig,
 } from '@/lib/kidsSheet';
 
@@ -62,16 +63,22 @@ export async function PUT(request: Request) {
     const body = await request.json();
     const incoming: Partial<KidsSheetLandingConfig> = body?.config || body || {};
 
-    const merged: KidsSheetLandingConfig = {
+    const existing = await fetchKidsSheetLandingConfig();
+    const cleanPrice = Math.max(1, Number(incoming.price ?? DEFAULT_KIDS_SHEET_CONFIG.price));
+    const baseMerged: KidsSheetLandingConfig = {
       ...DEFAULT_KIDS_SHEET_CONFIG,
       ...incoming,
-      price: Math.max(1, Number(incoming.price ?? DEFAULT_KIDS_SHEET_CONFIG.price)),
+      price: cleanPrice,
       regularPrice: Math.max(
-        Math.max(1, Number(incoming.price ?? DEFAULT_KIDS_SHEET_CONFIG.price)),
+        cleanPrice,
         Number(incoming.regularPrice ?? DEFAULT_KIDS_SHEET_CONFIG.regularPrice)
       ),
       dedicatedMetaPixelId: String(incoming.dedicatedMetaPixelId || '').replace(/\D/g, ''),
     };
+    const merged =
+      existing.price !== cleanPrice
+        ? syncKidsSheetPriceInCopy(baseMerged, existing.price, cleanPrice)
+        : baseMerged;
 
     const payload = buildKidsSheetProductPayload(merged);
 

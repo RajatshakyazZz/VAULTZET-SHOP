@@ -67,6 +67,7 @@ import {
   type KidsSheetLandingConfig,
   parseKidsSheetConfigFromDoc,
   serializeKidsSheetConfig,
+  syncKidsSheetPriceInCopy,
 } from '../lib/kidsSheetLanding';
 import {
   collection,
@@ -2662,12 +2663,20 @@ class PortalApiClient {
   ): Promise<KidsSheetLandingConfig> {
     const cleanPrice = Math.max(1, Number(config.price || 199));
     const cleanRegPrice = Math.max(cleanPrice, Number(config.regularPrice || 1999));
-    const normalized: KidsSheetLandingConfig = {
+    const prevConfig = this.getSavedSetting(
+      'kids_sheet_landing_config',
+      DEFAULT_KIDS_SHEET_CONFIG
+    );
+    const baseNormalized: KidsSheetLandingConfig = {
       ...config,
       price: cleanPrice,
       regularPrice: cleanRegPrice,
       dedicatedMetaPixelId: String(config.dedicatedMetaPixelId || '').replace(/\D/g, ''),
     };
+    const normalized =
+      prevConfig.price !== cleanPrice
+        ? syncKidsSheetPriceInCopy(baseNormalized, prevConfig.price, cleanPrice)
+        : baseNormalized;
 
     const primaryDriveUrl = String(normalized.primaryDriveUrl || '').trim();
     const extraFiles = Array.isArray(normalized.extraDriveFiles)

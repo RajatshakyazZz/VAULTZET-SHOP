@@ -17,6 +17,7 @@ import { portalApi } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import {
   DEFAULT_KIDS_SHEET_CONFIG,
+  syncKidsSheetPriceInCopy,
   type KidsSheetLandingConfig,
 } from '../lib/kidsSheetLanding';
 
@@ -202,13 +203,20 @@ export default function KidsSheetLanding() {
                 />
               </Field>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Sale Price (₹)">
+                <Field
+                  label="Sale Price (₹)"
+                  hint="Auto-updates all CTA buttons, offer box & Cashfree checkout"
+                >
                   <input
                     type="number"
                     min={1}
                     className={inputCls}
                     value={form.price}
-                    onChange={(e) => setForm({ ...form, price: Number(e.target.value || 1) })}
+                    onChange={(e) => {
+                      const prev = Number(form.price || 199);
+                      const next = Number(e.target.value || 1);
+                      setForm((cur) => syncKidsSheetPriceInCopy(cur, prev, next));
+                    }}
                   />
                 </Field>
                 <Field label="Regular Cut Price (₹)">

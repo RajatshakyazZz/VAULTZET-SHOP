@@ -4,6 +4,7 @@ import KidsSheetLandingClient from './KidsSheetLandingClient';
 import {
   DEFAULT_KIDS_SHEET_CONFIG,
   fetchKidsSheetLandingConfig,
+  resolveKidsSheetText,
 } from '@/lib/kidsSheet';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,11 @@ export const revalidate = 0;
 export async function generateMetadata(): Promise<Metadata> {
   const config = await fetchKidsSheetLandingConfig();
   const title = config.seoTitle || DEFAULT_KIDS_SHEET_CONFIG.seoTitle;
-  const description = config.seoDescription || DEFAULT_KIDS_SHEET_CONFIG.seoDescription;
+  const description = resolveKidsSheetText(
+    config.seoDescription || DEFAULT_KIDS_SHEET_CONFIG.seoDescription,
+    config.price,
+    config.regularPrice
+  );
   const image = config.heroImageUrl || DEFAULT_KIDS_SHEET_CONFIG.heroImageUrl;
 
   return {
