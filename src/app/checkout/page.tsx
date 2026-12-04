@@ -991,7 +991,7 @@ function CheckoutContent() {
   }
 
   return (
-    <div className="py-8 sm:py-12 pb-56 lg:pb-12 bg-transparent">
+    <div className={`${isKidsSheetContext ? 'py-4 sm:py-12' : 'py-8 sm:py-12'} pb-56 lg:pb-12 bg-transparent`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           
           {/* Checkout Header (Clean & Minimal for Resellers, Standard for Store) */}
@@ -1021,7 +1021,7 @@ function CheckoutContent() {
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between pb-6 mb-8 border-b border-slate-200">
+            <div className={`flex items-center justify-between border-b border-slate-200 ${isKidsSheetContext ? 'pb-3 mb-4 sm:pb-6 sm:mb-8' : 'pb-6 mb-8'}`}>
               <div>
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight">
                   {isBuyNowMode ? 'Instant Buy Now Checkout' : 'Express Checkout'}
@@ -1039,7 +1039,7 @@ function CheckoutContent() {
 
           {/* Selected Product / Bundle You Are Buying */}
           {checkoutItems.length > 0 && (
-            <div className="mb-6 p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm hover:border-red-400/40 transition-colors">
+            <div className={`${isKidsSheetContext ? 'mb-4 sm:mb-6 p-3.5 sm:p-5' : 'mb-6 p-4 sm:p-5'} rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-sm hover:border-red-400/40 transition-colors`}>
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-xl bg-red-50 text-red-600 border border-red-200/60 flex items-center justify-center">
@@ -1210,11 +1210,14 @@ function CheckoutContent() {
 
           <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
-            {/* Left Column: Customer Info, Order Bump & Payment */}
-            <div className="lg:col-span-7 space-y-6">
+            {/* Left Column: Customer Info, Order Bump & Payment (Kids Sheet mobile places Bump Offer above Contact Form) */}
+            <div className="lg:col-span-7 flex flex-col gap-5 sm:gap-6">
               
               {/* 1. Customer Details (Minimal 3 Fields with Strict Anti-Fake Validation) */}
-              <div id="delivery-info" className="rounded-3xl p-5 sm:p-6 bg-white border border-slate-200/90 shadow-sm hover:border-red-400/40 transition-colors space-y-4 scroll-mt-24">
+              <div
+                id="delivery-info"
+                className={`${isKidsSheetContext ? 'order-2 lg:order-1' : 'order-1'} rounded-3xl p-5 sm:p-6 bg-white border border-slate-200/90 shadow-sm hover:border-red-400/40 transition-colors space-y-4 scroll-mt-24`}
+              >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="w-6 h-6 rounded-full bg-slate-950 text-red-400 border border-red-500/40 text-xs font-black flex items-center justify-center shadow-xs">
@@ -1433,9 +1436,11 @@ function CheckoutContent() {
                 </div>
               </div>
 
-              {/* 2. Exclusive Order Bump with Live 10-Min Timer */}
+              {/* 2. Exclusive Order Bump with Live 10-Min Timer (Placed above Contact Form on mobile for Kids Sheet) */}
               {!isBumpExpired && checkoutOrderBump && (!isKidsSheetContext || Boolean(kidsSheetBump)) && (
-                <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-red-50/50 via-white to-red-100/30 border-2 border-red-400/60 shadow-sm relative overflow-hidden">
+                <div
+                  className={`${isKidsSheetContext ? 'order-1 lg:order-2 p-4 sm:p-6' : 'order-2 p-5 sm:p-6'} rounded-3xl bg-gradient-to-br from-red-50/50 via-white to-red-100/30 border-2 border-red-400/60 shadow-sm relative overflow-hidden`}
+                >
                   {/* Header ribbon */}
                   <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
                     <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-slate-950 text-red-400 border border-red-500/30 shadow-xs">
@@ -1556,7 +1561,7 @@ function CheckoutContent() {
               )}
 
               {/* 3. Cashfree Payment Gateway Card */}
-              <div className="rounded-3xl p-6 bg-white border border-slate-200/90 shadow-sm space-y-4">
+              <div className="order-3 rounded-3xl p-6 bg-white border border-slate-200/90 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <span className="w-6 h-6 rounded-full bg-slate-950 text-red-400 border border-red-500/40 text-xs font-black flex items-center justify-center shadow-xs">
