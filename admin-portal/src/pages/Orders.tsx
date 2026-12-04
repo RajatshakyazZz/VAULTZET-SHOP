@@ -331,8 +331,18 @@ export default function Orders() {
               {ch}
             </span>
             {o.meta_attribution?.utmTerm && (
-              <div className="text-[10px] text-zinc-500 truncate max-w-[110px]">
-                {o.meta_attribution.utmTerm}
+              <div className="text-[10px] text-zinc-700 font-semibold truncate max-w-[140px]">
+                AdSet: {o.meta_attribution.utmTerm}
+              </div>
+            )}
+            {o.meta_attribution?.utmContent && (
+              <div className="text-[10px] text-emerald-700 font-semibold truncate max-w-[140px]">
+                Ad: {o.meta_attribution.utmContent}
+              </div>
+            )}
+            {o.meta_attribution?.utmMedium && (
+              <div className="text-[10px] text-zinc-500 truncate max-w-[140px]">
+                {o.meta_attribution.utmMedium}
               </div>
             )}
           </div>

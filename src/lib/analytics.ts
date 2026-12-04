@@ -355,6 +355,25 @@ export function captureMetaAttributionParams(): void {
       }
     });
 
+    // Fallback aliases if explicit placement / adset_name / ad_name / campaign_name params are used
+    const aliasMappings: Array<[string, string]> = [
+      ['placement', 'utm_medium'],
+      ['campaign_name', 'utm_campaign'],
+      ['adset_name', 'utm_term'],
+      ['ad_name', 'utm_content'],
+    ];
+    aliasMappings.forEach(([aliasParam, targetKey]) => {
+      const aliasVal = params.get(aliasParam)?.trim();
+      const targetAlreadySet = params.get(targetKey)?.trim();
+      if (aliasVal && !targetAlreadySet) {
+        try {
+          localStorage.setItem(`vaultzet_${targetKey}`, aliasVal);
+          sessionStorage.setItem(`vaultzet_${targetKey}`, aliasVal);
+          localStorage.setItem(`vaultzet_${targetKey}_ts`, String(Date.now()));
+        } catch {}
+      }
+    });
+
     // Persist landing URL in both sessionStorage and persistent localStorage
     const currentUrl = window.location.href;
     const currentPath = window.location.pathname || '';

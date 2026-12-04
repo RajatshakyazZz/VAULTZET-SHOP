@@ -48,6 +48,16 @@ interface AdminOrderRecord {
   emailDeliverySentAt: string | null;
   emailDeliveryMessageId: string | null;
   manualResendTo: string | null;
+  metaAttribution?: {
+    utmSource?: string;
+    utmMedium?: string;
+    utmCampaign?: string;
+    utmTerm?: string;
+    utmContent?: string;
+    campaignId?: string;
+    adsetId?: string;
+    adId?: string;
+  } | null;
 }
 
 interface OrdersSummary {
@@ -612,6 +622,40 @@ export default function AdminOrdersResendPage() {
                             ` + ${order.orderBumps.map((b) => b.title || 'Bonus').join(', ')}`}
                         </span>
                       </div>
+
+                      {order.metaAttribution &&
+                        (order.metaAttribution.utmCampaign ||
+                          order.metaAttribution.utmTerm ||
+                          order.metaAttribution.utmContent ||
+                          order.metaAttribution.utmMedium) && (
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+                            {order.metaAttribution.utmSource && (
+                              <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-semibold">
+                                Source: {order.metaAttribution.utmSource}
+                              </span>
+                            )}
+                            {order.metaAttribution.utmCampaign && (
+                              <span className="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 font-semibold">
+                                Campaign: {order.metaAttribution.utmCampaign}
+                              </span>
+                            )}
+                            {order.metaAttribution.utmTerm && (
+                              <span className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-rose-200 font-semibold">
+                                Ad Set: {order.metaAttribution.utmTerm}
+                              </span>
+                            )}
+                            {order.metaAttribution.utmContent && (
+                              <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 font-semibold">
+                                Ad: {order.metaAttribution.utmContent}
+                              </span>
+                            )}
+                            {order.metaAttribution.utmMedium && (
+                              <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-200 font-semibold">
+                                Placement: {order.metaAttribution.utmMedium}
+                              </span>
+                            )}
+                          </div>
+                        )}
 
                       {mailSent && order.emailDeliverySentAt && (
                         <p className="text-[11px] text-sky-300/90 font-mono">

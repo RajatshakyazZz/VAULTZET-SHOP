@@ -266,7 +266,9 @@ export function formatTrafficAttributionHtml(metaAttribution?: any, resellerSlug
       urlObj?.searchParams.get('ad_id') ||
       ''
   ).trim();
-  const utmMedium = String(meta.utmMedium || urlObj?.searchParams.get('utm_medium') || '').trim();
+  const utmMedium = String(
+    meta.placement || meta.utmMedium || urlObj?.searchParams.get('placement') || urlObj?.searchParams.get('utm_medium') || ''
+  ).trim();
   const utmMediumLower = utmMedium.toLowerCase();
 
   let channel = '🌐 Direct Website / Bio Link';
@@ -301,7 +303,16 @@ export function formatTrafficAttributionHtml(metaAttribution?: any, resellerSlug
     utmMediumLower === 'paid_social' ||
     lowerUrl.includes('paid_social')
   ) {
-    const platformLabel = utmSource === 'ig' ? 'Instagram' : utmSource === 'fb' ? 'Facebook' : 'Instagram / Facebook';
+    const platformLabel =
+      utmSource === 'ig' || utmSource === 'instagram'
+        ? 'Instagram'
+        : utmSource === 'fb' || utmSource === 'facebook'
+          ? 'Facebook'
+          : utmSource === 'msg' || utmSource === 'messenger'
+            ? 'Messenger'
+            : utmSource === 'an' || utmSource === 'audience_network'
+              ? 'Audience Network'
+              : 'Instagram / Facebook';
     channel = `🎯 <b>Meta Ads</b> (${platformLabel} Paid Social)`;
     badge = fbc ? '✅ Meta Click ID (fbc) Captured' : '⚠️ Ad Traffic (CAPI Matched)';
     if (utmCampaign) {

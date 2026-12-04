@@ -54,6 +54,16 @@ export interface AdminOrderRecord {
   manualResendTo: string | null;
   resellerId: string | null;
   resellerSlug: string | null;
+  metaAttribution?: {
+    utmSource?: string;
+    utmMedium?: string;
+    utmCampaign?: string;
+    utmTerm?: string;
+    utmContent?: string;
+    campaignId?: string;
+    adsetId?: string;
+    adId?: string;
+  } | null;
 }
 
 export interface AdminOrdersSummary {
@@ -305,6 +315,7 @@ export async function fetchAdminOrders(options?: {
       manualResendTo: d.manual_resend_to || auditHit?.recipient || null,
       resellerId: d.reseller_id || null,
       resellerSlug: d.reseller_slug || null,
+      metaAttribution: d.meta_attribution || d.metaAttribution || null,
     });
   }
 
@@ -355,7 +366,11 @@ export async function fetchAdminOrders(options?: {
         o.customer.email.toLowerCase().includes(search) ||
         o.customer.fullName.toLowerCase().includes(search) ||
         o.customer.phone.toLowerCase().includes(search) ||
-        o.items.some((i) => i.title.toLowerCase().includes(search))
+        o.items.some((i) => i.title.toLowerCase().includes(search)) ||
+        String(o.metaAttribution?.utmCampaign || '').toLowerCase().includes(search) ||
+        String(o.metaAttribution?.utmTerm || '').toLowerCase().includes(search) ||
+        String(o.metaAttribution?.utmContent || '').toLowerCase().includes(search) ||
+        String(o.metaAttribution?.utmMedium || '').toLowerCase().includes(search)
     );
   }
 
