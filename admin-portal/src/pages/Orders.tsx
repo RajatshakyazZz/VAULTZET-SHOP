@@ -47,6 +47,23 @@ export default function Orders() {
     queryFn: () => portalApi.getOrders(),
   });
 
+  const { data: recoveryData, refetch: refetchRecoveryStats } = useQuery({
+    queryKey: ['recovery-stats'],
+    queryFn: () => portalApi.runRecoverySweep({ process: false }),
+  });
+
+  const recoverySweepMutation = useMutation({
+    mutationFn: (force?: boolean) => portalApi.runRecoverySweep({ force: Boolean(force), process: true }),
+    onSuccess: (res) => {
+      refetchRecoveryStats();
+      success(
+        '5-Min Recovery Sweep Done',
+        `Sent: ${res.sent || 0} follow-up mail(s) • Converted/Bought: ${res.converted || 0} • Queued: ${res.remainingScheduled || 0}`
+      );
+    },
+    onError: (err: any) => error('Recovery Sweep Failed', err?.message || 'Could not run recovery sweep.'),
+  });
+
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string | number; status: Order['status'] }) =>
       portalApi.updateOrderStatus(id, status),
@@ -493,6 +510,42 @@ export default function Orders() {
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isSyncing ? 'animate-spin' : ''}`} />
             <span>Sync Orders</span>
           </button>
+        </div>
+      </div>
+
+      {/* 5-Minute Auto Abandoned Checkout Recovery Bar */}
+      <div className="rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-sky-50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-1.5 text-xs font-black text-indigo-950">
+            <Sparkles className="w-4 h-4 text-indigo-600" />
+            <span>5-Min Auto Abandoned Checkout Email Recovery (Resend API)</span>
+          </div>
+          <p className="text-[11px] text-zinc-600">
+            Queued: <strong>{recoveryData?.stats?.scheduled ?? 0}</strong> • Sent:{' '}
+            <strong>{recoveryData?.stats?.sent ?? 0}</strong> • Bought After Abandon:{' '}
+            <strong className="text-emerald-700">{recoveryData?.stats?.converted ?? 0}</strong>
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => recoverySweepMutation.mutate(false)}
+            disabled={recoverySweepMutation.isPending}
+            className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all disabled:opacity-50 inline-flex items-center gap-1.5"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>{recoverySweepMutation.isPending ? 'Sweeping...' : 'Run 5-Min Recovery Sweep'}</span>
+          </button>
+          {(recoveryData?.stats?.scheduled ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => recoverySweepMutation.mutate(true)}
+              disabled={recoverySweepMutation.isPending}
+              className="px-3 py-2 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-bold transition-all disabled:opacity-50"
+            >
+              Force Send ({recoveryData?.stats?.scheduled})
+            </button>
+          )}
         </div>
       </div>
 

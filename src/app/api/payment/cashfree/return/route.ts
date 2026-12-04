@@ -7,6 +7,11 @@ import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications
 import { generateOrderToken } from '@/lib/orderToken';
 import { isEbookProductIdentifier } from '@/lib/ebookLanding';
 import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
+import {
+  markAbandonedRecoveryConverted,
+  processDueAbandonedRecoveries,
+  scheduleAbandonedRecovery,
+} from '@/lib/abandonedRecovery';
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -121,6 +126,14 @@ export async function GET(request: Request) {
             console.warn('Background Telegram dispatch warning on return:', tgErr);
           }
         }
+
+        await markAbandonedRecoveryConverted({
+          orderNumber: orderId,
+          customerEmail: storedOrder?.customer?.email,
+          customerPhone: storedOrder?.customer?.phone,
+        }).catch(() => {});
+
+        await processDueAbandonedRecoveries({ maxBatch: 6 }).catch(() => {});
       });
 
       return NextResponse.redirect(
@@ -168,6 +181,32 @@ export async function GET(request: Request) {
           await sendAbandonedOrPendingTelegramAlert(alertPayload, 'payment_abandoned');
         } catch {}
       }
+
+      if (storedOrder?.customer?.email) {
+        await scheduleAbandonedRecovery({
+          orderNumber: orderId,
+          customer: {
+            fullName: storedOrder.customer.fullName || 'Customer',
+            email: storedOrder.customer.email,
+            phone: storedOrder.customer.phone || '',
+          },
+          items: Array.isArray(storedOrder.items) ? storedOrder.items : [],
+          orderBump: storedOrder.orderBump || null,
+          orderBumps: Array.isArray(storedOrder.orderBumps) ? storedOrder.orderBumps : [],
+          totalAmount: Number(storedOrder.totalAmount || verification.order_amount || 0),
+          triggerReason: 'payment_failed',
+          failureReason: statusUpper || 'PAYMENT_INCOMPLETE',
+          sourceFunnel: isEbookFunnel
+            ? 'ebook'
+            : isKidsSheetFunnel
+              ? 'kids-sheet'
+              : storedOrder.source_funnel || undefined,
+          resellerSlug: storedOrder.reseller_slug || undefined,
+          couponCode: storedOrder.applied_coupon?.code || undefined,
+        }).catch(() => {});
+      }
+
+      await processDueAbandonedRecoveries({ maxBatch: 6 }).catch(() => {});
     });
 
     return NextResponse.redirect(

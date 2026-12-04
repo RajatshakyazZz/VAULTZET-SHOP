@@ -346,7 +346,7 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
   `.trim();
 }
 
-async function sendTransactionalEmail(options: {
+export async function sendTransactionalEmail(options: {
   to: string;
   recipientName?: string;
   subject: string;

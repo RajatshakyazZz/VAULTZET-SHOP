@@ -632,6 +632,7 @@ function CheckoutContent() {
               },
               items: allCheckoutItems.map((i) => ({
                 id: i?.product?.id || 'bundle',
+                slug: i?.product?.slug || productParam || undefined,
                 title: i?.product?.title || 'Viral Reels Bundle',
                 license: i?.license || 'personal',
                 price: Number(i?.price || 0),
@@ -653,6 +654,93 @@ function CheckoutContent() {
 
     return () => clearTimeout(leadTimer);
   }, [phone, phoneError, fullName, email, emailError, checkoutItems, orderBumpAdded, checkoutTotal]);
+
+  // 5-Minute Automated Abandoned Checkout Email Recovery: schedules via Resend once BOTH valid email & 10-digit phone exist
+  useEffect(() => {
+    if (emailError !== null || !email.trim()) return;
+    if (phoneError !== null || !phone.trim()) return;
+    if (allCheckoutItems.length === 0) return;
+
+    const productSig = allCheckoutItems
+      .map((i) => i?.product?.slug || i?.product?.id || i?.product?.title || 'bundle')
+      .join('|');
+    const cleanEmail = email.trim().toLowerCase();
+    const recKey = `vaultzet_rec_lead_${phone.trim()}_${cleanEmail}_${productSig}_${checkoutTotal}`;
+    if (typeof window !== 'undefined' && sessionStorage.getItem(recKey)) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      try {
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem(recKey, '1');
+        }
+        let landingUrl = '';
+        try {
+          landingUrl =
+            localStorage.getItem('vaultzet_landing_url') ||
+            sessionStorage.getItem('vaultzet_landing_url') ||
+            '';
+        } catch {}
+
+        fetch('/api/orders/lead', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            triggerReason: 'lead_captured',
+            customer: {
+              fullName: fullName.trim() || 'Checkout Visitor',
+              email: cleanEmail,
+              phone: phone.trim(),
+            },
+            items: allCheckoutItems.map((i) => ({
+              id: i?.product?.id || 'bundle',
+              slug: i?.product?.slug || productParam || undefined,
+              title: i?.product?.title || 'Viral Reels Bundle',
+              license: i?.license || 'personal',
+              price: Number(i?.price || 0),
+              isFreeBonus: Boolean(i?.isFreeBonus),
+            })),
+            orderBump: activeBumps.length > 0
+              ? {
+                  id: activeBumps[0].id,
+                  slug: activeBumps[0].slug,
+                  title: activeBumps[0].title,
+                  price: activeBumps[0].discountPrice,
+                }
+              : null,
+            orderBumps: activeBumps.map((b) => ({
+              id: b.id,
+              slug: b.slug,
+              title: b.title,
+              price: b.discountPrice,
+            })),
+            totalAmount: checkoutTotal,
+            resellerSlug: resellerSlug || undefined,
+            couponCode: appliedCoupon ? appliedCoupon.code : undefined,
+            sourceFunnel: isKidsSheetContext ? 'kids-sheet' : undefined,
+            sourcePageUrl: landingUrl || undefined,
+            metaAttribution: getMetaAttributionData(),
+          }),
+        }).catch(() => {});
+      } catch {}
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [
+    email,
+    emailError,
+    phone,
+    phoneError,
+    fullName,
+    allCheckoutItems,
+    activeBumps,
+    checkoutTotal,
+    productParam,
+    resellerSlug,
+    appliedCoupon,
+    isKidsSheetContext,
+  ]);
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -697,6 +785,14 @@ function CheckoutContent() {
       })),
     });
 
+    let storedLandingUrl = '';
+    try {
+      storedLandingUrl =
+        localStorage.getItem('vaultzet_landing_url') ||
+        sessionStorage.getItem('vaultzet_landing_url') ||
+        '';
+    } catch {}
+
     const orderNumber = `VZ-${Math.floor(100000 + Math.random() * 900000)}`;
     const orderPayload = {
       orderNumber,
@@ -707,6 +803,7 @@ function CheckoutContent() {
       },
       items: allCheckoutItems.map((i) => ({
         id: i?.product?.id || 'bundle',
+        slug: i?.product?.slug || productParam || undefined,
         title: i?.product?.title || 'Viral Reels Bundle',
         license: i?.license || 'personal',
         price: Number(i?.price || 0),
@@ -730,6 +827,7 @@ function CheckoutContent() {
       resellerSlug: resellerSlug || undefined,
       couponCode: appliedCoupon ? appliedCoupon.code : undefined,
       sourceFunnel: isKidsSheetContext ? 'kids-sheet' : undefined,
+      sourcePageUrl: storedLandingUrl || undefined,
       metaAttribution: getMetaAttributionData(),
     };
 
@@ -784,11 +882,29 @@ function CheckoutContent() {
             reason: launchResult.errorMessage || 'Customer closed payment modal before completing payment',
           }),
         }).catch(() => {});
+        fetch('/api/orders/lead', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...orderPayload,
+            triggerReason: 'payment_dropped',
+            failureReason: launchResult.errorMessage || 'Payment modal closed before completion',
+          }),
+        }).catch(() => {});
         setIsProcessing(false);
         setErrorMessage(launchResult.errorMessage || 'Payment was cancelled. You can retry anytime.');
       }
     } catch (err: any) {
       console.error('Cashfree order error:', err);
+      fetch('/api/orders/lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...orderPayload,
+          triggerReason: 'payment_failed',
+          failureReason: err?.message || 'Payment initiation failed',
+        }),
+      }).catch(() => {});
       setIsProcessing(false);
       setErrorMessage(
         err.message || 'Payment initiation failed. Please check your connection and try again.'

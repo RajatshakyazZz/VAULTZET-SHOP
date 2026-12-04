@@ -12,6 +12,11 @@ import { recordSaleEarning } from '@/lib/resellerService';
 import { expandAndResolveOrderItems } from '@/lib/driveResolver';
 import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
 import { sendOrderDeliveryEmail } from '@/lib/orderEmailDelivery';
+import {
+  markAbandonedRecoveryConverted,
+  processDueAbandonedRecoveries,
+  scheduleAbandonedRecovery,
+} from '@/lib/abandonedRecovery';
 
 async function handleVerify(
   orderId: string,
@@ -271,6 +276,14 @@ async function handleVerify(
           console.error('[Order Delivery Email] Error dispatching in verify-order:', emailErr);
         }
       }
+
+      await markAbandonedRecoveryConverted({
+        orderNumber: orderId,
+        customerEmail: latestOrder?.customer?.email || storedOrder?.customer?.email,
+        customerPhone: latestOrder?.customer?.phone || storedOrder?.customer?.phone,
+      }).catch(() => {});
+
+      await processDueAbandonedRecoveries({ maxBatch: 6 }).catch(() => {});
     });
 
     // Browser is only eligible to fire Pixel if it has never fired before for this order
@@ -305,6 +318,47 @@ async function handleVerify(
         try {
           await sendAbandonedOrPendingTelegramAlert(alertPayload, 'payment_abandoned');
         } catch {}
+        if (storedOrder?.customer?.email) {
+          await scheduleAbandonedRecovery({
+            orderNumber: orderId,
+            customer: {
+              fullName: storedOrder.customer.fullName || 'Customer',
+              email: storedOrder.customer.email,
+              phone: storedOrder.customer.phone || '',
+            },
+            items: Array.isArray(storedOrder.items) ? storedOrder.items : [],
+            orderBump: storedOrder.orderBump || null,
+            orderBumps: Array.isArray(storedOrder.orderBumps) ? storedOrder.orderBumps : [],
+            totalAmount: Number(storedOrder.totalAmount || verification.order_amount || 0),
+            triggerReason: 'payment_failed',
+            failureReason: statusUpper,
+            sourceFunnel: storedOrder.source_funnel || undefined,
+            resellerSlug: storedOrder.reseller_slug || undefined,
+            couponCode: storedOrder.applied_coupon?.code || undefined,
+          }).catch(() => {});
+        }
+        await processDueAbandonedRecoveries({ maxBatch: 6 }).catch(() => {});
+      });
+    } else if (isTerminalFailure && storedOrder?.customer?.email) {
+      after(async () => {
+        await scheduleAbandonedRecovery({
+          orderNumber: orderId,
+          customer: {
+            fullName: storedOrder.customer.fullName || 'Customer',
+            email: storedOrder.customer.email,
+            phone: storedOrder.customer.phone || '',
+          },
+          items: Array.isArray(storedOrder.items) ? storedOrder.items : [],
+          orderBump: storedOrder.orderBump || null,
+          orderBumps: Array.isArray(storedOrder.orderBumps) ? storedOrder.orderBumps : [],
+          totalAmount: Number(storedOrder.totalAmount || verification.order_amount || 0),
+          triggerReason: 'payment_failed',
+          failureReason: statusUpper,
+          sourceFunnel: storedOrder.source_funnel || undefined,
+          resellerSlug: storedOrder.reseller_slug || undefined,
+          couponCode: storedOrder.applied_coupon?.code || undefined,
+        }).catch(() => {});
+        await processDueAbandonedRecoveries({ maxBatch: 6 }).catch(() => {});
       });
     }
     return {

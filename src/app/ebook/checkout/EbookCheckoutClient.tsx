@@ -165,6 +165,11 @@ function EbookCheckoutInner({ config }: ClientProps) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          triggerReason: 'lead_captured',
+          notifyTelegram: true,
+          sourceFunnel: 'ebook',
+          sourcePageUrl: 'https://www.vaultzet.shop/100-non-negotiable-rules-for-men',
+          metaAttribution: getMetaAttributionData(),
           customer: {
             fullName: fullName.trim() || 'Reader',
             email: email.trim().toLowerCase(),
@@ -253,6 +258,7 @@ function EbookCheckoutInner({ config }: ClientProps) {
     const orderPayload = {
       orderNumber,
       sourceFunnel: 'ebook',
+      sourcePageUrl: 'https://www.vaultzet.shop/100-non-negotiable-rules-for-men',
       customer: {
         fullName: fullName.trim().replace(/\s+/g, ' '),
         email: email.trim().toLowerCase(),
@@ -300,11 +306,29 @@ function EbookCheckoutInner({ config }: ClientProps) {
       });
 
       if (!launchResult.redirected && launchResult.errorMessage) {
+        fetch('/api/orders/lead', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...orderPayload,
+            triggerReason: 'payment_dropped',
+            failureReason: launchResult.errorMessage,
+          }),
+        }).catch(() => {});
         setErrorMessage(launchResult.errorMessage);
         setIsProcessing(false);
       }
       return;
     } catch (err: any) {
+      fetch('/api/orders/lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...orderPayload,
+          triggerReason: 'payment_failed',
+          failureReason: err?.message || 'Unable to start Cashfree payment.',
+        }),
+      }).catch(() => {});
       setErrorMessage(err?.message || 'Unable to start Cashfree payment.');
       setIsProcessing(false);
     }

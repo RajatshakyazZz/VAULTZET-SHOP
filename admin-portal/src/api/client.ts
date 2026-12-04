@@ -1131,6 +1131,47 @@ class PortalApiClient {
     };
   }
 
+  async runRecoverySweep(options?: { force?: boolean; process?: boolean }): Promise<{
+    success: boolean;
+    checked?: number;
+    sent?: number;
+    converted?: number;
+    remainingScheduled?: number;
+    stats?: {
+      scheduled: number;
+      dueNow: number;
+      sent: number;
+      converted: number;
+      failed: number;
+      total: number;
+    };
+  }> {
+    const qs = new URLSearchParams({ stats: '1' });
+    if (options?.force) qs.set('force', '1');
+    if (options?.process === false) qs.set('process', '0');
+
+    let response = await fetch(`${getStoreApiBase()}/api/recovery/process?${qs.toString()}`, {
+      method: options?.process === false ? 'GET' : 'POST',
+      headers: this.getAdminHeaders(),
+    });
+
+    if (response.status === 401) {
+      const refreshed = await this.ensureFreshAdminSession();
+      if (refreshed) {
+        response = await fetch(`${getStoreApiBase()}/api/recovery/process?${qs.toString()}`, {
+          method: options?.process === false ? 'GET' : 'POST',
+          headers: this.getAdminHeaders(refreshed),
+        });
+      }
+    }
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.error || `Failed to sweep recovery queue (HTTP ${response.status})`);
+    }
+    return data;
+  }
+
   async verifyOrderCashfree(
     orderId: string | number,
     syncIfPaid = true

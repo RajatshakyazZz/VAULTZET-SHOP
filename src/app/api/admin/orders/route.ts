@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { doc, updateDoc, type Firestore } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { getAdminAuthFailure, getAdminCorsHeaders } from '@/lib/adminAuth';
@@ -7,6 +7,10 @@ import {
   findOrderDoc,
   verifyOrderWithCashfree,
 } from '@/lib/adminOrderDelivery';
+import {
+  fetchAbandonedRecoveryStats,
+  processDueAbandonedRecoveries,
+} from '@/lib/abandonedRecovery';
 
 const ALLOWED_METHODS = 'GET, PATCH, OPTIONS';
 
@@ -43,10 +47,18 @@ export async function GET(request: Request) {
     const search = searchParams.get('q') || '';
     const limitParam = Number(searchParams.get('limit') || 400);
 
-    const { orders, summary } = await fetchAdminOrders({
-      status,
-      search,
-      limit: isNaN(limitParam) ? 400 : limitParam,
+    const [{ orders, summary }, recoveryStats] = await Promise.all([
+      fetchAdminOrders({
+        status,
+        search,
+        limit: isNaN(limitParam) ? 400 : limitParam,
+      }),
+      fetchAbandonedRecoveryStats(),
+    ]);
+
+    // Opportunistically process any overdue recovery emails in background via Next.js after()
+    after(async () => {
+      await processDueAbandonedRecoveries({ maxBatch: 10 }).catch(() => {});
     });
 
     const resendConfigured = Boolean(
@@ -63,6 +75,7 @@ export async function GET(request: Request) {
         success: true,
         orders,
         summary,
+        recoveryStats,
         emailConfig: {
           resendConfigured,
           fromEmail,

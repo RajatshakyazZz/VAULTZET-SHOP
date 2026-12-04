@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { createCashfreePgOrder } from '@/lib/cashfree';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -28,11 +28,15 @@ import {
   KIDS_SHEET_BUMP_PRODUCT_ID,
   fetchKidsSheetLandingConfig,
 } from '@/lib/kidsSheet';
+import {
+  processDueAbandonedRecoveries,
+  scheduleAbandonedRecovery,
+} from '@/lib/abandonedRecovery';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { orderNumber, customer, items, orderBump, orderBumps, totalAmount, resellerSlug, couponCode, sourceFunnel } = body;
+    const { orderNumber, customer, items, orderBump, orderBumps, totalAmount, resellerSlug, couponCode, sourceFunnel, sourcePageUrl } = body;
 
     const cleanEmail = String(customer?.email || '').trim().toLowerCase();
     const cleanPhone = String(customer?.phone || '').replace(/\D/g, '');
@@ -468,6 +472,50 @@ export async function POST(request: Request) {
       'checkout_initiated'
     ).catch((tErr) => {
       console.warn('Non-blocking Telegram alert warning:', tErr);
+    });
+
+    // 4. Schedule 5-minute automated Resend abandoned-checkout recovery & run due sweep
+    after(async () => {
+      try {
+        await scheduleAbandonedRecovery({
+          orderNumber,
+          customer: {
+            fullName: cleanName || 'Customer',
+            email: cleanEmail,
+            phone: cleanPhone || '',
+          },
+          items: items && items.length > 0 ? items : [{ id: 'bundle', title: 'Viral Reels Bundle', price: Number(finalTotalAmount), license: 'personal' }],
+          orderBump: resolvedOrderBump
+            ? {
+                id: resolvedOrderBump.id,
+                slug: resolvedOrderBump.slug,
+                title: resolvedOrderBump.title,
+                price: resolvedOrderBump.discountPrice,
+              }
+            : null,
+          orderBumps: resolvedBumps.map((rb) => ({
+            id: rb.id,
+            slug: rb.slug,
+            title: rb.title,
+            price: rb.discountPrice,
+          })),
+          totalAmount: Number(finalTotalAmount),
+          triggerReason: 'checkout_pending',
+          sourceFunnel: hasEbookReference
+            ? 'ebook'
+            : hasKidsSheetReference
+              ? 'kids-sheet'
+              : typeof sourceFunnel === 'string' && sourceFunnel.trim()
+                ? sourceFunnel.trim()
+                : undefined,
+          resellerSlug: resellerSlug ? String(resellerSlug).trim() : undefined,
+          couponCode: appliedCouponDetails?.code || (typeof couponCode === 'string' ? couponCode.trim() : undefined),
+          sourcePageUrl: typeof sourcePageUrl === 'string' ? sourcePageUrl.trim() : undefined,
+        });
+      } catch (recErr) {
+        console.warn('[CreateOrder] Recovery schedule warning:', recErr);
+      }
+      await processDueAbandonedRecoveries({ maxBatch: 8 }).catch(() => {});
     });
 
     return NextResponse.json({

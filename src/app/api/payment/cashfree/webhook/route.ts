@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { verifyCashfreeWebhookSignature } from '@/lib/cashfree';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
@@ -9,6 +9,11 @@ import { recordSaleEarning } from '@/lib/resellerService';
 import { expandAndResolveOrderItems } from '@/lib/driveResolver';
 import { sendOrderDeliveryEmail } from '@/lib/orderEmailDelivery';
 import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
+import {
+  markAbandonedRecoveryConverted,
+  processDueAbandonedRecoveries,
+  scheduleAbandonedRecovery,
+} from '@/lib/abandonedRecovery';
 
 export async function POST(request: Request) {
   try {
@@ -253,6 +258,60 @@ export async function POST(request: Request) {
           paymentStatus: 'PAID (Webhook Verified)',
           paymentMethod: 'Cashfree Webhook',
           resolvedItems: verifiedItems,
+        });
+      }
+
+      await markAbandonedRecoveryConverted({
+        orderNumber: orderId,
+        customerEmail: storedOrder?.customer?.email,
+        customerPhone: storedOrder?.customer?.phone,
+      }).catch(() => {});
+
+      after(async () => {
+        await processDueAbandonedRecoveries({ maxBatch: 6 }).catch(() => {});
+      });
+    } else if (
+      paymentStatus === 'FAILED' ||
+      paymentStatus === 'USER_DROPPED' ||
+      paymentStatus === 'CANCELLED' ||
+      paymentStatus === 'TERMINATED' ||
+      String(eventType).toUpperCase().includes('FAILED') ||
+      String(eventType).toUpperCase().includes('USER_DROPPED')
+    ) {
+      let storedOrder: any = null;
+      if (db) {
+        const orderRef = doc(db, 'orders', orderId);
+        try {
+          const snap = await getDoc(orderRef);
+          if (snap.exists()) {
+            storedOrder = snap.data();
+            if (storedOrder?.status === 'pending') {
+              await updateDoc(orderRef, { status: 'failed' }).catch(() => {});
+            }
+          }
+        } catch {}
+      }
+
+      if (storedOrder?.customer?.email && storedOrder?.status !== 'completed') {
+        after(async () => {
+          await scheduleAbandonedRecovery({
+            orderNumber: orderId,
+            customer: {
+              fullName: storedOrder.customer.fullName || 'Customer',
+              email: storedOrder.customer.email,
+              phone: storedOrder.customer.phone || '',
+            },
+            items: Array.isArray(storedOrder.items) ? storedOrder.items : [],
+            orderBump: storedOrder.orderBump || null,
+            orderBumps: Array.isArray(storedOrder.orderBumps) ? storedOrder.orderBumps : [],
+            totalAmount: Number(storedOrder.totalAmount || orderData.order_amount || 0),
+            triggerReason: 'payment_failed',
+            failureReason: String(paymentData?.payment_message || paymentStatus || 'PAYMENT_FAILED').slice(0, 120),
+            sourceFunnel: storedOrder.source_funnel || undefined,
+            resellerSlug: storedOrder.reseller_slug || undefined,
+            couponCode: storedOrder.applied_coupon?.code || undefined,
+          }).catch(() => {});
+          await processDueAbandonedRecoveries({ maxBatch: 6 }).catch(() => {});
         });
       }
     }

@@ -1,0 +1,15 @@
+name: Abandoned Checkout 5-Min Recovery Cron
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger-recovery-sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run 5-Minute Resend Abandoned Recovery Sweep
+        run: |
+          response=$(curl -fsS -m 25 -w "\nHTTP_STATUS:%{http_code}" "https://www.vaultzet.shop/api/recovery/process")
+          echo "$response"

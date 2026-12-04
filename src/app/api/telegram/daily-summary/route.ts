@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { sendStoreCommandReport } from '@/lib/telegram';
+import { processDueAbandonedRecoveries } from '@/lib/abandonedRecovery';
 
 /**
  * GET / POST /api/telegram/daily-summary
@@ -8,9 +9,13 @@ import { sendStoreCommandReport } from '@/lib/telegram';
  */
 export async function GET() {
   try {
-    const ok = await sendStoreCommandReport('night_summary');
+    const [ok, recoverySweep] = await Promise.all([
+      sendStoreCommandReport('night_summary'),
+      processDueAbandonedRecoveries({ maxBatch: 35 }).catch(() => null),
+    ]);
     return NextResponse.json({
       success: ok,
+      recoverySweep,
       message: 'Daily 10:00 PM IST Telegram summary dispatched to owner 5950203511.',
     });
   } catch (err: any) {
