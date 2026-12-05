@@ -88,10 +88,17 @@ function isKidsSheetBrowserContext(payload?: Record<string, any>): boolean {
       const raw =
         sessionStorage.getItem('vaultzet_buynow_item') ||
         localStorage.getItem('vaultzet_buynow_item') ||
-        localStorage.getItem('vaultzet_latest_order');
+        localStorage.getItem('vaultzet_latest_order') ||
+        sessionStorage.getItem('vaultzet_kids_pixel_id') ||
+        localStorage.getItem('vaultzet_kids_pixel_id');
       if (raw) {
         const lower = raw.toLowerCase();
-        if (lower.includes('rb-kids-sheet-15000') || lower.includes('"kids-sheet"')) {
+        if (
+          lower.includes('rb-kids-sheet-15000') ||
+          lower.includes('"kids-sheet"') ||
+          lower.includes('"sourcefunnel":"kids-sheet"') ||
+          /^\d{10,20}$/.test(raw.trim())
+        ) {
           return true;
         }
       }
@@ -601,6 +608,7 @@ function ensureMetaPixelInitialized(targetPixelId: string = PRIMARY_META_PIXEL_I
     n.loaded = true;
     n.version = '2.0';
     n.queue = [];
+    (n as any).disablePushState = true;
     window.fbq = n;
 
     if (typeof document !== 'undefined' && !document.querySelector('script[src*="fbevents.js"]')) {
@@ -614,6 +622,10 @@ function ensureMetaPixelInitialized(targetPixelId: string = PRIMARY_META_PIXEL_I
         (document.head || document.body || document.documentElement).appendChild(t);
       }
     }
+  }
+
+  if (typeof window.fbq === 'function') {
+    (window.fbq as any).disablePushState = true;
   }
 
   window.__vzInitedMetaPixels = window.__vzInitedMetaPixels || {};
@@ -725,13 +737,9 @@ function fireMetaStandardEvent(
   eventId: string
 ): void {
   try {
+    // Strictly target only the active pixel via trackSingle so primary & dedicated pixels never cross-fire or double-count
     window.fbq?.('trackSingle', targetPixelId, eventName, data, { eventID: eventId });
   } catch {}
-  if (targetPixelId === PRIMARY_META_PIXEL_ID) {
-    try {
-      window.fbq?.('track', eventName, data, { eventID: eventId });
-    } catch {}
-  }
 }
 
 function applyMetaAdvancedMatching(targetPixelId: string, customer?: Record<string, any>): void {
@@ -746,10 +754,12 @@ function applyMetaAdvancedMatching(targetPixelId: string, customer?: Record<stri
     em: email || undefined,
     ph: phoneDigits || undefined,
     fn: fn || undefined,
+    country: email || phoneDigits || fn ? 'in' : undefined,
   });
   if (Object.keys(userData).length > 0) {
     try {
-      window.fbq?.('setUserProperties', targetPixelId, userData);
+      // Meta official Advanced Matching: re-init pixel with SHA-256 auto-hashed customer match keys (does not emit PageView)
+      window.fbq?.('init', targetPixelId, userData);
     } catch {}
   }
 }
@@ -862,6 +872,11 @@ function bridgeToMetaPixel(event: AnalyticsEventName, payload: Record<string, an
         return;
       }
       default: {
+        // Skip noisy engagement micro-events (ScrollDepth, CtaClick, ViewPromotion, etc.) from Meta Pixel / OpenBridge
+        // so Events Manager stays clean and CAPI gateway avoids un-deduplicated custom event warnings; GA4 still tracks all of them.
+        if (eventName === 'scroll' || eventName === 'cta_click' || eventName === 'view_promotion' || eventName === 'view_item_list') {
+          return;
+        }
         const customMetaName = CUSTOM_META_EVENT_MAP[eventName];
         if (!customMetaName) return;
         const { event_id, event: _ignored, metaPixelId: _m, isKidsSheetOrder: _k, ...rest } = payload;

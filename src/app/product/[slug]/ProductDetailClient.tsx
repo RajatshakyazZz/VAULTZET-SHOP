@@ -223,17 +223,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         },
       ],
     });
-
-    if (typeof window !== 'undefined' && (window as any).fbq) {
-      (window as any).fbq('track', 'ViewContent', {
-        content_name: p.title,
-        content_category: p.category || 'Reels Bundle',
-        content_ids: [p.id, p.slug],
-        content_type: 'product',
-        value: Number(p.personalPrice),
-        currency: 'INR',
-      });
-    }
   }, [p?.id, p?.personalPrice, p?.title, p?.slug, p?.category]);
 
   const activePrice = p.personalPrice;

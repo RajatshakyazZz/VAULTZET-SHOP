@@ -17,7 +17,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { setKidsMetaPixelIdInBrowser } from '@/lib/analytics';
+import { setKidsMetaPixelIdInBrowser, track } from '@/lib/analytics';
 import {
   cacheKidsSheetLandingConfig,
   resolveKidsSheetText,
@@ -48,10 +48,32 @@ export default function KidsSheetLandingClient({ config }: KidsSheetLandingClien
   const formatCopy = (text: string) =>
     resolveKidsSheetText(text, currentPrice, strikePrice, false);
 
+  const hasTrackedViewRef = useRef(false);
+
   useEffect(() => {
     setKidsMetaPixelIdInBrowser(config.dedicatedMetaPixelId);
     cacheKidsSheetLandingConfig(config);
-  }, [config]);
+
+    if (!hasTrackedViewRef.current) {
+      hasTrackedViewRef.current = true;
+      track('view_item', {
+        currency: 'INR',
+        value: currentPrice,
+        isKidsSheetOrder: true,
+        metaPixelId: config.dedicatedMetaPixelId || undefined,
+        items: [
+          {
+            item_id: liveProduct.id,
+            item_name: liveProduct.title,
+            item_category: liveProduct.category || 'Kids Learning & Printables',
+            price: currentPrice,
+            quantity: 1,
+            item_variant: 'personal',
+          },
+        ],
+      });
+    }
+  }, [config, currentPrice, liveProduct.id, liveProduct.title, liveProduct.category]);
 
   const handleBuyClick = () => {
     if (!config.enabled) return;

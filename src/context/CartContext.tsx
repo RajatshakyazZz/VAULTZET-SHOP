@@ -212,20 +212,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     }
-    track('begin_checkout', {
-      currency: 'INR',
-      value: price,
-      items: [
-        {
-          item_id: product.id,
-          item_name: product.title,
-          item_category: product.category,
-          price,
-          quantity: 1,
-          item_variant: license,
-        },
-      ],
-    });
     setIsCartOpen(false);
     const slugOrId = product.slug || product.id;
     const isKidsFunnel = slugOrId === 'kids-sheet' || product.id === 'rb-kids-sheet-15000';

@@ -186,6 +186,8 @@ export async function sendMetaCapiPurchase(params: MetaPurchaseEventParams): Pro
   if (emailHash) userData.em = [emailHash];
   if (phoneHash) userData.ph = [phoneHash];
   if (fnHash) userData.fn = [fnHash];
+  const countryHash = hashForMeta('in');
+  if (countryHash) userData.country = [countryHash];
   if (params.clientIp && params.clientIp !== '127.0.0.1') {
     userData.client_ip_address = params.clientIp;
   }

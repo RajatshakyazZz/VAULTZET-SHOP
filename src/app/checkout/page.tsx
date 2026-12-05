@@ -36,6 +36,7 @@ import {
 import {
   isKidsSheetIdentifier,
   toKidsSheetBumpOrderItem,
+  toKidsSheetBundleProduct,
   fetchKidsSheetLandingConfig,
   getCachedKidsSheetLandingConfig,
   type KidsSheetLandingConfig,
@@ -373,23 +374,37 @@ function CheckoutContent() {
       setKidsSheetConfig(null);
       return;
     }
-    const cached = getCachedKidsSheetLandingConfig();
-    if (cached) {
-      setKidsSheetConfig(cached);
-      setKidsMetaPixelIdInBrowser(cached.dedicatedMetaPixelId);
-      if (!cached.bumpEnabled) {
+    const applyKidsConfig = (cfg: KidsSheetLandingConfig) => {
+      setKidsSheetConfig(cfg);
+      setKidsMetaPixelIdInBrowser(cfg.dedicatedMetaPixelId);
+      if (!cfg.bumpEnabled) {
         setOrderBumpAdded(false);
       }
+      const authorProduct = toKidsSheetBundleProduct(cfg);
+      const authorPrice = Number(cfg.price || 199);
+      if (isBuyNowMode && buyNowItem && (Number(buyNowItem.price) !== authorPrice || buyNowItem.product?.id !== authorProduct.id)) {
+        const syncedItem = {
+          product: authorProduct,
+          license: buyNowItem.license || ('personal' as const),
+          price: authorPrice,
+        };
+        setBuyNowItem(syncedItem);
+        try {
+          sessionStorage.setItem('vaultzet_buynow_item', JSON.stringify(syncedItem));
+          localStorage.setItem('vaultzet_buynow_item', JSON.stringify(syncedItem));
+        } catch {}
+      }
+    };
+
+    const cached = getCachedKidsSheetLandingConfig();
+    if (cached) {
+      applyKidsConfig(cached);
     }
     let mounted = true;
     fetchKidsSheetLandingConfig()
       .then((cfg) => {
         if (!mounted) return;
-        setKidsSheetConfig(cfg);
-        setKidsMetaPixelIdInBrowser(cfg.dedicatedMetaPixelId);
-        if (!cfg.bumpEnabled) {
-          setOrderBumpAdded(false);
-        }
+        applyKidsConfig(cfg);
       })
       .catch(() => {});
     return () => {
@@ -489,12 +504,13 @@ function CheckoutContent() {
 
   const hasTrackedCheckoutKeyRef = useRef<string>('');
 
-  // Track begin_checkout (GA4 + Meta InitiateCheckout) once items finish hydrating
+  // Track begin_checkout (GA4 + Meta InitiateCheckout) once items & Kids Sheet live pricing finish hydrating
   useEffect(() => {
     if (isLoadingBundle || checkoutItems.length === 0) return;
+    if (isKidsSheetContext && !kidsSheetConfig) return;
 
     const checkoutSignature = checkoutItems
-      .map((i) => `${i?.product?.id || 'bundle'}:${i?.license || 'personal'}`)
+      .map((i) => `${i?.product?.id || 'bundle'}:${i?.license || 'personal'}:${Number(i?.price || 0)}`)
       .join('|');
     if (hasTrackedCheckoutKeyRef.current === checkoutSignature) return;
     hasTrackedCheckoutKeyRef.current = checkoutSignature;
@@ -502,6 +518,8 @@ function CheckoutContent() {
     track('begin_checkout', {
       currency: 'INR',
       value: checkoutTotal,
+      isKidsSheetOrder: isKidsSheetContext,
+      metaPixelId: kidsSheetConfig?.dedicatedMetaPixelId || undefined,
       items: checkoutItems.map((i) => ({
         item_id: i?.product?.id || 'bundle',
         item_name: i?.product?.title || 'Viral Reels Bundle',
@@ -511,7 +529,7 @@ function CheckoutContent() {
         item_variant: i?.license || 'personal',
       })),
     });
-  }, [isLoadingBundle, checkoutItems, checkoutTotal]);
+  }, [isLoadingBundle, isKidsSheetContext, kidsSheetConfig, checkoutItems, checkoutTotal]);
 
   // Guarantee checkout always starts at the top (Delivery Information) when entering from Buy Now
   useEffect(() => {
@@ -804,11 +822,18 @@ function CheckoutContent() {
 
     setIsProcessing(true);
 
-    // Track GA4 add_payment_info
+    // Track GA4 add_payment_info + Meta AddPaymentInfo with customer Advanced Matching
     track('add_payment_info', {
       payment_type: 'Cashfree UPI / Netbanking / Cards',
       currency: 'INR',
       value: checkoutTotal,
+      isKidsSheetOrder: isKidsSheetContext,
+      metaPixelId: kidsSheetConfig?.dedicatedMetaPixelId || undefined,
+      customer: {
+        fullName: fullName.trim().replace(/\s+/g, ' '),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+      },
       items: allCheckoutItems.map((i, idx) => ({
         item_id: i?.product?.id || 'bundle',
         item_name: i?.product?.title || 'Viral Reels Bundle',
@@ -899,6 +924,7 @@ function CheckoutContent() {
         orderId: data.order_id || orderNumber,
         orderToken: data.order_token,
         successPath: '/order-success',
+        extraSuccessQuery: isKidsSheetContext ? '&funnel=kids-sheet' : '',
       });
 
       if (!launchResult.redirected && launchResult.errorMessage) {

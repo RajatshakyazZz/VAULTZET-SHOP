@@ -55,6 +55,7 @@ function KidsSheetAdminEditorInner() {
   const [form, setForm] = useState<KidsSheetLandingConfig>(DEFAULT_KIDS_SHEET_CONFIG);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [capiStatus, setCapiStatus] = useState<{ kidsTokenConfigured: boolean; storeTokenConfigured: boolean } | null>(null);
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const loadConfig = useCallback(async () => {
@@ -67,6 +68,7 @@ function KidsSheetAdminEditorInner() {
       const data = await res.json();
       if (res.ok && data?.config) {
         setForm(data.config);
+        if (data.capiStatus) setCapiStatus(data.capiStatus);
       } else {
         setBanner({ type: 'err', text: data?.error || 'Could not load saved configuration.' });
       }
@@ -413,6 +415,26 @@ function KidsSheetAdminEditorInner() {
                   }
                 />
               </Field>
+              {form.dedicatedMetaPixelId && capiStatus && (
+                <div
+                  className={`rounded-lg border px-3.5 py-2.5 text-xs ${
+                    capiStatus.kidsTokenConfigured
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      : 'bg-amber-50 border-amber-200 text-amber-900'
+                  }`}
+                >
+                  <div className="font-bold">
+                    {capiStatus.kidsTokenConfigured
+                      ? '✅ Dedicated Server CAPI Token (KIDS_SHEET_META_CAPI_TOKEN) Configured in Vercel'
+                      : '⚠️ Missing KIDS_SHEET_META_CAPI_TOKEN in Vercel Environment Variables'}
+                  </div>
+                  {!capiStatus.kidsTokenConfigured && (
+                    <p className="mt-1 text-[11px] leading-relaxed text-amber-800">
+                      Without <code className="font-mono font-semibold">KIDS_SHEET_META_CAPI_TOKEN</code>, UPI app switches can miss browser Purchase pixels. Generate a Conversion API token inside Events Manager → Pixel <span className="font-mono font-semibold">{form.dedicatedMetaPixelId}</span> → Settings → Generate Access Token, add it in Vercel, and confirm <span className="font-semibold">vaultzet.shop</span> under Domains.
+                    </p>
+                  )}
+                </div>
+              )}
               <Field label="SEO Title">
                 <input
                   type="text"

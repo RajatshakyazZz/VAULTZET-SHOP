@@ -358,7 +358,11 @@ export async function POST(request: Request) {
         : (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop').replace(/\/+$/, '');
 
     const orderToken = generateOrderToken(orderNumber);
-    const funnelQuery = hasEbookReference ? '&funnel=ebook' : '';
+    const funnelQuery = hasEbookReference
+      ? '&funnel=ebook'
+      : hasKidsSheetReference
+        ? '&funnel=kids-sheet'
+        : '';
 
     // 1. Generate Cashfree Order Session with secure returnUrl
     const cashfreeOrder = await createCashfreePgOrder({

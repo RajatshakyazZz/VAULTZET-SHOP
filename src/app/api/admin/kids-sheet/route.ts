@@ -33,7 +33,21 @@ export async function GET(request: Request) {
 
   try {
     const config = await fetchKidsSheetLandingConfig();
-    return NextResponse.json({ success: true, config }, { headers: corsHeaders });
+    const capiStatus = {
+      kidsTokenConfigured: Boolean(
+        (process.env.KIDS_SHEET_META_CAPI_TOKEN || process.env.NEXT_PUBLIC_KIDS_SHEET_META_CAPI_TOKEN || '').trim()
+      ),
+      storeTokenConfigured: Boolean(
+        (
+          process.env.META_CAPI_ACCESS_TOKEN ||
+          process.env.META_ACCESS_TOKEN ||
+          process.env.FACEBOOK_CONVERSIONS_API_TOKEN ||
+          process.env.FB_CAPI_TOKEN ||
+          ''
+        ).trim()
+      ),
+    };
+    return NextResponse.json({ success: true, config, capiStatus }, { headers: corsHeaders });
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err?.message || 'Failed to load Kids Sheet config.' },

@@ -6,6 +6,7 @@ interface LaunchCashfreeParams {
   orderId: string;
   orderToken?: string;
   successPath: '/ebook/success' | '/order-success';
+  extraSuccessQuery?: string;
 }
 
 export interface LaunchCashfreeResult {
@@ -60,11 +61,17 @@ export async function checkAndRedirectIfOrderPaid(params: {
     );
     const data = await res.json();
     if (data?.success && data?.paid) {
+      const extraFunnelQuery = data.is_kids_sheet_order
+        ? '&funnel=kids-sheet'
+        : params.successPath === '/ebook/success'
+          ? '&funnel=ebook'
+          : '';
       window.location.replace(
         buildSuccessRedirectUrl(
           params.successPath,
           data.orderNumber || params.orderId,
-          data.order_token || params.orderToken
+          data.order_token || params.orderToken,
+          extraFunnelQuery
         )
       );
       return true;
@@ -85,10 +92,17 @@ export async function launchCashfreeCheckout({
   orderId,
   orderToken,
   successPath,
+  extraSuccessQuery,
 }: LaunchCashfreeParams): Promise<LaunchCashfreeResult> {
   if (typeof window === 'undefined') {
     return { redirected: false, errorMessage: 'Browser window unavailable.' };
   }
+  const resolvedExtraQuery =
+    extraSuccessQuery !== undefined
+      ? extraSuccessQuery
+      : window.location.search.toLowerCase().includes('kids-sheet')
+        ? '&funnel=kids-sheet'
+        : '';
 
   let cashfreeSdk = (window as any).Cashfree;
   if (!cashfreeSdk) {
@@ -122,7 +136,9 @@ export async function launchCashfreeCheckout({
 
   if (result?.paymentDetails) {
     // Modal completed cleanly: redirect straight to success page for authoritative unlock
-    window.location.replace(buildSuccessRedirectUrl(successPath, orderId, orderToken));
+    window.location.replace(
+      buildSuccessRedirectUrl(successPath, orderId, orderToken, resolvedExtraQuery)
+    );
     return { redirected: true };
   }
 
