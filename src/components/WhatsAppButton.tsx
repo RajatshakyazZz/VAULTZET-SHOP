@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { X, Send, Sparkles, CheckCheck } from 'lucide-react';
 import { track } from '@/lib/analytics';
 import { useCart } from '@/context/CartContext';
+import { useStoreSettings } from '@/context/StoreSettingsContext';
 
 interface WhatsAppButtonProps {
   phoneNumber?: string;
@@ -17,7 +18,7 @@ interface WhatsAppButtonProps {
 }
 
 export default function WhatsAppButton({
-  phoneNumber = '917895317940',
+  phoneNumber,
   defaultMessage,
   storeName = 'VaultZet Store',
   productTitle,
@@ -27,6 +28,7 @@ export default function WhatsAppButton({
 }: WhatsAppButtonProps) {
   const pathname = usePathname();
   const { isCartOpen } = useCart();
+  const { settings } = useStoreSettings();
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -55,14 +57,13 @@ export default function WhatsAppButton({
     return () => clearTimeout(timer);
   }, []);
 
-  // Hide while cookie banner is open or on checkout/order/standalone funnels/cart drawer to prevent overlapping overlays
+  // Hide while cookie banner is open or on checkout/order/ebook/cart drawer to prevent overlapping overlays
   const isHidden =
     !mounted ||
     cookieBannerVisible ||
     isCartOpen ||
     pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
-    pathname?.startsWith('/kids-sheet') ||
     (!isResellerPage && pathname?.startsWith('/r/')) ||
     pathname?.includes('/checkout') ||
     pathname?.includes('/order-success') ||
@@ -72,11 +73,20 @@ export default function WhatsAppButton({
     return null;
   }
 
-  // Clean phone number: keep only digits
-  const cleanPhone = (phoneNumber || '917895317940').replace(/[^0-9]/g, '');
+  // Clean phone number: use explicit prop or verified store support WhatsApp (917895317940)
+  const rawPhone = phoneNumber || settings?.supportWhatsapp || '917895317940';
+  let cleanPhone = rawPhone.replace(/[^0-9]/g, '') || '917895317940';
+  if (cleanPhone.length === 10 && /^[6-9]/.test(cleanPhone)) {
+    cleanPhone = `91${cleanPhone}`;
+  }
+
+  const isKidsSheetPage = Boolean(pathname?.startsWith('/kids-sheet'));
+  const activeProductTitle =
+    productTitle || (isKidsSheetPage ? '15,000+ Printable Kids Worksheets Bundle' : undefined);
 
   // Determine intelligent positioning based on current route
   const hasMobileBottomNav =
+    !isKidsSheetPage &&
     !pathname?.startsWith('/r/') &&
     pathname !== '/r' &&
     !pathname?.startsWith('/earn') &&
@@ -84,13 +94,15 @@ export default function WhatsAppButton({
     !pathname?.includes('/checkout') &&
     !pathname?.includes('/order-success');
 
-  // If on product page, float above the sticky Buy Now bar; otherwise above MobileBottomNav
+  // On product & /kids-sheet pages, float cleanly above the mobile sticky Buy Now bar; desktop stays bottom-6 right-6
   const isProductPage = pathname?.startsWith('/product/');
   const defaultPosition = isProductPage
     ? 'bottom-[144px] right-3 md:bottom-6 md:right-6'
-    : hasMobileBottomNav
-      ? 'bottom-20 right-4 sm:bottom-6 sm:right-6'
-      : 'bottom-20 md:bottom-6 right-4 sm:right-6';
+    : isKidsSheetPage
+      ? 'bottom-[82px] right-3 md:bottom-6 md:right-6'
+      : hasMobileBottomNav
+        ? 'bottom-20 right-4 sm:bottom-6 sm:right-6'
+        : 'bottom-20 md:bottom-6 right-4 sm:right-6';
 
   const position = positionClassName || defaultPosition;
 
@@ -99,8 +111,8 @@ export default function WhatsAppButton({
       messageText ||
       customMsg.trim() ||
       defaultMessage ||
-      (productTitle
-        ? `Hi ${storeName}, I have a question regarding "${productTitle}". Can you assist me?`
+      (activeProductTitle
+        ? `Hi ${storeName}, I have a question regarding "${activeProductTitle}". Can you assist me?`
         : `Hi ${storeName}, I am browsing your store and need quick assistance with viral reels bundles.`);
 
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(textToSend)}`;
@@ -109,8 +121,9 @@ export default function WhatsAppButton({
   const handleOpenWhatsApp = (specificText?: string) => {
     track('whatsapp_click', {
       phone: cleanPhone,
-      product: productTitle || 'Store General',
+      product: activeProductTitle || 'Store General',
       path: pathname,
+      ...(isKidsSheetPage ? { isKidsSheetOrder: true } : {}),
     });
 
     const url = getTargetUrl(specificText);
@@ -135,11 +148,26 @@ export default function WhatsAppButton({
     setIsOpen((prev) => !prev);
   };
 
-  const QUICK_PROMPTS = [
-    { label: '⚡ How to download reels after purchase?', text: 'Hi! How do I get Google Drive access immediately after paying?' },
-    { label: '📦 Is commercial & resale license included?', text: 'Hi! Can I resell or post these reels on Instagram/YouTube without copyright issues?' },
-    { label: '🤝 Help me with Resell & Earn setup', text: 'Hi! I want to earn with VaultZet Resell & Earn. How do I start?' },
-  ];
+  const QUICK_PROMPTS = isKidsSheetPage
+    ? [
+        {
+          label: '📚 Playgroup to Class 1 — what is inside?',
+          text: 'Hi! Which classes and subjects are included in the 15,000+ Kids Worksheets Bundle?',
+        },
+        {
+          label: '⚡ How to download PDF/ZIP after payment?',
+          text: 'Hi! How will I get the Google Drive link immediately after paying for the Kids Worksheets Bundle?',
+        },
+        {
+          label: '🖨️ Can I print easily at home or phone?',
+          text: 'Hi! Can I download and print these worksheets easily on A4 paper from my mobile?',
+        },
+      ]
+    : [
+        { label: '⚡ How to download reels after purchase?', text: 'Hi! How do I get Google Drive access immediately after paying?' },
+        { label: '📦 Is commercial & resale license included?', text: 'Hi! Can I resell or post these reels on Instagram/YouTube without copyright issues?' },
+        { label: '🤝 Help me with Resell & Earn setup', text: 'Hi! I want to earn with VaultZet Resell & Earn. How do I start?' },
+      ];
 
   return (
     <div className={`fixed z-[9999] pointer-events-auto ${position} print:hidden select-none font-sans`}>
@@ -213,10 +241,16 @@ export default function WhatsAppButton({
                   👋 <strong className="font-bold text-[#075E54]">Namaste!</strong> Welcome to {storeName}.
                 </p>
                 <p className="text-xs leading-relaxed mt-1 text-slate-700">
-                  {productTitle ? (
-                    <>
-                      Interested in <strong className="text-slate-900 font-bold">{productTitle}</strong>? Have any questions about commercial rights or instant Google Drive access?
-                    </>
+                  {activeProductTitle ? (
+                    isKidsSheetPage ? (
+                      <>
+                        Interested in <strong className="text-slate-900 font-bold">{activeProductTitle}</strong>? Ask anything about Playgroup–Class 1 worksheets, home printing, or instant Google Drive access!
+                      </>
+                    ) : (
+                      <>
+                        Interested in <strong className="text-slate-900 font-bold">{activeProductTitle}</strong>? Have any questions about commercial rights or instant Google Drive access?
+                      </>
+                    )
                   ) : (
                     'Need assistance with our viral reels bundles, instant download links, or Resell & Earn? We are live 24/7!'
                   )}

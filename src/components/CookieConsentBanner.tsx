@@ -15,6 +15,16 @@ export default function CookieConsentBanner() {
   const [analyticsAllowed, setAnalyticsAllowed] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
 
+  const isKidsSheetCheckout =
+    typeof window !== 'undefined' &&
+    (pathname === '/checkout' || pathname === '/order-success') &&
+    window.location.search.includes('kids-sheet');
+  const isSuppressedRoute =
+    Boolean(pathname?.startsWith('/ebook')) ||
+    Boolean(pathname?.startsWith('/100-non-negotiable-rules-for-men')) ||
+    Boolean(pathname?.startsWith('/kids-sheet')) ||
+    isKidsSheetCheckout;
+
   // Safely sync Google Consent Mode v2
   const updateConsentMode = (analytics: boolean) => {
     try {
@@ -41,7 +51,7 @@ export default function CookieConsentBanner() {
         const isAll = existingConsent === 'all';
         setAnalyticsAllowed(isAll);
         updateConsentMode(isAll);
-      } else {
+      } else if (!isSuppressedRoute) {
         // Delay slightly so first-screen Hero CTA & preview render cleanly before consent bar
         const timer = setTimeout(() => {
           setIsOpen(true);
@@ -61,16 +71,17 @@ export default function CookieConsentBanner() {
     return () => {
       window.removeEventListener('vaultzet:open-cookie-settings', handleReopen);
     };
-  }, []);
+  }, [isSuppressedRoute]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    document.documentElement.dataset.cookieBannerOpen = isOpen ? 'true' : 'false';
-    window.dispatchEvent(new CustomEvent('vaultzet:cookie-banner-state', { detail: { open: isOpen } }));
+    const effectiveOpen = isOpen && !isSuppressedRoute;
+    document.documentElement.dataset.cookieBannerOpen = effectiveOpen ? 'true' : 'false';
+    window.dispatchEvent(new CustomEvent('vaultzet:cookie-banner-state', { detail: { open: effectiveOpen } }));
     return () => {
       document.documentElement.dataset.cookieBannerOpen = 'false';
     };
-  }, [isOpen]);
+  }, [isOpen, isSuppressedRoute]);
 
   const handleAcceptAll = () => {
     try {
@@ -104,12 +115,7 @@ export default function CookieConsentBanner() {
     setShowPreferences(false);
   };
 
-  const isKidsSheetCheckout =
-    typeof window !== 'undefined' &&
-    (pathname === '/checkout' || pathname === '/order-success') &&
-    window.location.search.includes('kids-sheet');
-
-  if (!isMounted || !isOpen || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men') || pathname?.startsWith('/kids-sheet') || isKidsSheetCheckout) {
+  if (!isMounted || !isOpen || isSuppressedRoute) {
     return null;
   }
 
