@@ -1017,74 +1017,76 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         </section>
 
         {/* SECTION 8: VERIFIED REVIEWS & FAQ ACCORDION */}
-        <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-2xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h2 className="text-base sm:text-xl font-black text-slate-950 tracking-tight">
-                Creator Reviews
-              </h2>
-              <p className="text-xs text-slate-500">
-                Verified buyers growing pages with VaultZet
-              </p>
+        {!isGta6Page && (
+          <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-2xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-base sm:text-xl font-black text-slate-950 tracking-tight">
+                  Creator Reviews
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Verified buyers growing pages with VaultZet
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/80 self-start">
+                <span className="text-amber-500 font-black text-xs">★ {STORE_RATING} / 5</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-[11px] text-slate-600 font-semibold">
+                  {STORE_REVIEWS_COUNT}+ Verified Buyers
+                </span>
+              </div>
             </div>
-            <div className="inline-flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/80 self-start">
-              <span className="text-amber-500 font-black text-xs">★ {STORE_RATING} / 5</span>
-              <span className="text-slate-300">•</span>
-              <span className="text-[11px] text-slate-600 font-semibold">
-                {STORE_REVIEWS_COUNT}+ Verified Buyers
-              </span>
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {VERIFIED_REVIEWS.map((rev) => {
-              const currentHelpful = rev.helpful + (helpfulMap[rev.id] || 0);
-              return (
-                <div
-                  key={rev.id}
-                  className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-2 flex flex-col justify-between"
-                >
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold text-xs flex items-center justify-center">
-                          {rev.author.charAt(0)}
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-slate-900 flex items-center gap-1">
-                            <span>{rev.author}</span>
-                            <BadgeCheck className="w-3 h-3 text-emerald-600" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {VERIFIED_REVIEWS.map((rev) => {
+                const currentHelpful = rev.helpful + (helpfulMap[rev.id] || 0);
+                return (
+                  <div
+                    key={rev.id}
+                    className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-2 flex flex-col justify-between"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold text-xs flex items-center justify-center">
+                            {rev.author.charAt(0)}
                           </div>
-                          <div className="text-[10px] text-slate-400 font-medium">{rev.role}</div>
+                          <div>
+                            <div className="text-xs font-bold text-slate-900 flex items-center gap-1">
+                              <span>{rev.author}</span>
+                              <BadgeCheck className="w-3 h-3 text-emerald-600" />
+                            </div>
+                            <div className="text-[10px] text-slate-400 font-medium">{rev.role}</div>
+                          </div>
                         </div>
+                        <span className="text-[10px] text-slate-400">{rev.date}</span>
                       </div>
-                      <span className="text-[10px] text-slate-400">{rev.date}</span>
+
+                      <div className="text-amber-400 text-xs">★★★★★</div>
+                      <h4 className="text-xs font-bold text-slate-900">{rev.title}</h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">{rev.comment}</p>
                     </div>
 
-                    <div className="text-amber-400 text-xs">★★★★★</div>
-                    <h4 className="text-xs font-bold text-slate-900">{rev.title}</h4>
-                    <p className="text-xs text-slate-600 leading-relaxed">{rev.comment}</p>
+                    <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between text-[11px] text-slate-500">
+                      <span className="text-emerald-700 font-semibold flex items-center gap-1">
+                        <Check className="w-3 h-3" />
+                        Verified Purchase
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleHelpful(rev.id)}
+                        className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        <ThumbsUp className="w-3 h-3" />
+                        <span>Helpful ({currentHelpful})</span>
+                      </button>
+                    </div>
                   </div>
-
-                  <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between text-[11px] text-slate-500">
-                    <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                      <Check className="w-3 h-3" />
-                      Verified Purchase
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleHelpful(rev.id)}
-                      className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-800 cursor-pointer"
-                    >
-                      <ThumbsUp className="w-3 h-3" />
-                      <span>Helpful ({currentHelpful})</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* FAQ ACCORDION */}
         <SmoothReveal>
