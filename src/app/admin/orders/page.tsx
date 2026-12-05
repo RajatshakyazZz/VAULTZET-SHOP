@@ -12,6 +12,7 @@ import {
   Loader2,
   Mail,
   MailCheck,
+  MessageCircle,
   RefreshCw,
   Search,
   Send,
@@ -134,6 +135,7 @@ export default function AdminOrdersResendPage() {
 
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [sendingWaId, setSendingWaId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [recoveryStats, setRecoveryStats] = useState<RecoveryStatsPayload | null>(null);
   const [isRunningSweep, setIsRunningSweep] = useState(false);
@@ -303,6 +305,42 @@ export default function AdminOrdersResendPage() {
       setBanner({ type: 'error', text: err?.message || 'Cashfree verification error' });
     } finally {
       setVerifyingId(null);
+    }
+  };
+
+  const handleSendOrderWhatsapp = async (order: AdminOrderRecord) => {
+    setSendingWaId(order.id);
+    setBanner(null);
+    try {
+      const res = await fetch('/api/admin/whatsapp-delivery', {
+        method: 'POST',
+        headers: buildHeaders(),
+        body: JSON.stringify({
+          action: 'resend_order',
+          orderId: order.orderNumber || order.id,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setBanner({
+          type: 'error',
+          text: `#${order.orderNumber} WhatsApp failed: ${data?.error || 'Check Meta WhatsApp Cloud API env settings.'}`,
+        });
+        return;
+      }
+      setBanner({
+        type: 'success',
+        text: `WhatsApp Thank-You + Bundle Link delivered via ${data.provider} to +${data.recipient} for #${data.orderNumber}${
+          data.messageId ? ` (ID: ${data.messageId})` : ''
+        }`,
+      });
+    } catch (err: any) {
+      setBanner({
+        type: 'error',
+        text: err?.message || 'Network error dispatching WhatsApp delivery.',
+      });
+    } finally {
+      setSendingWaId(null);
     }
   };
 
@@ -891,6 +929,22 @@ export default function AdminOrdersResendPage() {
                         <Send className="w-3.5 h-3.5" />
                         <span>{mailSent ? 'Resend Mail (Resend)' : 'Send Mail via Resend'}</span>
                       </button>
+
+                      {order.customer.phone && (
+                        <button
+                          onClick={() => handleSendOrderWhatsapp(order)}
+                          disabled={sendingWaId === order.id}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-bold text-emerald-300 transition-colors disabled:opacity-50"
+                          title="Send Thank-You Note + Bundle Link to buyer's WhatsApp number via Meta Cloud API"
+                        >
+                          {sendingWaId === order.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <MessageCircle className="w-3.5 h-3.5" />
+                          )}
+                          <span>Send WA Link</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -3,11 +3,14 @@ import { verifyCashfreeWebhookSignature } from '@/lib/cashfree';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { sendMetaCapiPurchase } from '@/lib/metaCapi';
+import { isEbookProductIdentifier } from '@/lib/ebookLanding';
 import { isKidsSheetIdentifier, fetchKidsSheetLandingConfig } from '@/lib/kidsSheet';
 import { sendGa4ServerPurchase } from '@/lib/ga4MeasurementProtocol';
 import { recordSaleEarning } from '@/lib/resellerService';
 import { expandAndResolveOrderItems } from '@/lib/driveResolver';
 import { sendOrderDeliveryEmail } from '@/lib/orderEmailDelivery';
+import { sendOrderWhatsappDelivery } from '@/lib/whatsappDelivery';
+import { generateOrderToken } from '@/lib/orderToken';
 import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
 import {
   markAbandonedRecoveryConverted,
@@ -246,6 +249,29 @@ export async function POST(request: Request) {
           }
         } catch (emailErr) {
           console.error('[Cashfree Webhook] Error dispatching order delivery email:', emailErr);
+        }
+      }
+
+      if (storedOrder?.customer?.phone) {
+        try {
+          const isEbookOrder =
+            storedOrder?.source_funnel === 'ebook' ||
+            verifiedItems.some((it) => isEbookProductIdentifier(it.id || it.slug));
+          const orderToken = String(storedOrder?.order_token || generateOrderToken(orderId));
+          const waSuccessUrl = `https://www.vaultzet.shop/${
+            isEbookOrder ? 'ebook/success' : 'order-success'
+          }?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}`;
+
+          await sendOrderWhatsappDelivery({
+            orderId,
+            customerName: storedOrder.customer.fullName || 'Valued Customer',
+            customerPhone: storedOrder.customer.phone,
+            totalAmount: Number(storedOrder.totalAmount || orderData.order_amount || 0),
+            items: verifiedItems,
+            orderSuccessUrl: waSuccessUrl,
+          });
+        } catch (waErr) {
+          console.warn('[Cashfree Webhook] WhatsApp delivery warning:', waErr);
         }
       }
 

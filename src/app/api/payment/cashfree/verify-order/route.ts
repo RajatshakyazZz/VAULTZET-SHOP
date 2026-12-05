@@ -11,7 +11,9 @@ import { extractClientMetadata, verifyOrderToken, generateOrderToken } from '@/l
 import { recordSaleEarning } from '@/lib/resellerService';
 import { expandAndResolveOrderItems } from '@/lib/driveResolver';
 import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
+import { isEbookProductIdentifier } from '@/lib/ebookLanding';
 import { sendOrderDeliveryEmail } from '@/lib/orderEmailDelivery';
+import { sendOrderWhatsappDelivery } from '@/lib/whatsappDelivery';
 import {
   markAbandonedRecoveryConverted,
   processDueAbandonedRecoveries,
@@ -274,6 +276,29 @@ async function handleVerify(
           }
         } catch (emailErr) {
           console.error('[Order Delivery Email] Error dispatching in verify-order:', emailErr);
+        }
+      }
+
+      const waCustomer = latestOrder?.customer || storedOrder?.customer;
+      if (waCustomer?.phone) {
+        try {
+          const isEbookOrder =
+            storedOrder?.source_funnel === 'ebook' ||
+            verifiedItems.some((it) => isEbookProductIdentifier(it.id || it.slug));
+          const orderSuccessUrl = `https://www.vaultzet.shop/${
+            isEbookOrder ? 'ebook/success' : 'order-success'
+          }?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(validToken)}`;
+
+          await sendOrderWhatsappDelivery({
+            orderId,
+            customerName: waCustomer.fullName || 'Valued Customer',
+            customerPhone: waCustomer.phone,
+            totalAmount: finalOrderAmount,
+            items: verifiedItems,
+            orderSuccessUrl,
+          });
+        } catch (waErr) {
+          console.warn('[WhatsApp Delivery] Error dispatching in verify-order:', waErr);
         }
       }
 

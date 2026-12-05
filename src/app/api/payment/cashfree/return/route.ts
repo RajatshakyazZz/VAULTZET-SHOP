@@ -4,6 +4,8 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { sendAbandonedOrPendingTelegramAlert } from '@/lib/telegram';
 import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
+import { expandAndResolveOrderItems } from '@/lib/driveResolver';
+import { sendOrderWhatsappDelivery } from '@/lib/whatsappDelivery';
 import { generateOrderToken } from '@/lib/orderToken';
 import { isEbookProductIdentifier } from '@/lib/ebookLanding';
 import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
@@ -124,6 +126,30 @@ export async function GET(request: Request) {
             });
           } catch (tgErr) {
             console.warn('Background Telegram dispatch warning on return:', tgErr);
+          }
+        }
+
+        if (storedOrder?.customer?.phone) {
+          try {
+            const waItems = await expandAndResolveOrderItems(
+              storedOrder.items || [],
+              storedOrder.orderBump || null,
+              storedOrder.orderBumps || null
+            );
+            const waSuccessUrl = `${baseUrl}${successPath}?orderId=${encodeURIComponent(
+              orderId
+            )}&token=${encodeURIComponent(orderToken)}`;
+
+            await sendOrderWhatsappDelivery({
+              orderId,
+              customerName: storedOrder.customer.fullName || 'Valued Customer',
+              customerPhone: storedOrder.customer.phone,
+              totalAmount: Number(storedOrder.totalAmount || verification.order_amount || 0),
+              items: waItems,
+              orderSuccessUrl: waSuccessUrl,
+            });
+          } catch (waErr) {
+            console.warn('[WhatsApp Delivery] Background dispatch warning on return:', waErr);
           }
         }
 

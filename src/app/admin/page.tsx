@@ -152,6 +152,25 @@ export default function AdminHubPage() {
               <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </Link>
+
+          <Link
+            href="/admin/whatsapp-delivery"
+            className="group p-6 rounded-lg bg-white border border-emerald-200 hover:border-emerald-400 transition-colors shadow-xs flex flex-col justify-between gap-5"
+          >
+            <div>
+              <span className="vz-eyebrow block text-emerald-700">META CLOUD API • AUTO</span>
+              <h2 className="font-display text-lg font-bold text-zinc-950 mt-1.5">
+                Auto WhatsApp Order Delivery
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-600 mt-1.5 leading-relaxed">
+                Automatically send Thank-You Note + Google Drive bundle links on buyer&apos;s phone right after payment success.
+              </p>
+            </div>
+            <span className="text-xs font-bold text-emerald-700 inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+              <span>Configure &amp; Test WhatsApp API</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </Link>
         </div>
 
         <div className="p-4 rounded-lg bg-white border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">

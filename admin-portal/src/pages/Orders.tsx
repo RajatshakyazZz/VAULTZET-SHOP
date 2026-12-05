@@ -190,6 +190,18 @@ export default function Orders() {
       error('Resend Failed', err?.message || 'Could not dispatch delivery email via Resend.'),
   });
 
+  const resendWhatsappMutation = useMutation({
+    mutationFn: (id: string | number) => portalApi.sendOrderWhatsapp(id),
+    onSuccess: (res) => {
+      success(
+        'WhatsApp Link Delivered',
+        `Thank-You Note + Bundle Link sent to +${res.recipient} (ID: ${res.messageId || 'sent'})`
+      );
+    },
+    onError: (err: any) =>
+      error('WhatsApp Dispatch Failed', err?.message || 'Check Meta WhatsApp Cloud API setup in WhatsApp settings.'),
+  });
+
   const verifyCashfreeMutation = useMutation({
     mutationFn: (id: string | number) => portalApi.verifyOrderCashfree(id, true),
     onSuccess: (res, orderId) => {
@@ -888,6 +900,25 @@ export default function Orders() {
                     : 'Send Google Drive Mail via Resend'}
                 </span>
               </button>
+
+              {selectedOrder.customer.phone && (
+                <button
+                  onClick={() =>
+                    resendWhatsappMutation.mutate(
+                      selectedOrder.order_number || selectedOrder.id
+                    )
+                  }
+                  disabled={resendWhatsappMutation.isPending}
+                  className="bg-[#25d366] hover:bg-[#20ba5a] w-full py-2.5 rounded-md text-white font-extrabold text-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>
+                    {resendWhatsappMutation.isPending
+                      ? 'Sending via WhatsApp Cloud API...'
+                      : 'Send Thank-You + Bundle Link via WhatsApp API'}
+                  </span>
+                </button>
+              )}
 
               {(selectedOrder.status === 'pending' ||
                 selectedOrder.status === 'processing' ||

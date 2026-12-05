@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { resolveDriveFilesForProduct } from '@/lib/driveResolver';
 import { sendOrderDeliveryEmail, type OrderEmailDeliveryItem } from '@/lib/orderEmailDelivery';
+import { sendOrderWhatsappDelivery } from '@/lib/whatsappDelivery';
 import { verifyCashfreePgOrder, getCashfreePgPayments } from '@/lib/cashfree';
 import { sendSaleSuccessTelegramAlert } from '@/lib/telegram';
 import {
@@ -697,6 +698,16 @@ export async function dispatchAdminOrderResendEmail(params: {
 
   if (shouldMarkCompleted) {
     await applyOrderCompletedSideEffects(orderNumber, storedOrder);
+    if (storedOrder.customer?.phone) {
+      await sendOrderWhatsappDelivery({
+        orderId: orderNumber,
+        customerName: String(storedOrder.customer?.fullName || 'Valued Creator'),
+        customerPhone: String(storedOrder.customer?.phone || ''),
+        totalAmount: Number(storedOrder.totalAmount || 0),
+        items: verifiedItems,
+        orderSuccessUrl,
+      }).catch(() => {});
+    }
   }
 
   return {

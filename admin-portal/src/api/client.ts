@@ -1172,6 +1172,139 @@ class PortalApiClient {
     return data;
   }
 
+  async getWhatsappDeliveryConfig(): Promise<{
+    success: boolean;
+    envStatus: {
+      metaTokenConfigured: boolean;
+      phoneNumberIdConfigured: boolean;
+      phoneNumberIdPreview: string;
+      webhookConfigured: boolean;
+      ready: boolean;
+    };
+    settings: {
+      autoDeliveryEnabled: boolean;
+      provider: 'meta_cloud_api' | 'custom_webhook';
+      templateName: string;
+      templateLang: string;
+      deliveryMode: 'template' | 'text';
+      customClosingNote: string;
+      supportContactLine: string;
+    };
+    recommendedTemplate: {
+      name: string;
+      category: string;
+      language: string;
+      bodyText: string;
+    };
+    logs: Array<{
+      id: string;
+      orderNumber: string;
+      recipient: string;
+      customerName: string;
+      status: 'sent' | 'failed';
+      provider: string;
+      messageId: string | null;
+      error: string | null;
+      timestamp: string;
+    }>;
+  }> {
+    let response = await fetch(`${getStoreApiBase()}/api/admin/whatsapp-delivery`, {
+      method: 'GET',
+      headers: this.getAdminHeaders(),
+    });
+    if (response.status === 401) {
+      const refreshed = await this.ensureFreshAdminSession();
+      if (refreshed) {
+        response = await fetch(`${getStoreApiBase()}/api/admin/whatsapp-delivery`, {
+          method: 'GET',
+          headers: this.getAdminHeaders(refreshed),
+        });
+      }
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.error || `Failed to load WhatsApp API config (HTTP ${response.status})`);
+    }
+    return data;
+  }
+
+  async saveWhatsappDeliveryConfig(settings: Record<string, any>): Promise<any> {
+    let response = await fetch(`${getStoreApiBase()}/api/admin/whatsapp-delivery`, {
+      method: 'PATCH',
+      headers: this.getAdminHeaders(),
+      body: JSON.stringify(settings),
+    });
+    if (response.status === 401) {
+      const refreshed = await this.ensureFreshAdminSession();
+      if (refreshed) {
+        response = await fetch(`${getStoreApiBase()}/api/admin/whatsapp-delivery`, {
+          method: 'PATCH',
+          headers: this.getAdminHeaders(refreshed),
+          body: JSON.stringify(settings),
+        });
+      }
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.error || `Save failed (HTTP ${response.status})`);
+    }
+    return data;
+  }
+
+  async testWhatsappDelivery(phone: string, customerName?: string): Promise<any> {
+    let response = await fetch(`${getStoreApiBase()}/api/admin/whatsapp-delivery`, {
+      method: 'POST',
+      headers: this.getAdminHeaders(),
+      body: JSON.stringify({ action: 'test', phone, customerName: customerName || 'Rajat' }),
+    });
+    if (response.status === 401) {
+      const refreshed = await this.ensureFreshAdminSession();
+      if (refreshed) {
+        response = await fetch(`${getStoreApiBase()}/api/admin/whatsapp-delivery`, {
+          method: 'POST',
+          headers: this.getAdminHeaders(refreshed),
+          body: JSON.stringify({ action: 'test', phone, customerName: customerName || 'Rajat' }),
+        });
+      }
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.error || `WhatsApp test failed (HTTP ${response.status})`);
+    }
+    return data;
+  }
+
+  async sendOrderWhatsapp(orderId: string | number, overridePhone?: string): Promise<any> {
+    let response = await fetch(`${getStoreApiBase()}/api/admin/whatsapp-delivery`, {
+      method: 'POST',
+      headers: this.getAdminHeaders(),
+      body: JSON.stringify({
+        action: 'resend_order',
+        orderId: String(orderId).trim(),
+        overridePhone: overridePhone?.trim() || undefined,
+      }),
+    });
+    if (response.status === 401) {
+      const refreshed = await this.ensureFreshAdminSession();
+      if (refreshed) {
+        response = await fetch(`${getStoreApiBase()}/api/admin/whatsapp-delivery`, {
+          method: 'POST',
+          headers: this.getAdminHeaders(refreshed),
+          body: JSON.stringify({
+            action: 'resend_order',
+            orderId: String(orderId).trim(),
+            overridePhone: overridePhone?.trim() || undefined,
+          }),
+        });
+      }
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.error || `WhatsApp dispatch failed (HTTP ${response.status})`);
+    }
+    return data;
+  }
+
   async verifyOrderCashfree(
     orderId: string | number,
     syncIfPaid = true
