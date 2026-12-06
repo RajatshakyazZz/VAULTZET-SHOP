@@ -10,6 +10,7 @@ const SESSION_TTL_SECONDS = 12 * 60 * 60; // 12 hours
 
 const ALLOWED_PRODUCTION_ORIGINS = new Set([
   'https://adminp.vaultzet.shop',
+  'https://vaultzet-shop-ukph.vercel.app',
   'https://www.vaultzet.shop',
   'https://vaultzet.shop',
 ]);

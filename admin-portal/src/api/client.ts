@@ -630,10 +630,49 @@ class PortalApiClient {
     const idStr = String(productId);
     const slugStr = slug ? String(slug).toLowerCase() : '';
 
+    // Collect Hostinger-hosted image URLs belonging to this product BEFORE deleting from Firestore
+    const mediaUrlsToClean = new Set<string>();
+    const collectUrls = (record: any) => {
+      if (!record || typeof record !== 'object') return;
+      const singleKeys = ['featured_image', 'thumbnail'];
+      for (const k of singleKeys) {
+        if (typeof record[k] === 'string' && record[k].trim()) {
+          mediaUrlsToClean.add(record[k].trim());
+        }
+      }
+      const listKeys = ['images', 'gallery_images', 'galleryImages'];
+      for (const k of listKeys) {
+        if (!Array.isArray(record[k])) continue;
+        for (const item of record[k]) {
+          if (typeof item === 'string' && item.trim()) {
+            mediaUrlsToClean.add(item.trim());
+          } else if (item && typeof item === 'object' && typeof item.src === 'string' && item.src.trim()) {
+            mediaUrlsToClean.add(item.src.trim());
+          }
+        }
+      }
+    };
+
+    const existingMem = initialProducts.find(
+      (p) => String(p.id) === idStr || (slugStr && p.slug?.toLowerCase() === slugStr)
+    );
+    collectUrls(existingMem);
+
     if (db) {
       try {
-        // Mark as trash in Firestore so it's recognized as deleted by storefront & portal
         const docRef = doc(db, 'products', idStr);
+        const existingSnap = await getDoc(docRef).catch(() => null);
+        if (existingSnap?.exists()) {
+          collectUrls(existingSnap.data());
+        }
+        if (slugStr && slugStr !== idStr) {
+          const slugSnap = await getDoc(doc(db, 'products', slugStr)).catch(() => null);
+          if (slugSnap?.exists()) {
+            collectUrls(slugSnap.data());
+          }
+        }
+
+        // Mark as trash in Firestore so it's recognized as deleted by storefront & portal
         await setDoc(
           docRef,
           {
@@ -685,6 +724,10 @@ class PortalApiClient {
     if (typeof window !== 'undefined') {
       try {
         const stored = JSON.parse(localStorage.getItem('vaultzet_custom_products') || '[]');
+        const targetLocal = stored.find(
+          (p: any) => String(p.id) === idStr || (slugStr && p.slug?.toLowerCase() === slugStr)
+        );
+        collectUrls(targetLocal);
         const filtered = stored.filter(
           (p: any) => String(p.id) !== idStr && (!slugStr || p.slug?.toLowerCase() !== slugStr)
         );
@@ -698,6 +741,18 @@ class PortalApiClient {
       } catch (e) {
         // ignore
       }
+    }
+
+    // Delete this product's unused Hostinger-hosted images ONLY on explicit product deletion
+    if (mediaUrlsToClean.size > 0) {
+      try {
+        const { deleteProductMediaFromHostinger } = await import('../lib/hostingerMedia');
+        await deleteProductMediaFromHostinger({
+          productId: idStr,
+          slug: slugStr,
+          urls: Array.from(mediaUrlsToClean),
+        });
+      } catch {}
     }
 
     await logAdminAction({

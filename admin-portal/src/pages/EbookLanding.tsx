@@ -83,7 +83,7 @@ export default function EbookLanding() {
 
   const tabs: Array<{ id: EditorTab; label: string; icon: React.ComponentType<any> }> = [
     { id: 'basics', label: 'Pricing & PDF Links', icon: FileText },
-    { id: 'media', label: 'Mockups & Gallery (ImgBB)', icon: ImageIcon },
+    { id: 'media', label: 'Mockups & Gallery (Hostinger)', icon: ImageIcon },
     { id: 'copy', label: 'Headline, Points & FAQs', icon: Layers },
   ];
 
@@ -100,7 +100,7 @@ export default function EbookLanding() {
             </span>
           </div>
           <p className="text-xs text-zinc-500 mt-1">
-            Controls Hindi &amp; English PDF links, ImgBB cover mockups, pricing, and clear-cut landing points on vaultzet.shop/ebook.
+            Controls Hindi &amp; English PDF links, Hostinger cover mockups, pricing, and clear-cut landing points on vaultzet.shop/ebook.
           </p>
         </div>
 
@@ -278,10 +278,10 @@ export default function EbookLanding() {
         <div className="bg-white border border-zinc-200 rounded-lg p-6 space-y-5">
           <div>
             <h2 className="text-base font-extrabold text-zinc-950">
-              Product Cover Mockup &amp; Page Preview Gallery (ImgBB)
+              Product Cover Mockup &amp; Page Preview Gallery (Hostinger Storage)
             </h2>
             <p className="text-xs text-zinc-500 mt-1">
-              Upload your main cover mockup and Hindi/English inside page spreads via ImgBB.
+              Upload your main cover mockup and Hindi/English inside page spreads directly to Hostinger Fast Storage.
             </p>
           </div>
 

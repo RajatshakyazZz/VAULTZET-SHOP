@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Image as ImageIcon,
   Upload,
@@ -7,8 +7,14 @@ import {
   X,
   Star,
   Images,
+  HardDrive,
 } from 'lucide-react';
-import { uploadImageToImgBB, uploadMultipleImagesToImgBB } from '../../lib/imgbb';
+import {
+  checkHostingerStorageStatus,
+  uploadImageToHostinger,
+  uploadMultipleImagesToHostinger,
+  type HostingerStorageStatus,
+} from '../../lib/hostingerMedia';
 
 interface ProductMediaFieldsProps {
   featuredImage: string;
@@ -40,6 +46,17 @@ export default function ProductMediaFields({
   const [galleryProgress, setGalleryProgress] = useState<{ done: number; total: number } | null>(null);
   const [isDraggingCover, setIsDraggingCover] = useState(false);
   const [isDraggingGallery, setIsDraggingGallery] = useState(false);
+  const [storageStatus, setStorageStatus] = useState<HostingerStorageStatus | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    checkHostingerStorageStatus().then((st) => {
+      if (active) setStorageStatus(st);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const galleryUrls = galleryImagesText
     .split(/[\n,]+/)
@@ -50,9 +67,9 @@ export default function ProductMediaFields({
     if (!file) return;
     setUploadingCover(true);
     try {
-      const res = await uploadImageToImgBB(file);
+      const res = await uploadImageToHostinger(file, { folder: 'products' });
       onChangeFeaturedImage(res.url);
-      onNotifySuccess('Cover preview image uploaded to ImgBB!');
+      onNotifySuccess('Cover preview image uploaded to Hostinger Storage!');
     } catch (err: any) {
       onNotifyError(err?.message || 'Failed to upload cover image.');
     } finally {
@@ -66,13 +83,17 @@ export default function ProductMediaFields({
     const total = files.length;
     setGalleryProgress({ done: 0, total });
     try {
-      const uploaded = await uploadMultipleImagesToImgBB(files, (done, tot) => {
-        setGalleryProgress({ done, total: tot });
-      });
+      const uploaded = await uploadMultipleImagesToHostinger(
+        files,
+        (done, tot) => {
+          setGalleryProgress({ done, total: tot });
+        },
+        { folder: 'products' }
+      );
       const newUrls = uploaded.map((u) => u.url);
       const merged = Array.from(new Set([...galleryUrls, ...newUrls]));
       onChangeGalleryImagesText(merged.join('\n'));
-      onNotifySuccess(`${newUrls.length} mockup image${newUrls.length > 1 ? 's' : ''} uploaded to ImgBB!`);
+      onNotifySuccess(`${newUrls.length} mockup image${newUrls.length > 1 ? 's' : ''} uploaded to Hostinger Storage!`);
     } catch (err: any) {
       onNotifyError(err?.message || 'Failed to upload mockup gallery images.');
     } finally {
@@ -177,9 +198,29 @@ export default function ProductMediaFields({
             />
           )}
         </div>
-        <p className="text-[10px] text-zinc-500">
-          Hosted automatically via ImgBB (supports gallery upload, drag &amp; drop, or clipboard image paste).
-        </p>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <p className="text-[10px] text-zinc-500">
+            Stored permanently on Hostinger NVMe Fast Storage (never auto-deleted unless you delete the product).
+          </p>
+          {storageStatus && (
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                storageStatus.connected
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
+              }`}
+            >
+              <HardDrive className="w-3 h-3" />
+              <span>
+                {storageStatus.connected
+                  ? `Hostinger Connected (${storageStatus.host || 'NVMe'})`
+                  : storageStatus.configured
+                    ? 'Hostinger Endpoint Unreachable'
+                    : 'Hostinger Storage Setup Pending'}
+              </span>
+            </span>
+          )}
+        </div>
       </div>
 
       {/* 2. Preview Video URLs */}
@@ -241,7 +282,7 @@ export default function ProductMediaFields({
               type="button"
               disabled={Boolean(galleryProgress)}
               onClick={() => galleryInputRef.current?.click()}
-              className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-red-700 disabled:opacity-60 text-white text-[11px] font-bold inline-flex items-center gap-1.5 border border-zinc-300 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-red-700 disabled:opacity-60 text-white text-[11px] font-bold inline-flex items-center gap-1.5 border border-zinc-800 transition-colors cursor-pointer"
             >
               {galleryProgress ? (
                 <>
@@ -301,7 +342,7 @@ export default function ProductMediaFields({
           rows={3}
           value={galleryImagesText}
           onChange={(e) => onChangeGalleryImagesText(e.target.value)}
-          placeholder="Uploaded ImgBB mockup URLs appear here (one URL per line, or drag & drop images above)"
+          placeholder="Uploaded Hostinger Storage mockup URLs appear here (one URL per line, or drag & drop images above)"
           className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-mono text-zinc-900 focus:outline-none"
         />
       </div>
