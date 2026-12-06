@@ -1,6 +1,4 @@
 import { BundleProduct } from '@/types';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
 import {
@@ -466,6 +464,12 @@ export async function fetchCustomProducts(force = false): Promise<BundleProduct[
   const slugMap = new Map<string, BundleProduct>();
   const deletedSet = getDeletedSlugsSync();
 
+  const [{ getFirebaseDb }, { collection, getDocs }] = await Promise.all([
+    import('@/lib/firebase'),
+    import('firebase/firestore'),
+  ]);
+  const db = getFirebaseDb();
+
   if (db) {
     try {
       const snap = await getDocs(collection(db, 'products'));
@@ -927,6 +931,12 @@ export async function fetchCustomProductBySlug(slug: string, forceLive = false):
   }
 
   // 2. Query Firestore directly: check candidate doc IDs in parallel (including all aliases)
+  const [{ getFirebaseDb }, { collection, getDocs, doc, getDoc }] = await Promise.all([
+    import('@/lib/firebase'),
+    import('firebase/firestore'),
+  ]);
+  const db = getFirebaseDb();
+
   if (db) {
     const firestore = db;
     const candidateIds = Array.from(

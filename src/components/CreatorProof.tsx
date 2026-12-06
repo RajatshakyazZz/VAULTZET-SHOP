@@ -42,7 +42,7 @@ export default function CreatorProof() {
           <h2 className="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight">
             Creator Growth in Real Numbers
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-500 font-normal">
+          <p className="text-xs sm:text-sm text-zinc-600 font-normal">
             See how creators and page owners are scaling consistently with our ready-to-post reels.
           </p>
         </div>
@@ -60,7 +60,7 @@ export default function CreatorProof() {
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="font-display text-2xl sm:text-3xl font-bold text-zinc-950">{stat.value}</div>
-                <div className="text-xs font-medium text-zinc-500">{stat.label}</div>
+                <div className="text-xs font-medium text-zinc-600">{stat.label}</div>
               </div>
             );
           })}
@@ -87,7 +87,7 @@ export default function CreatorProof() {
                   <h3 className="font-display font-bold text-sm text-zinc-950">{t.name}</h3>
                   <p className="text-xs text-red-600 font-semibold">{t.channel}</p>
                 </div>
-                <span className="text-xs font-semibold text-zinc-500">{t.followers}</span>
+                <span className="text-xs font-semibold text-zinc-600">{t.followers}</span>
               </div>
             </div>
           ))}

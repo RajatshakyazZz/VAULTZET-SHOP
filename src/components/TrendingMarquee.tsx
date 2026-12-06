@@ -13,6 +13,7 @@ import {
   getLocalCustomProductsSync,
   isDummyProduct,
 } from '@/lib/customProducts';
+import { runOnFirstInteraction } from '@/lib/onUserInteraction';
 import { BundleProduct } from '@/types';
 
 function getCleanTrendingItems(bundles: BundleProduct[]): BundleProduct[] {
@@ -53,10 +54,14 @@ export default function TrendingMarquee() {
   });
 
   useEffect(() => {
-    fetchCustomProducts().then((res) => {
-      const all = getAllCatalogBundles(res, BUNDLE_PRODUCTS);
-      setItems(getCleanTrendingItems(all));
-    }).catch(() => {});
+    let isCancelled = false;
+    return runOnFirstInteraction(() => {
+      fetchCustomProducts().then((res) => {
+        if (isCancelled) return;
+        const all = getAllCatalogBundles(res, BUNDLE_PRODUCTS);
+        setItems(getCleanTrendingItems(all));
+      }).catch(() => {});
+    });
   }, []);
 
   return (

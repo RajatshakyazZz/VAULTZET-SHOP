@@ -1,11 +1,10 @@
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import {
   COMPETITOR_CATEGORIES,
-  fetchCustomCategories,
   canonicalizeCategorySlug,
   type CategoryItem,
 } from '@/lib/categories';
-import { fetchCustomProducts, getAllCatalogBundles } from '@/lib/customProducts';
+import { getAllCatalogBundles } from '@/lib/customProducts';
 import type { BundleProduct } from '@/types';
 
 export const STORE_CREATORS_COUNT = '3,850+';
@@ -86,6 +85,10 @@ export async function getLiveStoreMetrics(force = false): Promise<StoreMetrics> 
     return cachedLiveMetrics.metrics;
   }
   try {
+    const [{ fetchCustomProducts }, { fetchCustomCategories }] = await Promise.all([
+      import('@/lib/customProducts'),
+      import('@/lib/categories'),
+    ]);
     const [customProducts, categories] = await Promise.all([
       fetchCustomProducts(force).catch(() => []),
       fetchCustomCategories(force).catch(() => COMPETITOR_CATEGORIES),

@@ -6,6 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { fetchCustomCategories, getLocalCategoriesSync, calculateCategoryCounts, CategoryItem } from '@/lib/categories';
 import { fetchCustomProducts, getAllCatalogBundles, getLocalCustomProductsSync } from '@/lib/customProducts';
+import { runOnFirstInteraction } from '@/lib/onUserInteraction';
 import { BundleProduct } from '@/types';
 
 export default function CategoryGrid() {
@@ -13,17 +14,20 @@ export default function CategoryGrid() {
   const [customProducts, setCustomProducts] = useState<BundleProduct[]>(() => getLocalCustomProductsSync());
 
   useEffect(() => {
-    fetchCustomCategories(true).then((res) => {
-      if (res && res.length > 0) {
-        setCategories(res);
-      }
-    }).catch(() => {});
+    let isCancelled = false;
+    return runOnFirstInteraction(() => {
+      fetchCustomCategories(true).then((res) => {
+        if (!isCancelled && res && res.length > 0) {
+          setCategories(res);
+        }
+      }).catch(() => {});
 
-    fetchCustomProducts().then((res) => {
-      if (res && res.length > 0) {
-        setCustomProducts(res);
-      }
-    }).catch(() => {});
+      fetchCustomProducts().then((res) => {
+        if (!isCancelled && res && res.length > 0) {
+          setCustomProducts(res);
+        }
+      }).catch(() => {});
+    });
   }, []);
 
   const allBundles = useMemo(() => {

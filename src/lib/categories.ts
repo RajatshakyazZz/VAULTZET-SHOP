@@ -1,6 +1,4 @@
 import { BundleProduct } from '@/types';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 
 export interface CategoryItem {
   id?: string;
@@ -809,6 +807,12 @@ export async function fetchCustomCategories(force = false): Promise<CategoryItem
 
   const deletedSet = getDeletedCategoriesSync();
   const customCategoriesMap = new Map<string, CategoryItem>();
+
+  const [{ getFirebaseDb }, { collection, getDocs, doc, getDoc }] = await Promise.all([
+    import('@/lib/firebase'),
+    import('firebase/firestore'),
+  ]);
+  const db = getFirebaseDb();
 
   // 1. Fetch from guaranteed cloud registry in products collection
   if (db) {

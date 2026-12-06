@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Play } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
 export default function FloatingSheruButton() {
@@ -46,7 +47,6 @@ export default function FloatingSheruButton() {
     >
       <Link
         href="/product/2000-gta-6-viral-reels-bundle"
-        aria-label="2000+ GTA 6 Viral Reels Bundle - ₹99"
         className="relative group block cursor-pointer"
       >
         <span className="sr-only">2000+ GTA 6 Viral Reels Bundle - ₹99</span>
@@ -77,7 +77,7 @@ export default function FloatingSheruButton() {
           {/* Play Icon in Center */}
           <div className="absolute inset-0 flex items-center justify-center">
             <span className="w-5 h-5 rounded-full bg-white/95 text-red-600 flex items-center justify-center shadow-md">
-              <span className="text-[9px] font-black leading-none ml-0.5">▶</span>
+              <Play className="w-2.5 h-2.5 fill-current ml-0.5" aria-hidden="true" />
             </span>
           </div>
 

@@ -12,6 +12,7 @@ import {
   getAllCatalogBundles,
   getLocalCustomProductsSync,
 } from '@/lib/customProducts';
+import { runOnFirstInteraction } from '@/lib/onUserInteraction';
 import { BundleProduct } from '@/types';
 
 export default function FreshReelsGrid() {
@@ -25,11 +26,15 @@ export default function FreshReelsGrid() {
   });
 
   useEffect(() => {
-    fetchCustomProducts().then((res) => {
-      const all = getAllCatalogBundles(res, BUNDLE_PRODUCTS);
-      const valid = all.filter((b) => !b.isUpcoming);
-      setFreshBundles(valid.length > 6 ? valid.slice(6, 14) : valid.slice(0, 8));
-    }).catch(() => {});
+    let isCancelled = false;
+    return runOnFirstInteraction(() => {
+      fetchCustomProducts().then((res) => {
+        if (isCancelled) return;
+        const all = getAllCatalogBundles(res, BUNDLE_PRODUCTS);
+        const valid = all.filter((b) => !b.isUpcoming);
+        setFreshBundles(valid.length > 6 ? valid.slice(6, 14) : valid.slice(0, 8));
+      }).catch(() => {});
+    });
   }, []);
 
   return (

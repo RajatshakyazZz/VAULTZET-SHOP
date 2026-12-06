@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Check, ArrowRight, ArrowUpRight, Play, RotateCw } from 'lucide-react';
 import { ALL_ACCESS_PLANS } from '@/data/bundles';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
+import { runOnFirstInteraction } from '@/lib/onUserInteraction';
 import {
   STATIC_STORE_METRICS,
   getLiveStoreMetrics,
@@ -21,54 +22,59 @@ export default function MembershipPlans({ initialMetrics }: MembershipPlansProps
   const [metrics, setMetrics] = useState<StoreMetrics>(initialMetrics || STATIC_STORE_METRICS);
 
   useEffect(() => {
-    if (!initialMetrics) {
-      getLiveStoreMetrics().then(setMetrics).catch(() => {});
-    }
-  }, [initialMetrics]);
-
-  useEffect(() => {
     let isMounted = true;
-    Promise.all([
-      fetchCustomProductBySlug('all-bundles-personal-use', true),
-      fetchCustomProductBySlug('all-bundles-reseller-rights', true),
-    ])
-      .then(([personalLive, resellerLive]) => {
-        if (!isMounted) return;
-        setPlans((prev) => {
-          const updated = [...prev];
-          if (personalLive) {
-            const pPrice = Number(personalLive.personalPrice ?? personalLive.price ?? updated[0].price);
-            const pOrig = Number(personalLive.personalOriginalPrice ?? personalLive.regular_price ?? updated[0].originalPrice);
-            const pDisc = Math.round(((pOrig - pPrice) / Math.max(1, pOrig)) * 100);
-            updated[0] = {
-              ...updated[0],
-              name: personalLive.title || updated[0].name,
-              price: pPrice,
-              originalPrice: pOrig,
-              discountPercentage: pDisc > 0 ? pDisc : updated[0].discountPercentage,
-            };
-          }
-          if (resellerLive) {
-            const rPrice = Number(resellerLive.personalPrice ?? resellerLive.price ?? updated[1].price);
-            const rOrig = Number(resellerLive.personalOriginalPrice ?? resellerLive.regular_price ?? updated[1].originalPrice);
-            const rDisc = Math.round(((rOrig - rPrice) / Math.max(1, rOrig)) * 100);
-            updated[1] = {
-              ...updated[1],
-              name: resellerLive.title || updated[1].name,
-              price: rPrice,
-              originalPrice: rOrig,
-              discountPercentage: rDisc > 0 ? rDisc : updated[1].discountPercentage,
-            };
-          }
-          return updated;
-        });
-      })
-      .catch(() => {});
+    const cancelInteraction = runOnFirstInteraction(() => {
+      if (!initialMetrics) {
+        getLiveStoreMetrics()
+          .then((m) => {
+            if (isMounted) setMetrics(m);
+          })
+          .catch(() => {});
+      }
+
+      Promise.all([
+        fetchCustomProductBySlug('all-bundles-personal-use', true),
+        fetchCustomProductBySlug('all-bundles-reseller-rights', true),
+      ])
+        .then(([personalLive, resellerLive]) => {
+          if (!isMounted) return;
+          setPlans((prev) => {
+            const updated = [...prev];
+            if (personalLive) {
+              const pPrice = Number(personalLive.personalPrice ?? (personalLive as any).price ?? updated[0].price);
+              const pOrig = Number(personalLive.personalOriginalPrice ?? (personalLive as any).regular_price ?? updated[0].originalPrice);
+              const pDisc = Math.round(((pOrig - pPrice) / Math.max(1, pOrig)) * 100);
+              updated[0] = {
+                ...updated[0],
+                name: personalLive.title || updated[0].name,
+                price: pPrice,
+                originalPrice: pOrig,
+                discountPercentage: pDisc > 0 ? pDisc : updated[0].discountPercentage,
+              };
+            }
+            if (resellerLive) {
+              const rPrice = Number(resellerLive.personalPrice ?? (resellerLive as any).price ?? updated[1].price);
+              const rOrig = Number(resellerLive.personalOriginalPrice ?? (resellerLive as any).regular_price ?? updated[1].originalPrice);
+              const rDisc = Math.round(((rOrig - rPrice) / Math.max(1, rOrig)) * 100);
+              updated[1] = {
+                ...updated[1],
+                name: resellerLive.title || updated[1].name,
+                price: rPrice,
+                originalPrice: rOrig,
+                discountPercentage: rDisc > 0 ? rDisc : updated[1].discountPercentage,
+              };
+            }
+            return updated;
+          });
+        })
+        .catch(() => {});
+    });
 
     return () => {
       isMounted = false;
+      cancelInteraction();
     };
-  }, []);
+  }, [initialMetrics]);
 
   const isReseller = selectedTab === 'reseller';
   const currentPlan = isReseller ? plans[1] : plans[0];
@@ -83,7 +89,7 @@ export default function MembershipPlans({ initialMetrics }: MembershipPlansProps
           <h2 className="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight leading-tight">
             Unlock Every Reels Bundle in One Plan
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-500 font-normal leading-relaxed">
+          <p className="text-xs sm:text-sm text-zinc-600 font-normal leading-relaxed">
             Choose Personal or Reseller access, pay once, and unlock every bundle included with your plan.
           </p>
         </div>
@@ -102,7 +108,7 @@ export default function MembershipPlans({ initialMetrics }: MembershipPlansProps
             <div className={`text-xs sm:text-[13.5px] font-bold ${!isReseller ? 'text-red-600' : 'text-zinc-600'}`}>
               Personal
             </div>
-            <div className="text-[11px] text-zinc-500 font-medium mt-0.5">
+            <div className="text-[11px] text-zinc-700 font-medium mt-0.5">
               For your own pages
             </div>
           </button>
@@ -120,7 +126,7 @@ export default function MembershipPlans({ initialMetrics }: MembershipPlansProps
               <div className={`text-xs sm:text-[13.5px] font-bold ${isReseller ? 'text-red-600' : 'text-zinc-600'}`}>
                 Reseller
               </div>
-              <div className="text-[11px] text-zinc-500 font-medium mt-0.5">
+              <div className="text-[11px] text-zinc-700 font-medium mt-0.5">
                 For resale &amp; clients
               </div>
             </div>
@@ -153,7 +159,7 @@ export default function MembershipPlans({ initialMetrics }: MembershipPlansProps
                       {currentPlan.name}
                     </Link>
                   </h3>
-                  <p className="text-xs sm:text-[13px] text-zinc-500 leading-relaxed">
+                  <p className="text-xs sm:text-[13px] text-zinc-600 leading-relaxed">
                     {currentPlan.subtitle}
                   </p>
                 </div>
@@ -161,7 +167,7 @@ export default function MembershipPlans({ initialMetrics }: MembershipPlansProps
 
               <div className="rounded-lg p-5 space-y-2 bg-zinc-50 border border-zinc-200">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10.5px] font-extrabold tracking-wider text-zinc-500 uppercase">
+                  <span className="text-[10.5px] font-extrabold tracking-wider text-zinc-600 uppercase">
                     ONE-TIME PRICE
                   </span>
                   <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px] px-2.5 py-0.5 rounded">
@@ -173,7 +179,7 @@ export default function MembershipPlans({ initialMetrics }: MembershipPlansProps
                   <span className="font-display text-4xl font-bold leading-none tracking-tight text-red-600">
                     ₹{currentPlan.price}
                   </span>
-                  <span className="text-zinc-400 text-base line-through decoration-red-500/75 decoration-2 font-semibold">
+                  <span className="text-zinc-600 text-base line-through decoration-red-500/75 decoration-2 font-semibold">
                     ₹{currentPlan.originalPrice}
                   </span>
                 </div>

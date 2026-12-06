@@ -1,6 +1,4 @@
 import type { BundleProduct } from '@/types';
-import { db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
 
 export const KIDS_SHEET_PRODUCT_ID = 'rb-kids-sheet-15000';
 export const KIDS_SHEET_BUMP_PRODUCT_ID = 'rb-kids-sheet-bump-addon';
@@ -891,9 +889,14 @@ export function getCachedKidsSheetLandingConfig(): KidsSheetLandingConfig | null
 }
 
 export async function fetchKidsSheetLandingConfig(): Promise<KidsSheetLandingConfig> {
-  if (!db) return getCachedKidsSheetLandingConfig() || DEFAULT_KIDS_SHEET_CONFIG;
-
   try {
+    const [{ getFirebaseDb }, { doc, getDoc }] = await Promise.all([
+      import('@/lib/firebase'),
+      import('firebase/firestore'),
+    ]);
+    const db = getFirebaseDb();
+    if (!db) return getCachedKidsSheetLandingConfig() || DEFAULT_KIDS_SHEET_CONFIG;
+
     let snap = await getDoc(doc(db, 'products', KIDS_SHEET_PRODUCT_ID)).catch(() => null);
     if (!snap || !snap.exists()) {
       snap = await getDoc(doc(db, 'products', KIDS_SHEET_SLUG)).catch(() => null);

@@ -123,7 +123,7 @@ export default function Footer() {
                   <h3 className="font-display text-xs sm:text-sm font-bold text-zinc-950 leading-snug">
                     {h.title}
                   </h3>
-                  <p className="text-[11px] text-zinc-500 font-medium">
+                  <p className="text-[11px] text-zinc-600 font-medium">
                     {h.subtitle}
                   </p>
                 </div>
@@ -156,12 +156,12 @@ export default function Footer() {
                     {settings.storeName || 'Vaultzet Store'}
                     <span className="text-red-600">.</span>
                   </span>
-                  <span className="text-[11px] font-medium text-zinc-500 block">
+                  <span className="text-[11px] font-medium text-zinc-600 block">
                     {settings.tagline || 'Premium Reels for Your Growth'}
                   </span>
                 </div>
               </Link>
-              <p className="text-xs sm:text-sm text-zinc-500 font-normal leading-relaxed max-w-sm">
+              <p className="text-xs sm:text-sm text-zinc-600 font-normal leading-relaxed max-w-sm">
                 Premium ready-to-use reels bundles for creators, pages and digital businesses by {settings.storeName || 'Vaultzet Store'}.
               </p>
 
@@ -183,7 +183,7 @@ export default function Footer() {
                 <h3 className="font-display font-bold text-sm text-zinc-950">
                   Quick Links
                 </h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-600">
                   Browse important store links and pages.
                 </p>
               </div>

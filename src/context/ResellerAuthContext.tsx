@@ -1,25 +1,23 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { auth } from '@/lib/firebase';
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut as firebaseSignOut,
-  sendPasswordResetEmail,
-  onAuthStateChanged,
-  updateProfile as updateFirebaseProfile,
-  User,
-} from 'firebase/auth';
-import { ResellerProfile } from '@/types/reseller';
-import {
-  getResellerProfile,
-  getResellerProfileByEmail,
-  getResellerProfileByUid,
-  reconcileResellerAccount,
-  createOrUpdateResellerProfile,
-} from '@/lib/resellerService';
-import { hashPassword } from '@/lib/authCrypto';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
+import type { User } from 'firebase/auth';
+import type { ResellerProfile } from '@/types/reseller';
+
+const RESELLER_SESSION_HINT_KEY = 'vaultzet_reseller_session_hint';
+
+async function loadFirebaseAuth() {
+  const [{ auth }, firebaseAuth] = await Promise.all([
+    import('@/lib/firebase'),
+    import('firebase/auth'),
+  ]);
+  return { auth, firebaseAuth };
+}
+
+function loadResellerService() {
+  return import('@/lib/resellerService');
+}
 
 interface ResellerAuthContextType {
   user: User | null;
@@ -38,85 +36,154 @@ interface ResellerAuthContextType {
 const ResellerAuthContext = createContext<ResellerAuthContextType | undefined>(undefined);
 
 export function ResellerAuthProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<ResellerProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const listenerInitializedRef = useRef(false);
+  const unsubscribeRef = useRef<() => void>(() => {});
 
-  // Sync auth state
   useEffect(() => {
-    let unsubscribe: () => void = () => {};
+    return () => {
+      unsubscribeRef.current();
+    };
+  }, []);
 
-    if (auth) {
-      try {
-        unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-          setUser(currentUser);
-          if (currentUser) {
-            try {
-              // 1. Try finding existing profile by currentUser.uid
-              let p = await getResellerProfile(currentUser.uid);
+  // Defer Firebase Auth + Reseller DB hydration on storefront routes unless user is on /earn or has an existing session
+  useEffect(() => {
+    if (listenerInitializedRef.current) return;
+    let isCancelled = false;
 
-              // 2. If not found by uid, search by email to preserve existing permanent UID across devices
-              if (!p && currentUser.email) {
-                p = await getResellerProfileByEmail(currentUser.email);
-                if (p && p.userId !== currentUser.uid) {
-                  p = await reconcileResellerAccount(currentUser.email, currentUser.uid);
-                }
-              }
+    const initAuth = async () => {
+      const onEarnRoute = Boolean(pathname?.startsWith('/earn'));
+      let hasLocalSession = false;
+      let hasIndexedDbSession = false;
 
-              // 3. ONLY if absolutely no profile exists for this user or email, provision one
-              if (!p) {
-                p = await createOrUpdateResellerProfile({
-                  userId: currentUser.uid,
-                  email: currentUser.email || '',
-                  displayName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Reseller',
-                });
-              }
-              setProfile(p);
-            } catch (err) {
-              console.warn('Error loading reseller profile:', err);
-            }
-          } else {
-            // Check local / demo session persistence across page refreshes
-            let restored = false;
-            if (typeof window !== 'undefined') {
-              const localUser = localStorage.getItem('vaultzet_demo_reseller');
-              if (localUser) {
-                try {
-                  const parsed = JSON.parse(localUser);
-                  setUser(parsed as any);
-                  const p = (await getResellerProfile(parsed.uid)) || (parsed.email ? await getResellerProfileByEmail(parsed.email) : null);
-                  setProfile(p);
-                  restored = true;
-                } catch {}
-              }
-            }
-            if (!restored) {
-              setProfile(null);
-            }
-          }
-          setIsLoading(false);
-        });
-      } catch (err) {
-        console.warn('Auth observer error:', err);
-        setIsLoading(false);
-      }
-    } else {
-      // Local / server demo mode check
       if (typeof window !== 'undefined') {
-        const localUser = localStorage.getItem('vaultzet_demo_reseller');
-        if (localUser) {
+        try {
+          hasLocalSession = Boolean(
+            localStorage.getItem('vaultzet_demo_reseller') ||
+            localStorage.getItem(RESELLER_SESSION_HINT_KEY)
+          );
+        } catch {}
+
+        if (
+          !onEarnRoute &&
+          !hasLocalSession &&
+          typeof indexedDB !== 'undefined' &&
+          typeof indexedDB.databases === 'function'
+        ) {
           try {
-            const parsed = JSON.parse(localUser);
-            setUser(parsed as any);
-            getResellerProfile(parsed.uid).then(setProfile).catch(() => {});
+            const dbs = await indexedDB.databases();
+            hasIndexedDbSession = Boolean(dbs?.some((d) => d.name === 'firebaseLocalStorageDb'));
           } catch {}
         }
       }
-      setIsLoading(false);
-    }
 
-    return () => unsubscribe();
-  }, []);
+      if (!onEarnRoute && !hasLocalSession && !hasIndexedDbSession) {
+        if (!isCancelled) setIsLoading(false);
+        return;
+      }
+
+      listenerInitializedRef.current = true;
+
+      try {
+        const [{ auth, firebaseAuth }, resellerService] = await Promise.all([
+          loadFirebaseAuth(),
+          loadResellerService(),
+        ]);
+
+        if (isCancelled) return;
+
+        if (auth) {
+          try {
+            unsubscribeRef.current = firebaseAuth.onAuthStateChanged(auth, async (currentUser) => {
+              setUser(currentUser);
+              if (currentUser) {
+                try {
+                  localStorage.setItem(RESELLER_SESSION_HINT_KEY, '1');
+                } catch {}
+                try {
+                  // 1. Try finding existing profile by currentUser.uid
+                  let p = await resellerService.getResellerProfile(currentUser.uid);
+
+                  // 2. If not found by uid, search by email to preserve existing permanent UID across devices
+                  if (!p && currentUser.email) {
+                    p = await resellerService.getResellerProfileByEmail(currentUser.email);
+                    if (p && p.userId !== currentUser.uid) {
+                      p = await resellerService.reconcileResellerAccount(currentUser.email, currentUser.uid);
+                    }
+                  }
+
+                  // 3. ONLY if absolutely no profile exists for this user or email, provision one
+                  if (!p) {
+                    p = await resellerService.createOrUpdateResellerProfile({
+                      userId: currentUser.uid,
+                      email: currentUser.email || '',
+                      displayName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Reseller',
+                    });
+                  }
+                  setProfile(p);
+                } catch (err) {
+                  console.warn('Error loading reseller profile:', err);
+                }
+              } else {
+                // Check local / demo session persistence across page refreshes
+                let restored = false;
+                if (typeof window !== 'undefined') {
+                  const localUser = localStorage.getItem('vaultzet_demo_reseller');
+                  if (localUser) {
+                    try {
+                      const parsed = JSON.parse(localUser);
+                      setUser(parsed as any);
+                      const p =
+                        (await resellerService.getResellerProfile(parsed.uid)) ||
+                        (parsed.email ? await resellerService.getResellerProfileByEmail(parsed.email) : null);
+                      setProfile(p);
+                      restored = true;
+                    } catch {}
+                  } else {
+                    try {
+                      localStorage.removeItem(RESELLER_SESSION_HINT_KEY);
+                    } catch {}
+                  }
+                }
+                if (!restored) {
+                  setProfile(null);
+                }
+              }
+              setIsLoading(false);
+            });
+          } catch (err) {
+            console.warn('Auth observer error:', err);
+            setIsLoading(false);
+          }
+        } else {
+          // Local / server demo mode check
+          if (typeof window !== 'undefined') {
+            const localUser = localStorage.getItem('vaultzet_demo_reseller');
+            if (localUser) {
+              try {
+                const parsed = JSON.parse(localUser);
+                setUser(parsed as any);
+                resellerService.getResellerProfile(parsed.uid).then(setProfile).catch(() => {});
+              } catch {}
+            }
+          }
+          setIsLoading(false);
+        }
+      } catch (err) {
+        console.warn('Lazy auth initialization error:', err);
+        if (!isCancelled) setIsLoading(false);
+      }
+    };
+
+    initAuth();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [pathname]);
 
   const signUp = async (email: string, pass: string, name: string, phone?: string) => {
     setIsLoading(true);
@@ -136,6 +203,9 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
       throw new Error('Please enter your full name.');
     }
 
+    const [{ getResellerProfileByEmail, createOrUpdateResellerProfile }, { hashPassword }, { auth, firebaseAuth }] =
+      await Promise.all([loadResellerService(), import('@/lib/authCrypto'), loadFirebaseAuth()]);
+
     // 1. Strict duplicate check: verify if email already exists in system
     try {
       const existing = await getResellerProfileByEmail(cleanEmail);
@@ -154,10 +224,10 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
 
     if (auth) {
       try {
-        const cred = await createUserWithEmailAndPassword(auth, cleanEmail, pass);
+        const cred = await firebaseAuth.createUserWithEmailAndPassword(auth, cleanEmail, pass);
         if (cred.user) {
           firebaseUid = cred.user.uid;
-          await updateFirebaseProfile(cred.user, { displayName: cleanName });
+          await firebaseAuth.updateProfile(cred.user, { displayName: cleanName });
           setUser(cred.user);
         }
       } catch (err: any) {
@@ -177,6 +247,7 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
     const demoUser = { uid: finalUid, email: cleanEmail, displayName: cleanName };
     if (typeof window !== 'undefined') {
       localStorage.setItem('vaultzet_demo_reseller', JSON.stringify(demoUser));
+      localStorage.setItem(RESELLER_SESSION_HINT_KEY, '1');
     }
 
     const prof = await createOrUpdateResellerProfile({
@@ -207,6 +278,12 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
       throw new Error('Please enter your password.');
     }
 
+    const [
+      { getResellerProfile, getResellerProfileByEmail, createOrUpdateResellerProfile },
+      { hashPassword },
+      { auth, firebaseAuth },
+    ] = await Promise.all([loadResellerService(), import('@/lib/authCrypto'), loadFirebaseAuth()]);
+
     // 1. LOOK UP EXISTING PROFILE BY EMAIL FIRST!
     // If no account exists for this email, we MUST NOT create a new account!
     let existingProfile: ResellerProfile | null = null;
@@ -225,7 +302,7 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
 
     if (auth) {
       try {
-        const cred = await signInWithEmailAndPassword(auth, cleanEmail, pass);
+        const cred = await firebaseAuth.signInWithEmailAndPassword(auth, cleanEmail, pass);
         if (cred.user) {
           firebaseSuccess = true;
           firebaseUser = cred.user;
@@ -239,6 +316,9 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
     // 3. EVALUATE FIREBASE SUCCESS
     if (firebaseSuccess && firebaseUser) {
       setUser(firebaseUser);
+      try {
+        localStorage.setItem(RESELLER_SESSION_HINT_KEY, '1');
+      } catch {}
       let p = existingProfile || (await getResellerProfile(firebaseUser.uid));
       if (!p) {
         p = await createOrUpdateResellerProfile({
@@ -332,6 +412,7 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
     };
     if (typeof window !== 'undefined') {
       localStorage.setItem('vaultzet_demo_reseller', JSON.stringify(demoUser));
+      localStorage.setItem(RESELLER_SESSION_HINT_KEY, '1');
     }
     setUser(demoUser as any);
     setProfile(existingProfile);
@@ -358,6 +439,7 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
       throw new Error("Invalid UID format. Reseller UID starts with 'RSL-' (e.g. RSL-8K4M2P9X).");
     }
 
+    const { getResellerProfileByUid } = await loadResellerService();
     const foundProfile = await getResellerProfileByUid(cleanUid);
 
     if (!foundProfile) {
@@ -372,6 +454,7 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
     };
     if (typeof window !== 'undefined') {
       localStorage.setItem('vaultzet_demo_reseller', JSON.stringify(demoUser));
+      localStorage.setItem(RESELLER_SESSION_HINT_KEY, '1');
     }
 
     setUser(demoUser as any);
@@ -380,13 +463,15 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
   };
 
   const signOut = async () => {
-    if (auth) {
-      try {
-        await firebaseSignOut(auth);
-      } catch {}
-    }
+    try {
+      const { auth, firebaseAuth } = await loadFirebaseAuth();
+      if (auth) {
+        await firebaseAuth.signOut(auth);
+      }
+    } catch {}
     if (typeof window !== 'undefined') {
       localStorage.removeItem('vaultzet_demo_reseller');
+      localStorage.removeItem(RESELLER_SESSION_HINT_KEY);
     }
     setUser(null);
     setProfile(null);
@@ -394,13 +479,15 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
 
   const resetPassword = async (email: string) => {
     const clean = email.toLowerCase().trim();
+    const { auth, firebaseAuth } = await loadFirebaseAuth();
     if (auth) {
-      await sendPasswordResetEmail(auth, clean);
+      await firebaseAuth.sendPasswordResetEmail(auth, clean);
     }
   };
 
   const updateProfileData = async (updates: Partial<ResellerProfile>) => {
     if (!user) throw new Error('Not authenticated');
+    const { createOrUpdateResellerProfile } = await loadResellerService();
     const updated = await createOrUpdateResellerProfile({
       ...updates,
       userId: user.uid,
@@ -411,6 +498,7 @@ export function ResellerAuthProvider({ children }: { children: React.ReactNode }
 
   const refreshProfile = async () => {
     if (!user) return;
+    const { getResellerProfile } = await loadResellerService();
     const p = await getResellerProfile(user.uid);
     if (p) setProfile(p);
   };

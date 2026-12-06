@@ -23,19 +23,7 @@ export default function TrendingPopupModal() {
   const [gta6Product, setGta6Product] = useState<BundleProduct>(staticGta6);
   const productUrl = gta6Product?.slug ? `/product/${gta6Product.slug}` : GTA6_PRODUCT_URL;
 
-  useEffect(() => {
-    let active = true;
-    fetchCustomProductBySlug('2000-gta-6-viral-reels-bundle', true)
-      .then((live) => {
-        if (active && live) {
-          setGta6Product((prev) => ({ ...prev, ...live }));
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const gta6FetchedRef = React.useRef(false);
 
   useEffect(() => {
     // Avoid showing on checkout, order success, admin, standalone funnels, or the product page itself
@@ -72,6 +60,16 @@ export default function TrendingPopupModal() {
         return;
       }
       triggered = true;
+      if (!gta6FetchedRef.current) {
+        gta6FetchedRef.current = true;
+        fetchCustomProductBySlug('2000-gta-6-viral-reels-bundle', true)
+          .then((live) => {
+            if (live) {
+              setGta6Product((prev) => ({ ...prev, ...live }));
+            }
+          })
+          .catch(() => {});
+      }
       setIsOpen(true);
     };
 

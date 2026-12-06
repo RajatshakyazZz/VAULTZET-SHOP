@@ -51,13 +51,19 @@ export default function Header() {
     return getAllCatalogBundles(getLocalCustomProductsSync(), BUNDLE_PRODUCTS);
   });
 
-  useEffect(() => {
-    fetchCustomProducts().then((res) => {
-      if (res && res.length > 0) {
-        setCatalogBundles(getAllCatalogBundles(res, BUNDLE_PRODUCTS));
-      }
-    }).catch(() => {});
-  }, []);
+  // Load custom products from Firestore lazily on first search interaction instead of blocking initial page hydration
+  const catalogLoadedRef = useRef(false);
+  const ensureLiveCatalog = () => {
+    if (catalogLoadedRef.current) return;
+    catalogLoadedRef.current = true;
+    fetchCustomProducts()
+      .then((res) => {
+        if (res && res.length > 0) {
+          setCatalogBundles(getAllCatalogBundles(res, BUNDLE_PRODUCTS));
+        }
+      })
+      .catch(() => {});
+  };
 
   // Instant matching results for live autocomplete dropdown
   const searchResults = useMemo(() => {
@@ -103,6 +109,7 @@ export default function Header() {
 
   // Real-time live search on every keystroke to power instant dropdown
   const handleSearchChange = (val: string) => {
+    ensureLiveCatalog();
     setSearchQuery(val);
     setIsDropdownOpen(Boolean(val.trim()));
   };
@@ -217,6 +224,7 @@ export default function Header() {
                   placeholder="Search bundles..."
                   value={searchQuery}
                   onFocus={() => {
+                    ensureLiveCatalog();
                     if (searchQuery.trim()) setIsDropdownOpen(true);
                   }}
                   onChange={(e) => handleSearchChange(e.target.value)}
@@ -378,6 +386,7 @@ export default function Header() {
                 autoFocus
                 autoComplete="off"
                 spellCheck="false"
+                onFocus={ensureLiveCatalog}
                 placeholder="Type to search bundles instantly..."
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
