@@ -19,17 +19,7 @@ function MetaPixelScriptInner({ pixelId }: MetaPixelScriptProps) {
   }
 
   return (
-    <>
-      <noscript>
-        <img
-          height="1"
-          width="1"
-          style={{ display: 'none' }}
-          src={`https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1`}
-          alt=""
-        />
-      </noscript>
-      <Script id="meta-pixel" strategy="afterInteractive">
+    <Script id="meta-pixel" strategy="afterInteractive">
         {`
           try {
             if (window.location.pathname.indexOf('/kids-sheet') === 0 || (window.location.pathname.indexOf('/checkout') === 0 && window.location.search.indexOf('kids-sheet') !== -1)) {
@@ -54,7 +44,6 @@ function MetaPixelScriptInner({ pixelId }: MetaPixelScriptProps) {
           } catch(e) {}
         `}
       </Script>
-    </>
   );
 }
 

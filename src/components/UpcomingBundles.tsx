@@ -48,7 +48,7 @@ export default function UpcomingBundles() {
             <h2 className="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight leading-tight">
               Upcoming Reels Bundles
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-500 font-normal">
+            <p className="text-xs sm:text-sm text-zinc-600 font-normal">
               Exciting new bundles currently in preparation for creators.
             </p>
           </div>

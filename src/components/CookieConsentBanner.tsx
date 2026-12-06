@@ -16,6 +16,7 @@ export default function CookieConsentBanner() {
   const [isMounted, setIsMounted] = useState(false);
 
   const isKidsSheetCheckout =
+    isMounted &&
     typeof window !== 'undefined' &&
     (pathname === '/checkout' || pathname === '/order-success') &&
     window.location.search.includes('kids-sheet');

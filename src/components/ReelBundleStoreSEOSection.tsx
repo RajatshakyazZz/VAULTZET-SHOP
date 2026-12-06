@@ -93,7 +93,7 @@ export default function ReelBundleStoreSEOSection({
           >
             Why Creators Choose <span className="text-red-600">Vaultzet Store</span>
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-500 leading-relaxed">
+          <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
             Vaultzet is India&apos;s leading reel bundle store, empowering over {metrics.creatorsCount} content creators, social media agencies, and digital entrepreneurs with {metrics.totalReelsFormatted} high-retention viral reels.
           </p>
         </div>
@@ -105,7 +105,7 @@ export default function ReelBundleStoreSEOSection({
               <Video className="w-5 h-5" />
             </div>
             <h3 className="font-display font-bold text-zinc-950 text-base mb-1">{metrics.totalReelsFormatted} Ready Reels</h3>
-            <p className="text-xs text-zinc-500 leading-relaxed">
+            <p className="text-xs text-zinc-600 leading-relaxed">
               Curated across {metrics.categoryCount} viral categories. Save hundreds of hours on video production every month.
             </p>
           </div>
@@ -115,7 +115,7 @@ export default function ReelBundleStoreSEOSection({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <h3 className="font-display font-bold text-zinc-950 text-base mb-1">100% Watermark-Free</h3>
-            <p className="text-xs text-zinc-500 leading-relaxed">
+            <p className="text-xs text-zinc-600 leading-relaxed">
               Zero logos, handles, or branding. Clean HD vertical video ready for your brand overlay.
             </p>
           </div>

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { addDoc, collection, doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { getAdminAuthFailure, getAdminCorsHeaders } from '@/lib/adminAuth';
@@ -107,6 +108,9 @@ export async function PUT(request: Request) {
     const payload = buildKidsSheetProductPayload(merged);
 
     await setDoc(doc(db, 'products', KIDS_SHEET_PRODUCT_ID), payload, { merge: true });
+    try {
+      revalidatePath('/kids-sheet');
+    } catch {}
 
     try {
       await addDoc(collection(db, 'admin_audit_logs'), {

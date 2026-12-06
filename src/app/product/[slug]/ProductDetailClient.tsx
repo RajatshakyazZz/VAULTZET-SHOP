@@ -291,16 +291,17 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         {/* TOP BREADCRUMB / MOBILE BACK BAR */}
         <div className="flex items-center justify-between gap-3 text-xs font-semibold text-slate-500">
           <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 min-w-0">
-            <Link href="/" className="hover:text-red-600 transition-colors shrink-0">
+            <Link href="/" prefetch={false} className="hover:text-red-600 transition-colors shrink-0">
               Home
             </Link>
             <span className="text-slate-300">/</span>
-            <Link href="/shop" className="hover:text-red-600 transition-colors shrink-0">
+            <Link href="/shop" prefetch={false} className="hover:text-red-600 transition-colors shrink-0">
               Shop
             </Link>
             <span className="text-slate-300">/</span>
             <Link
               href={`/category/${safeCategorySlug}`}
+              prefetch={false}
               className="hover:text-red-600 transition-colors shrink-0"
             >
               {safeCategoryName}
@@ -312,6 +313,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
           <div className="flex sm:hidden items-center justify-between w-full">
             <Link
               href="/shop"
+              prefetch={false}
               className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-bold shadow-2xs active:scale-95 transition-transform"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -1172,6 +1174,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             </h2>
             <Link
               href="/shop"
+              prefetch={false}
               className="text-xs font-bold text-red-700 hover:underline flex items-center gap-0.5"
             >
               <span>View All</span>
@@ -1188,6 +1191,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 <div className="space-y-2">
                   <Link
                     href={`/product/${rel.slug}`}
+                    prefetch={false}
                     className="block aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 relative"
                   >
                     <img
@@ -1203,7 +1207,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                     </span>
                   </Link>
 
-                  <Link href={`/product/${rel.slug}`}>
+                  <Link href={`/product/${rel.slug}`} prefetch={false}>
                     <h3 className="font-bold text-xs sm:text-[13px] text-slate-950 line-clamp-2 hover:text-red-600 transition-colors leading-snug">
                       {rel.title}
                     </h3>

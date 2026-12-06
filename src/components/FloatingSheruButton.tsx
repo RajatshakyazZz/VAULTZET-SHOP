@@ -49,11 +49,13 @@ export default function FloatingSheruButton() {
         aria-label="2000+ GTA 6 Viral Reels Bundle - ₹99"
         className="relative group block cursor-pointer"
       >
+        <span className="sr-only">2000+ GTA 6 Viral Reels Bundle - ₹99</span>
         {/* Subtle glowing ring that never overflows */}
-        <span className="absolute -inset-1 rounded-full bg-gradient-to-r from-red-600 via-rose-500 to-red-500 opacity-60 blur-xs animate-pulse pointer-events-none" />
+        <span aria-hidden="true" className="absolute -inset-1 rounded-full bg-gradient-to-r from-red-600 via-rose-500 to-red-500 opacity-60 blur-xs animate-pulse pointer-events-none" />
 
         {/* Circular Avatar Floating Button */}
         <div
+          aria-hidden="true"
           className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-[2.5px] border-red-400 bg-slate-900 shadow-xl group-hover:scale-105 group-active:scale-95 transition-transform duration-200"
           style={{
             boxShadow: '0 8px 24px -2px rgba(220, 38, 38, 0.45), 0 4px 10px -2px rgba(0,0,0,0.2)',
@@ -89,6 +91,7 @@ export default function FloatingSheruButton() {
 
         {/* Badge on Top Right */}
         <span
+          aria-hidden="true"
           className="absolute -top-1.5 -right-1 px-1.5 py-0.5 bg-gradient-to-r from-red-600 to-rose-600 border border-white text-white text-[8.5px] font-black uppercase tracking-wider rounded-full shadow-md z-10"
         >
           HOT

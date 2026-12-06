@@ -42,7 +42,7 @@ export default function FreshReelsGrid() {
             <h2 className="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight leading-tight">
               Fresh Reels, Ready to Post
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-500 font-normal">
+            <p className="text-xs sm:text-sm text-zinc-600 font-normal">
               Freshly curated reels bundles to keep your posting schedule consistent and viral.
             </p>
           </div>
@@ -130,7 +130,7 @@ export default function FreshReelsGrid() {
                   <div className="pt-2 border-t border-zinc-100 space-y-2 sm:space-y-2.5">
                     <div className="flex items-baseline justify-between gap-1 flex-wrap">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-[10px] sm:text-xs text-zinc-400 line-through font-medium">
+                        <span className="text-[10px] sm:text-xs text-zinc-600 line-through font-medium">
                           ₹{bundle.personalOriginalPrice}.00
                         </span>
                         <span className="font-display text-sm sm:text-xl font-bold text-zinc-950">

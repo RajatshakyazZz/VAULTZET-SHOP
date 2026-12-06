@@ -533,6 +533,7 @@ export default function ShopClient({
               >
                 <Link
                   href={`/product/${bundle.slug}`}
+                  prefetch={false}
                   onClick={() =>
                     track('select_item', {
                       item_list_name: searchTerm ? `Search: ${searchTerm}` : 'Shop All Bundles',
@@ -580,6 +581,7 @@ export default function ShopClient({
                   <div className="space-y-1.5 sm:space-y-2">
                     <Link
                       href={`/product/${bundle.slug}`}
+                      prefetch={false}
                       onClick={() =>
                         track('select_item', {
                           item_list_name: searchTerm ? `Search: ${searchTerm}` : 'Shop All Bundles',

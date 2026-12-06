@@ -40,7 +40,7 @@ export default function CategoryProductsList({
               key={bundle.id}
               className="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-[0_12px_28px_rgba(239,68,68,0.14)] hover:-translate-y-1 transition-all flex flex-col justify-between"
             >
-              <Link href={`/product/${bundle.slug}`} className="block relative aspect-[4/3] bg-slate-900 overflow-hidden">
+              <Link href={`/product/${bundle.slug}`} prefetch={false} className="block relative aspect-[4/3] bg-slate-900 overflow-hidden">
                 <img
                   src={optimizeImageUrl(bundle.thumbnail, 500)}
                   alt={`${bundle.title} preview`}
@@ -62,7 +62,7 @@ export default function CategoryProductsList({
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-red-700">
                     {bundle.category}
                   </span>
-                  <Link href={`/product/${bundle.slug}`}>
+                  <Link href={`/product/${bundle.slug}`} prefetch={false}>
                     <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 line-clamp-2 group-hover:text-red-600 transition-colors leading-snug">
                       {bundle.title}
                     </h3>
@@ -74,13 +74,14 @@ export default function CategoryProductsList({
                     <div className="text-base sm:text-lg font-black text-slate-950">
                       ₹{price}.00
                     </div>
-                    <div className="text-[11px] text-slate-400 line-through">
+                    <div className="text-[11px] text-slate-600 line-through">
                       ₹{orig}.00
                     </div>
                   </div>
 
                   <Link
                     href={`/product/${bundle.slug}`}
+                    prefetch={false}
                     className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-xs font-black shadow-xs active:scale-95 transition-transform"
                   >
                     View Bundle

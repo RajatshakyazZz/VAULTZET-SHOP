@@ -2,8 +2,7 @@ import { Metadata } from 'next';
 import { EBOOK_PRODUCT_ID, fetchEbookLandingConfig } from '@/lib/ebookLanding';
 import EbookLandingClient from '@/app/ebook/EbookLandingClient';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 300;
 
 export const EBOOK_CANONICAL_PATH = '/100-non-negotiable-rules-for-men';
 

@@ -106,28 +106,8 @@ export default function AnalyticsTracker() {
     return () => document.removeEventListener('click', handleClick);
   }, []);
 
-  // Lightweight throttled opportunistic sweep (max 1 call per 90s globally) to dispatch any due 5-minute Resend recovery emails
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (pathname?.startsWith('/admin')) return;
-    const SWEEP_KEY = 'vaultzet_recovery_sweep_last_ms';
-    const SWEEP_INTERVAL_MS = 90_000;
-
-    const triggerSweep = () => {
-      try {
-        const lastMs = Number(localStorage.getItem(SWEEP_KEY) || 0);
-        if (Date.now() - lastMs < SWEEP_INTERVAL_MS) return;
-        localStorage.setItem(SWEEP_KEY, String(Date.now()));
-        fetch('/api/recovery/process', {
-          method: 'GET',
-          keepalive: true,
-        }).catch(() => {});
-      } catch {}
-    };
-
-    const timer = setTimeout(triggerSweep, 2200);
-    return () => clearTimeout(timer);
-  }, [pathname]);
+  // Abandoned recovery sweeps are dispatched by GitHub Cron (.github/workflows/abandoned-recovery-cron.yml)
+  // and checkout/payment webhook after() hooks, avoiding extra serverless invocations on public page views.
 
   return null;
 }

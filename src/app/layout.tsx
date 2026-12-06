@@ -158,11 +158,27 @@ export default function RootLayout({
         '@type': 'Organization',
         '@id': `${SITE_URL}/#organization`,
         name: 'Vaultzet Store',
+        legalName: 'Vaultzet Store',
         url: SITE_URL,
         logo: `${SITE_URL}/logo.webp`,
+        description:
+          "India's leading digital product store for viral ready-to-post vertical reels bundles, printable kids worksheets, and self-improvement guides with instant Google Drive access.",
+        founder: {
+          '@type': 'Person',
+          name: 'Rajat Shakya',
+        },
         sameAs: [
           'https://www.instagram.com/vaultzet',
           'https://youtube.com/@vaultzet',
+          'https://t.me/vaultzet',
+        ],
+        areaServed: 'IN',
+        knowsAbout: [
+          'Instagram Reels Bundles',
+          'YouTube Shorts Video Packs',
+          'Faceless Content Creation',
+          'Printable Kids Worksheets',
+          'Digital Product Reselling India',
         ],
         contactPoint: {
           '@type': 'ContactPoint',
@@ -177,7 +193,7 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="en-IN" className={`${dmSans.variable} ${spaceGrotesk.variable}`}>
+    <html lang="en-IN" suppressHydrationWarning className={`${dmSans.variable} ${spaceGrotesk.variable}`}>
       <head>
         <meta httpEquiv="Content-Security-Policy" content="upgrade-insecure-requests" />
         {GSC_VERIFICATION && (
@@ -192,31 +208,15 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         <link rel="preconnect" href="https://connect.facebook.net" />
         <link rel="dns-prefetch" href="https://connect.facebook.net" />
-        <link rel="preconnect" href="https://pagead2.googlesyndication.com" />
-        <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
         {ADSENSE_CLIENT_ID && (
           <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />
-        )}
-        <link rel="preload" as="image" href="/logo.webp" />
-        <link
-          rel="preload"
-          as="image"
-          href="/_next/image?url=https%3A%2F%2Freelsbundles.in%2Fwp-content%2Fuploads%2F2026%2F10%2F1500-mad-scientist-reels-bundle-4-2-1024x768.jpg&w=384&q=75"
-          fetchPriority="high"
-        />
-        {ADSENSE_CLIENT_ID && (
-          <script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
-            crossOrigin="anonymous"
-          />
         )}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="min-h-screen flex flex-col antialiased selection:bg-red-600 selection:text-white pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+      <body suppressHydrationWarning className="min-h-screen flex flex-col antialiased selection:bg-red-600 selection:text-white pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
         {/* Global Storefront Red Dots Grid Background */}
         <div aria-hidden="true" className="vz-store-dot-grid" />
         {/* Single Consolidated Meta Pixel (suppressed automatically on /kids-sheet standalone funnel) */}
@@ -248,9 +248,9 @@ export default function RootLayout({
           <>
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`}
-              strategy="afterInteractive"
+              strategy="lazyOnload"
             />
-            <Script id="google-analytics" strategy="afterInteractive">
+            <Script id="google-analytics" strategy="lazyOnload">
               {`
                 window.dataLayer = window.dataLayer || [];
                 window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
@@ -263,54 +263,6 @@ export default function RootLayout({
         )}
 
         {/* Google Analytics 4 + Meta Pixel controlled dynamically via MetaPixelScript */}
-
-        {/* Site-Wide JSON-LD Structured Data: Organization & WebSite */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              '@context': 'https://schema.org',
-              '@type': 'Organization',
-              name: 'Vaultzet',
-              legalName: 'Vaultzet Store',
-              url: 'https://www.vaultzet.shop',
-              logo: 'https://www.vaultzet.shop/logo.webp',
-              description:
-                "India's leading digital product store for viral ready-to-post vertical reels bundles with instant Google Drive access.",
-              sameAs: [
-                'https://www.instagram.com/vaultzet',
-                'https://t.me/vaultzet',
-              ],
-              contactPoint: {
-                '@type': 'ContactPoint',
-                telephone: '+91-7895317940',
-                contactType: 'customer support',
-                areaServed: 'IN',
-                availableLanguage: ['en', 'hi'],
-              },
-            }),
-          }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              '@context': 'https://schema.org',
-              '@type': 'WebSite',
-              name: 'Vaultzet',
-              alternateName: 'Vaultzet Store',
-              url: 'https://www.vaultzet.shop',
-              potentialAction: {
-                '@type': 'SearchAction',
-                target: {
-                  '@type': 'EntryPoint',
-                  urlTemplate: 'https://www.vaultzet.shop/shop?q={search_term_string}',
-                },
-                'query-input': 'required name=search_term_string',
-              },
-            }),
-          }}
-        />
 
         {/* Client-Side SPA Route Tracking */}
         <Suspense fallback={null}>

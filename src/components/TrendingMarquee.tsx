@@ -69,7 +69,7 @@ export default function TrendingMarquee() {
             <h2 className="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight leading-tight">
               Trending Bundles Creators Love
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-500 font-normal">
+            <p className="text-xs sm:text-sm text-zinc-600 font-normal">
               Popular ready-to-post packs creators are choosing right now.
             </p>
           </div>
@@ -150,7 +150,7 @@ export default function TrendingMarquee() {
                     <div className="pt-2.5 border-t border-zinc-100 space-y-2.5">
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-2">
-                          <span className="text-xs text-zinc-400 line-through font-medium">
+                          <span className="text-xs text-zinc-600 line-through font-medium">
                             ₹{bundle.personalOriginalPrice}.00
                           </span>
                           <span className="font-display text-xl font-bold text-zinc-950">

@@ -108,7 +108,7 @@ export default function ReelsVideoPreview() {
             <h2 className="font-display text-2xl sm:text-4xl font-bold text-zinc-950 tracking-tight leading-tight">
               Preview the Reels Before You Buy
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-500 font-normal">
+            <p className="text-xs sm:text-sm text-zinc-600 font-normal">
               Watch real samples, check video quality, and choose the bundle that fits your content.
             </p>
           </div>

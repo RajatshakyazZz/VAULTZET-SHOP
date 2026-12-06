@@ -15,8 +15,7 @@ interface ProductPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 300;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
@@ -39,7 +38,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
       robots: { index: false, follow: false },
     };
   }
-  const product = (await fetchCustomProductBySlug(slug, true)) || resolveBundleSlug(slug);
+  const product = (await fetchCustomProductBySlug(slug, false)) || resolveBundleSlug(slug);
 
   if (!product) {
     return {
@@ -245,7 +244,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   if (isKidsSheetIdentifier(slug)) {
     permanentRedirect('/kids-sheet');
   }
-  const product = (await fetchCustomProductBySlug(slug, true)) || resolveBundleSlug(slug);
+  const product = (await fetchCustomProductBySlug(slug, false)) || resolveBundleSlug(slug);
 
   if (!product) {
     notFound();

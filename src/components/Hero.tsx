@@ -124,7 +124,7 @@ export default function Hero({ initialMetrics }: HeroProps) {
               </div>
 
               {/* Subtitle */}
-              <p className="text-[14px] sm:text-[15.5px] text-zinc-500 font-normal max-w-[490px] leading-[1.75]">
+              <p className="text-[14px] sm:text-[15.5px] text-zinc-600 font-normal max-w-[490px] leading-[1.75]">
                 Stop wasting hours searching or editing reels from scratch. Unlock {metrics.totalReelsCompact} curated vertical HD videos across {metrics.bundleCount} bundles with instant Google Drive access.
               </p>
 
@@ -151,7 +151,7 @@ export default function Hero({ initialMetrics }: HeroProps) {
               </div>
 
               {/* Reference Micro-Copy Checkmarks */}
-              <div className="flex flex-wrap items-center gap-4 text-[11.5px] font-medium text-zinc-500 pt-1">
+              <div className="flex flex-wrap items-center gap-4 text-[11.5px] font-medium text-zinc-600 pt-1">
                 <span className="inline-flex items-center gap-1.5">
                   <Zap className="w-3.5 h-3.5 text-emerald-600" />
                   Instant Drive Access
@@ -174,7 +174,7 @@ export default function Hero({ initialMetrics }: HeroProps) {
                   </div>
                   <div>
                     <div className="font-display text-lg font-bold text-zinc-950 leading-none">{metrics.bundleCount}</div>
-                    <div className="text-[10.5px] font-medium text-zinc-500 mt-1">Published Bundles</div>
+                    <div className="text-[10.5px] font-medium text-zinc-600 mt-1">Published Bundles</div>
                   </div>
                 </div>
 
@@ -184,7 +184,7 @@ export default function Hero({ initialMetrics }: HeroProps) {
                   </div>
                   <div>
                     <div className="font-display text-lg font-bold text-zinc-950 leading-none">{metrics.totalReelsCompact}</div>
-                    <div className="text-[10.5px] font-medium text-zinc-500 mt-1">Ready-to-Post Reels</div>
+                    <div className="text-[10.5px] font-medium text-zinc-600 mt-1">Ready-to-Post Reels</div>
                   </div>
                 </div>
 
@@ -194,7 +194,7 @@ export default function Hero({ initialMetrics }: HeroProps) {
                   </div>
                   <div>
                     <div className="font-display text-sm font-bold text-zinc-950 leading-none">Up to 1080P</div>
-                    <div className="text-[10.5px] font-medium text-zinc-500 mt-1">Maximum Quality</div>
+                    <div className="text-[10.5px] font-medium text-zinc-600 mt-1">Maximum Quality</div>
                   </div>
                 </div>
               </div>
@@ -221,7 +221,7 @@ export default function Hero({ initialMetrics }: HeroProps) {
                       width={384}
                       height={683}
                       fetchPriority="high"
-                      decoding="async"
+                      decoding="sync"
                       className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent flex flex-col justify-between p-2.5 text-white">
@@ -250,7 +250,7 @@ export default function Hero({ initialMetrics }: HeroProps) {
                       width={384}
                       height={683}
                       fetchPriority="high"
-                      decoding="async"
+                      decoding="sync"
                       className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent flex flex-col justify-between p-2.5 text-white">
@@ -281,7 +281,7 @@ export default function Hero({ initialMetrics }: HeroProps) {
                       width={384}
                       height={683}
                       fetchPriority="high"
-                      decoding="async"
+                      decoding="sync"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/95 via-black/15 to-transparent flex flex-col justify-between p-3 text-white z-10">
