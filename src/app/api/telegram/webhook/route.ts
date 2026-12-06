@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import {
   TELEGRAM_BOT_TOKEN,
   OWNER_CHAT_ID,
@@ -14,6 +14,30 @@ import {
   handleAdminPanelMessage,
 } from '@/lib/telegramAdminPanel';
 
+export const maxDuration = 60;
+
+// In-memory bounded dedupe cache to prevent repeated execution if Telegram retries an update_id
+const recentUpdateIds = new Set<number>();
+const MAX_RECENT_UPDATES = 500;
+const STALE_MESSAGE_AGE_SECONDS = 180;
+
+function markAndCheckDuplicateUpdate(updateId: unknown): boolean {
+  if (typeof updateId !== 'number' || !Number.isFinite(updateId)) {
+    return false;
+  }
+  if (recentUpdateIds.has(updateId)) {
+    return true;
+  }
+  recentUpdateIds.add(updateId);
+  if (recentUpdateIds.size > MAX_RECENT_UPDATES) {
+    const oldest = recentUpdateIds.values().next().value;
+    if (typeof oldest === 'number') {
+      recentUpdateIds.delete(oldest);
+    }
+  }
+  return false;
+}
+
 async function answerCallbackQuery(callbackQueryId: string, text?: string) {
   try {
     await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/answerCallbackQuery`, {
@@ -27,24 +51,10 @@ async function answerCallbackQuery(callbackQueryId: string, text?: string) {
   } catch {}
 }
 
-/**
- * POST /api/telegram/webhook
- * Receives live commands & button clicks from Telegram
- * Strictly authorized to configured Admin user IDs (5950203511 and 6206169480)
- */
-export async function POST(request: Request) {
+async function processTelegramUpdate(update: any): Promise<void> {
   try {
-    // 0. Secret Token Validation (if configured in environment)
-    const secretHeader = request.headers.get('x-telegram-bot-api-secret-token');
-    const configuredSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
-    if (configuredSecret && secretHeader !== configuredSecret) {
-      return NextResponse.json({ error: 'Unauthorized secret token' }, { status: 401 });
-    }
-
-    const update = await request.json();
-
     // 1. Handle Inline Button Clicks (callback_query)
-    if (update.callback_query) {
+    if (update?.callback_query) {
       const cb = update.callback_query;
       const fromId = String(cb.from?.id || '');
       const chatId = String(cb.message?.chat?.id || '');
@@ -52,7 +62,7 @@ export async function POST(request: Request) {
 
       if (!isAuthorizedTelegramAdmin(fromId, chatId)) {
         await answerCallbackQuery(cb.id, '⛔ Unauthorized: Restricted to authorized administrators.');
-        return NextResponse.json({ ok: true });
+        return;
       }
 
       const action = String(cb.data || '');
@@ -66,7 +76,7 @@ export async function POST(request: Request) {
         messageId
       );
       if (handledByPanel) {
-        return NextResponse.json({ ok: true });
+        return;
       }
 
       await answerCallbackQuery(cb.id);
@@ -75,25 +85,25 @@ export async function POST(request: Request) {
       if (action.startsWith('reseller_')) {
         const uid = action.replace('reseller_', '');
         await handleAdminTelegramCommand(`/reseller ${uid}`, fromId, chatId);
-        return NextResponse.json({ ok: true });
+        return;
       }
       if (action.startsWith('products_')) {
         const uid = action.replace('products_', '');
         await handleAdminTelegramCommand(`/products ${uid}`, fromId, chatId);
-        return NextResponse.json({ ok: true });
+        return;
       }
       if (action.startsWith('wallet_')) {
         const uid = action.replace('wallet_', '');
         await handleAdminTelegramCommand(`/wallet ${uid}`, fromId, chatId);
-        return NextResponse.json({ ok: true });
+        return;
       }
       if (action === 'cmd_report') {
         await handleAdminTelegramCommand('/report', fromId, chatId);
-        return NextResponse.json({ ok: true });
+        return;
       }
       if (action === 'cmd_topresellers') {
         await handleAdminTelegramCommand('/topresellers', fromId, chatId);
-        return NextResponse.json({ ok: true });
+        return;
       }
 
       // 1C. Store commands fallback
@@ -109,13 +119,13 @@ export async function POST(request: Request) {
         await sendStoreCommandReport('help');
       }
 
-      return NextResponse.json({ ok: true });
+      return;
     }
 
     // 2. Handle Text Commands & Footer Keyboard Button Clicks
-    const msg = update.message || update.edited_message;
+    const msg = update?.message || update?.edited_message;
     if (!msg) {
-      return NextResponse.json({ ok: true });
+      return;
     }
 
     const chatId = String(msg.chat?.id || '');
@@ -124,7 +134,7 @@ export async function POST(request: Request) {
     // Strict authorized admin check
     if (!isAuthorizedTelegramAdmin(fromId, chatId)) {
       console.warn(`[Telegram Webhook] Rejected unauthorized message from fromId=${fromId}, chatId=${chatId}`);
-      return NextResponse.json({ ok: true });
+      return;
     }
 
     const rawText = String(msg.text || '').trim();
@@ -133,13 +143,13 @@ export async function POST(request: Request) {
     // (Handles 5-row persistent footer buttons, conversational search, and all 10 sections)
     const handledByAdminPanel = await handleAdminPanelMessage(rawText, fromId, chatId);
     if (handledByAdminPanel) {
-      return NextResponse.json({ ok: true });
+      return;
     }
 
     // 2B. Legacy Reseller Commands Fallback
     const handledByReseller = await handleAdminTelegramCommand(rawText, fromId, chatId);
     if (handledByReseller) {
-      return NextResponse.json({ ok: true });
+      return;
     }
 
     // 2C. Legacy Store Commands Fallback
@@ -156,6 +166,48 @@ export async function POST(request: Request) {
       await sendStoreCommandReport('night_summary');
     } else if (cmd === '/start' || cmd === '/help' || cmd === 'help' || cmd === 'menu') {
       await sendStoreCommandReport('help');
+    }
+  } catch (err: any) {
+    console.error('Telegram webhook async processing error:', err);
+  }
+}
+
+/**
+ * POST /api/telegram/webhook
+ * Receives live commands & button clicks from Telegram
+ * Strictly authorized to configured Admin user IDs (5950203511 and 6206169480)
+ * Immediately acknowledges Telegram (HTTP 200) and runs Firestore queries inside after()
+ * so slow database reads can never cause "Read timeout expired" retry loops.
+ */
+export async function POST(request: Request) {
+  try {
+    // 0. Secret Token Validation (if configured in environment)
+    const secretHeader = request.headers.get('x-telegram-bot-api-secret-token');
+    const configuredSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    if (configuredSecret && secretHeader !== configuredSecret) {
+      return NextResponse.json({ error: 'Unauthorized secret token' }, { status: 401 });
+    }
+
+    const update = await request.json();
+
+    if (markAndCheckDuplicateUpdate(update?.update_id)) {
+      return NextResponse.json({ ok: true, deduplicated: true });
+    }
+
+    const incomingMsg = update?.message || update?.edited_message;
+    if (
+      !update?.callback_query &&
+      incomingMsg &&
+      typeof incomingMsg.date === 'number' &&
+      Math.floor(Date.now() / 1000) - incomingMsg.date > STALE_MESSAGE_AGE_SECONDS
+    ) {
+      return NextResponse.json({ ok: true, stale: true });
+    }
+
+    if (update?.callback_query || incomingMsg) {
+      after(async () => {
+        await processTelegramUpdate(update);
+      });
     }
 
     return NextResponse.json({ ok: true });

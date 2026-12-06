@@ -122,7 +122,9 @@ export async function fetchAllWithdrawals(): Promise<WithdrawalRequest[]> {
   }
 }
 
-export async function fetchAllWalletTransactions(): Promise<WalletTransaction[]> {
+export async function fetchAllWalletTransactions(
+  preloadedResellers?: Awaited<ReturnType<typeof getAllResellersAnalytics>>
+): Promise<WalletTransaction[]> {
   const list: WalletTransaction[] = [];
   if (db) {
     try {
@@ -134,9 +136,11 @@ export async function fetchAllWalletTransactions(): Promise<WalletTransaction[]>
   }
   if (list.length === 0) {
     try {
-      const resellers = await getAllResellersAnalytics();
-      for (const r of resellers) {
-        const txs = await getResellerTransactions(r.profile.userId);
+      const resellers = preloadedResellers ?? (await getAllResellersAnalytics());
+      const perReseller = await Promise.all(
+        resellers.map((r) => getResellerTransactions(r.profile.userId).catch(() => []))
+      );
+      for (const txs of perReseller) {
         list.push(...txs);
       }
     } catch {}
@@ -868,11 +872,11 @@ export async function renderWalletsMenu(
   sub: 'summary' | 'pending' | 'available' | 'reserved' | 'transactions' = 'summary'
 ): Promise<boolean> {
   clearSessionAction(chatId);
-  const [resellers, withdrawals, transactions] = await Promise.all([
+  const [resellers, withdrawals] = await Promise.all([
     getAllResellersAnalytics(),
     fetchAllWithdrawals(),
-    fetchAllWalletTransactions(),
   ]);
+  const transactions = sub === 'transactions' ? await fetchAllWalletTransactions(resellers) : [];
 
   const totalAvailable = resellers.reduce((sum, r) => sum + (r.wallet.availableBalance || 0), 0);
   const totalPending = resellers.reduce((sum, r) => sum + (r.wallet.pendingBalance || 0), 0);
