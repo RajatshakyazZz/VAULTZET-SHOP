@@ -196,12 +196,6 @@ export default function RootLayout({
     <html lang="en-IN" suppressHydrationWarning className={`${dmSans.variable} ${spaceGrotesk.variable}`}>
       <head>
         <meta httpEquiv="Content-Security-Policy" content="upgrade-insecure-requests" />
-        {GSC_VERIFICATION && (
-          <meta name="google-site-verification" content={GSC_VERIFICATION} />
-        )}
-        {BING_VERIFICATION && (
-          <meta name="msvalidate.01" content={BING_VERIFICATION} />
-        )}
         <link rel="preconnect" href="https://reelsbundles.in" />
         <link rel="dns-prefetch" href="https://reelsbundles.in" />
         <link rel="preconnect" href="https://www.googletagmanager.com" />
@@ -211,12 +205,12 @@ export default function RootLayout({
         {ADSENSE_CLIENT_ID && (
           <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />
         )}
+      </head>
+      <body suppressHydrationWarning className="min-h-screen flex flex-col antialiased selection:bg-red-600 selection:text-white pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-      </head>
-      <body suppressHydrationWarning className="min-h-screen flex flex-col antialiased selection:bg-red-600 selection:text-white pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
         {/* Global Storefront Red Dots Grid Background */}
         <div aria-hidden="true" className="vz-store-dot-grid" />
         {/* Single Consolidated Meta Pixel (suppressed automatically on /kids-sheet standalone funnel) */}

@@ -615,12 +615,7 @@ function ensureMetaPixelInitialized(targetPixelId: string = PRIMARY_META_PIXEL_I
       const t = document.createElement('script');
       t.async = true;
       t.src = 'https://connect.facebook.net/en_US/fbevents.js';
-      const s = document.getElementsByTagName('script')[0];
-      if (s && s.parentNode) {
-        s.parentNode.insertBefore(t, s);
-      } else {
-        (document.head || document.body || document.documentElement).appendChild(t);
-      }
+      (document.body || document.head || document.documentElement).appendChild(t);
     }
   }
 

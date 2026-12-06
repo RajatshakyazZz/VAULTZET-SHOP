@@ -47,6 +47,7 @@ export default function FloatingSheruButton() {
     >
       <Link
         href="/product/2000-gta-6-viral-reels-bundle"
+        prefetch={false}
         className="relative group block cursor-pointer"
       >
         <span className="sr-only">2000+ GTA 6 Viral Reels Bundle - ₹99</span>
@@ -83,7 +84,7 @@ export default function FloatingSheruButton() {
 
           {/* ₹99 Pill on Bottom */}
           <div className="absolute bottom-0.5 inset-x-0 flex justify-center">
-            <span className="px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[8.5px] sm:text-[9.5px] font-black shadow-xs tracking-tight">
+            <span className="px-1.5 py-0.2 rounded-full bg-emerald-700 text-white text-[8.5px] sm:text-[9.5px] font-black shadow-xs tracking-tight">
               ₹99
             </span>
           </div>

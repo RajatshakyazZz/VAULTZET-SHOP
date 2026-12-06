@@ -260,6 +260,7 @@ export default function Header() {
                       <Link
                         key={bundle.id}
                         href={`/product/${bundle.slug}`}
+                        prefetch={false}
                         onClick={() => setIsDropdownOpen(false)}
                         className="flex items-center gap-3 p-2 rounded-md hover:bg-red-50/70 transition-colors group"
                       >
@@ -429,6 +430,7 @@ export default function Header() {
                     <Link
                       key={bundle.id}
                       href={`/product/${bundle.slug}`}
+                      prefetch={false}
                       onClick={() => {
                         setIsMobileSearchOpen(false);
                         setIsDropdownOpen(false);
@@ -485,6 +487,7 @@ export default function Header() {
                 <Link
                   key={link.name}
                   href={link.href}
+                  prefetch={false}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="block px-3.5 py-2.5 rounded-md text-[15px] font-bold text-zinc-900 hover:bg-red-50 active:bg-red-100"
                 >

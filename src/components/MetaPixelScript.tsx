@@ -32,13 +32,14 @@ function MetaPixelScriptInner({ pixelId }: MetaPixelScriptProps) {
             n.queue=[];n.disablePushState=!0;
             if(!b.querySelector('script[src*="fbevents.js"]')){
               t=b.createElement(e);t.async=!0;
-              t.src=v;s=b.getElementsByTagName(e)[0];
-              if(s && s.parentNode){s.parentNode.insertBefore(t,s);}
-              else{(b.head||b.body||b.documentElement).appendChild(t);}
+              t.src=v;
+              (b.body||b.head||b.documentElement).appendChild(t);
             }}(window, document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
-            if(window.__vzMetaPixelInited !== '${pixelId}') {
+            window.__vzInitedMetaPixels = window.__vzInitedMetaPixels || {};
+            if(window.__vzMetaPixelInited !== '${pixelId}' && !window.__vzInitedMetaPixels['${pixelId}']) {
               window.__vzMetaPixelInited = '${pixelId}';
+              window.__vzInitedMetaPixels['${pixelId}'] = true;
               window.fbq('init', '${pixelId}');
             }
           } catch(e) {}

@@ -155,7 +155,7 @@ export default function MembershipPlans({ initialMetrics }: MembershipPlansProps
                     {isReseller ? 'RESELLER ACCESS' : 'PERSONAL ACCESS'}
                   </span>
                   <h3 className="font-display text-xl sm:text-[22px] font-bold text-zinc-950 leading-snug">
-                    <Link href={`/product/${targetProductSlug}`} className="hover:text-red-600 transition-colors">
+                    <Link href={`/product/${targetProductSlug}`} prefetch={false} className="hover:text-red-600 transition-colors">
                       {currentPlan.name}
                     </Link>
                   </h3>
@@ -223,6 +223,7 @@ export default function MembershipPlans({ initialMetrics }: MembershipPlansProps
 
           <Link
             href={`/product/${targetProductSlug}`}
+            prefetch={false}
             className="w-full py-3.5 sm:py-4 px-6 vz-btn-red text-sm uppercase tracking-wide flex items-center justify-center gap-2"
           >
             <span>{isReseller ? 'Get Reseller Access' : 'Get Personal Access'}</span>

@@ -57,6 +57,7 @@ export default async function HomePage() {
       <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 overflow-hidden">
         <Link
           href={`/product/${gta6Product?.slug || '2000-gta-6-viral-reels-bundle'}`}
+          prefetch={false}
           className="w-full flex items-center justify-between gap-2 p-2.5 sm:py-2.5 sm:px-4 rounded-lg bg-zinc-950 text-white shadow-sm hover:border-red-500/60 transition-all border border-zinc-800 group overflow-hidden"
         >
           <div className="flex items-center gap-2.5 min-w-0 max-w-full overflow-hidden">
