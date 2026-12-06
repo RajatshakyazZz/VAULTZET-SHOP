@@ -18,6 +18,7 @@ import {
   uploadMultipleImagesToHostinger,
   uploadPreviewVideoToHostinger,
   type HostingerStorageStatus,
+  type HostingerUploadProgress,
 } from '../../lib/hostingerMedia';
 
 interface ProductMediaFieldsProps {
@@ -56,6 +57,10 @@ export default function ProductMediaFields({
     index: number;
     total: number;
     percent: number;
+    loadedMb: string;
+    totalMb: string;
+    mbPerSec?: number;
+    phase?: 'uploading' | 'finalizing';
   } | null>(null);
   const [galleryProgress, setGalleryProgress] = useState<{ done: number; total: number } | null>(null);
   const [isDraggingCover, setIsDraggingCover] = useState(false);
@@ -101,20 +106,60 @@ export default function ProductMediaFields({
   const handleVideoUpload = async (files?: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
     const fileList = Array.from(files);
-    const uploadedUrls: string[] = [];
+    const totalBytesAll = fileList.reduce((acc, f) => acc + (f.size || 0), 0);
+    const perFileLoaded = new Array<number>(fileList.length).fill(0);
+    const results = new Array<string>(fileList.length);
+    let completedCount = 0;
+
+    const updateAggregatedProgress = (info: HostingerUploadProgress, fileIdx: number) => {
+      perFileLoaded[fileIdx] = Math.min(fileList[fileIdx].size, info.loadedBytes);
+      const loadedAll = perFileLoaded.reduce((a, b) => a + b, 0);
+      const overallPct =
+        totalBytesAll > 0
+          ? info.phase === 'finalizing' && completedCount === fileList.length - 1
+            ? Math.max(98, info.percent)
+            : Math.min(99, Math.max(1, Math.round((loadedAll / totalBytesAll) * 100)))
+          : info.percent;
+      setVideoUploadState({
+        index: Math.min(fileList.length, completedCount + 1),
+        total: fileList.length,
+        percent: overallPct,
+        loadedMb: (loadedAll / (1024 * 1024)).toFixed(1),
+        totalMb: (totalBytesAll / (1024 * 1024)).toFixed(1),
+        mbPerSec: info.mbPerSec,
+        phase: info.phase,
+      });
+    };
 
     try {
-      for (let i = 0; i < fileList.length; i++) {
-        setVideoUploadState({ index: i + 1, total: fileList.length, percent: 0 });
-        const uploaded = await uploadPreviewVideoToHostinger(fileList[i], {
-          folder: 'product-videos',
-          onProgress: (percent) => {
-            setVideoUploadState({ index: i + 1, total: fileList.length, percent });
-          },
-        });
-        uploadedUrls.push(uploaded.url);
-      }
+      setVideoUploadState({
+        index: 1,
+        total: fileList.length,
+        percent: 1,
+        loadedMb: '0.0',
+        totalMb: (totalBytesAll / (1024 * 1024)).toFixed(1),
+        phase: 'uploading',
+      });
 
+      let cursor = 0;
+      const concurrency = Math.min(2, fileList.length);
+      const workers = Array.from({ length: concurrency }, async () => {
+        while (true) {
+          const i = cursor++;
+          if (i >= fileList.length) break;
+          const uploaded = await uploadPreviewVideoToHostinger(fileList[i], {
+            folder: 'product-videos',
+            onProgress: (info) => updateAggregatedProgress(info, i),
+          });
+          perFileLoaded[i] = fileList[i].size;
+          completedCount += 1;
+          results[i] = uploaded.url;
+        }
+      });
+
+      await Promise.all(workers);
+
+      const uploadedUrls = results.filter(Boolean);
       const merged = Array.from(new Set([...previewVideoUrls, ...uploadedUrls]));
       onChangePreviewVideoUrl(merged.join('\n'));
       onNotifySuccess(
@@ -379,8 +424,17 @@ export default function ProductMediaFields({
                 style={{ width: `${videoUploadState.percent}%` }}
               />
             </div>
-            <p className="text-[10px] font-semibold text-zinc-600">
-              Uploading clip {videoUploadState.index} of {videoUploadState.total} to Hostinger Storage ({videoUploadState.percent}%)...
+            <p className="text-[10px] font-semibold text-zinc-600 flex items-center justify-between gap-2">
+              <span>
+                {videoUploadState.phase === 'finalizing'
+                  ? `Saving clip ${videoUploadState.index}/${videoUploadState.total} on Hostinger NVMe...`
+                  : `Uploading ${videoUploadState.index}/${videoUploadState.total}: ${videoUploadState.loadedMb} / ${videoUploadState.totalMb} MB (${videoUploadState.percent}%)`}
+              </span>
+              {typeof videoUploadState.mbPerSec === 'number' && videoUploadState.mbPerSec > 0 && (
+                <span className="font-mono text-emerald-700 font-bold">
+                  {videoUploadState.mbPerSec} MB/s
+                </span>
+              )}
             </p>
           </div>
         )}
@@ -403,7 +457,7 @@ export default function ProductMediaFields({
                   key={`${url}-${idx}`}
                   className="relative group rounded-lg border border-zinc-200 bg-white overflow-hidden flex items-center gap-2.5 p-2"
                 >
-                  <div className="w-16 h-12 rounded bg-zinc-950 overflow-hidden shrink-0 flex items-center justify-center">
+                  <div className="w-11 aspect-[9/16] rounded-md bg-zinc-950 overflow-hidden shrink-0 flex items-center justify-center border border-zinc-200">
                     {isGif ? (
                       <img src={url} alt={`GIF ${idx + 1}`} className="w-full h-full object-cover" />
                     ) : isDirectVideo ? (

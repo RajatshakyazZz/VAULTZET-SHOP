@@ -65,6 +65,7 @@ import Gta6GrowthProofSection from '@/components/gta6/Gta6GrowthProofSection';
 import Gta6SeoGuideSection from '@/components/gta6/Gta6SeoGuideSection';
 import SmoothReveal from '@/components/gta6/SmoothReveal';
 import ProductVideoPreviewCard from '@/components/ProductVideoPreviewCard';
+import { extractProductVideoPreviews } from '@/lib/videoEmbed';
 import { VERIFIED_REVIEWS, STORE_REVIEWS_COUNT, STORE_RATING } from '@/data/reviews';
 import { SUPPORTED_PAYMENT_METHODS } from '@/data/paymentMethods';
 
@@ -391,14 +392,22 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
               </div>
             )}
 
-            {/* Admin-Controlled Product Video / GIF Preview */}
-            <ProductVideoPreviewCard
-              title={p.title}
-              previewVideoUrl={p.previewVideoUrl}
-              previewVideoUrls={p.previewVideoUrls}
-              enabled={p.previewVideoEnabled !== false}
-              posterImage={optimizeImageUrl(currentImage, 768)}
-            />
+            {p.previewVideoEnabled !== false &&
+              extractProductVideoPreviews(p.previewVideoUrl, p.previewVideoUrls).length > 0 && (
+                <a
+                  href="#product-video-previews"
+                  className="w-full px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100/80 border border-red-200 text-red-700 text-xs font-extrabold flex items-center justify-between gap-2 transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Video className="w-4 h-4 text-red-600 shrink-0" />
+                    <span>
+                      Watch 9:16 Sample Video Preview (
+                      {extractProductVideoPreviews(p.previewVideoUrl, p.previewVideoUrls).length})
+                    </span>
+                  </span>
+                  <ChevronDown className="w-4 h-4 shrink-0" />
+                </a>
+              )}
 
             {/* GTA 6 Zero-Bandwidth Drive Folder Proof */}
             {isGta6Page && (
@@ -631,6 +640,18 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             </div>
           </div>
         </section>
+
+        {/* FULL-WIDTH 9:16 PRODUCT VIDEO / GIF PREVIEW SHOWCASE (PC & MOBILE) */}
+        <ProductVideoPreviewCard
+          title={p.title}
+          previewVideoUrl={p.previewVideoUrl}
+          previewVideoUrls={p.previewVideoUrls}
+          enabled={p.previewVideoEnabled !== false}
+          posterImage={optimizeImageUrl(currentImage, 768)}
+          price={activePrice}
+          resolution={getSpecResolutionLabel(p.resolution)}
+          onBuyClick={triggerPrimaryBuy}
+        />
 
         {/* SECTION 2: "EVERYTHING YOU NEED TO CREATE" COLLAPSIBLE OVERVIEW CARD */}
         <section className="bg-white rounded-xl border border-zinc-200 p-4 sm:p-6 shadow-2xs space-y-3">

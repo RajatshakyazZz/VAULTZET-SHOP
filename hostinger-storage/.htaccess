@@ -10,8 +10,9 @@
 # 2. Prevent directory listing
 Options -Indexes
 
-# 3. Never allow script execution inside uploads/
+# 3. Never allow script execution inside uploads/ or direct access to temporary chunk assembly dir
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  RewriteRule ^uploads/\.chunks(/|$) - [F,L,NC]
   RewriteRule ^uploads/.*\.(php|phtml|php3|php4|php5|phar|cgi|pl|sh|py)$ - [F,L,NC]
 </IfModule>
