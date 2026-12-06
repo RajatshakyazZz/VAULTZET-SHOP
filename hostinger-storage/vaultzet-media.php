@@ -126,7 +126,7 @@ function looksLikeVideoBinary(string $tmpPath, string $ext): bool {
 }
 
 // 1. Verify secret token strictly (server header OR short-lived signed upload token on POST)
-if ($CONFIGURED_SECRET === 'REPLACE_WITH_YOUR_SECRET_TOKEN' || strlen($CONFIGURED_SECRET) < 16) {
+if ($CONFIGURED_SECRET === '' || strpos($CONFIGURED_SECRET, 'REPLACE_WITH_') === 0 || strlen($CONFIGURED_SECRET) < 16) {
     jsonResponse(500, [
         'ok' => false,
         'error' => 'VAULTZET_MEDIA_SECRET is not configured in vaultzet-media.php yet.',
