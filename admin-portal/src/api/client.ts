@@ -15,7 +15,6 @@ import {
   initialPlugins,
   initialThemes,
   initialConnectorStatus,
-  initialPgBridge,
   initialDnpMeta,
   initialMmc,
   initialRankMath,
@@ -41,7 +40,6 @@ import {
   WpPlugin,
   WpTheme,
   ConnectorStatus,
-  PgBridgeConfig,
   DnpMetaConfig,
   MmcAnalyticsConfig,
   RankMathConfig,
@@ -2628,47 +2626,29 @@ class PortalApiClient {
   // ==========================================
   // 16. SETTINGS & INTEGRATIONS
   // ==========================================
-  async getCashfreeConfig(): Promise<PgBridgeConfig> {
-    if (db) {
+  async getCashfreeDiagnostics(): Promise<{
+    configured: boolean;
+    appId: string;
+    secretKey: string;
+    environment: string;
+    apiVersion: string;
+    returnUrl: string;
+    source: string;
+    instructions?: string;
+  }> {
+    if (typeof window !== 'undefined') {
       try {
-        const snap = await getDoc(doc(db, 'store_settings', 'cashfree'));
-        if (snap.exists()) {
-          const data = snap.data() as PgBridgeConfig;
-          this.saveSettingLocally('cashfree', data);
-          return data;
-        }
-      } catch (e) {
-        console.warn('Firestore cashfree config fetch error, using local cache:', e);
-      }
+        localStorage.removeItem('vaultzet_setting_cashfree');
+      } catch {}
     }
-    return this.getSavedSetting('cashfree', initialPgBridge);
-  }
-
-  async updateCashfreeConfig(config: PgBridgeConfig): Promise<PgBridgeConfig> {
-    const clean = sanitizePayload(config);
-    this.saveSettingLocally('cashfree', clean);
-    if (db) {
-      try {
-        await setDoc(doc(db, 'store_settings', 'cashfree'), clean, { merge: true });
-      } catch (e) {
-        console.warn('Firestore cashfree config update error:', e);
-      }
-    }
-    await logAdminAction({
-      adminEmail: 'admin@vaultzet.shop',
-      action: 'UPDATE_CASHFREE_CONFIG',
-      module: 'Payments',
-      details: `Updated Cashfree Gateway credentials (Env: ${clean.environment || 'PRODUCTION'})`,
+    const res = await fetch(`${getStoreApiBase()}/api/payment/cashfree/diagnostics`, {
+      method: 'GET',
+      cache: 'no-store',
     });
-    return clean;
-  }
-
-  async getPgBridgeConfig(): Promise<PgBridgeConfig> {
-    return this.getCashfreeConfig();
-  }
-
-  async updatePgBridgeConfig(config: PgBridgeConfig): Promise<PgBridgeConfig> {
-    return this.updateCashfreeConfig(config);
+    if (!res.ok) {
+      throw new Error(`Cashfree diagnostics unavailable (HTTP ${res.status})`);
+    }
+    return res.json();
   }
 
   async getDnpMetaConfig(): Promise<DnpMetaConfig> {

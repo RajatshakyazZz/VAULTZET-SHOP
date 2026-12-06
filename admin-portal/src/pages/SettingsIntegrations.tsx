@@ -16,16 +16,12 @@ import {
   ArrowUpRight,
   ShieldCheck,
   Flame,
-  Eye,
-  EyeOff,
   ExternalLink,
-  Key,
   Lock,
 } from 'lucide-react';
 import { portalApi } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import {
-  PgBridgeConfig,
   DnpMetaConfig,
   MmcAnalyticsConfig,
   RankMathConfig,
@@ -38,9 +34,15 @@ export default function SettingsIntegrations() {
   const [activeTab, setActiveTab] = useState<'pg' | 'meta' | 'analytics' | 'seo' | 'cache'>('pg');
 
   // Queries
-  const { data: pgConfig, isLoading: pgLoading } = useQuery<PgBridgeConfig>({
-    queryKey: ['pg-bridge'],
-    queryFn: () => portalApi.getPgBridgeConfig(),
+  const {
+    data: pgDiagnostics,
+    isLoading: pgLoading,
+    isFetching: pgRefreshing,
+    refetch: refetchPgDiagnostics,
+  } = useQuery({
+    queryKey: ['cashfree-diagnostics'],
+    queryFn: () => portalApi.getCashfreeDiagnostics(),
+    retry: 1,
   });
 
   const { data: dnpMeta, isLoading: metaLoading } = useQuery<DnpMetaConfig>({
@@ -64,24 +66,12 @@ export default function SettingsIntegrations() {
   });
 
   // Local form states
-  const [pgForm, setPgForm] = useState<Partial<PgBridgeConfig> | null>(null);
   const [seoForm, setSeoForm] = useState<Partial<RankMathConfig> | null>(null);
   const [dnpForm, setDnpForm] = useState<Partial<DnpMetaConfig> | null>(null);
   const [mmcForm, setMmcForm] = useState<Partial<MmcAnalyticsConfig> | null>(null);
   const [liteSpeedForm, setLiteSpeedForm] = useState<Partial<LiteSpeedConfig> | null>(null);
-  const [showSecret, setShowSecret] = useState(false);
 
   // Sync state when data arrives
-  React.useEffect(() => {
-    if (pgConfig) {
-      setPgForm({
-        ...pgConfig,
-        return_url: (pgConfig.return_url || 'https://vaultzet.shop/api/payment/cashfree/return')
-          .replace('store.vaultzet.shop', 'vaultzet.shop'),
-      });
-    }
-  }, [pgConfig]);
-
   React.useEffect(() => {
     if (rankMath) setSeoForm(rankMath);
   }, [rankMath]);
@@ -99,24 +89,6 @@ export default function SettingsIntegrations() {
   }, [liteSpeed]);
 
   // Mutations
-  const updatePgMutation = useMutation({
-    mutationFn: (updated: PgBridgeConfig) => portalApi.updatePgBridgeConfig(updated),
-    onSuccess: () => {
-      addToast({
-        type: 'success',
-        title: 'Cashfree Gateway Saved',
-        message: 'Cashfree API credentials updated and synced with Storefront.',
-      });
-      queryClient.invalidateQueries({ queryKey: ['pg-bridge'] });
-    },
-    onError: (err: any) => {
-      addToast({
-        type: 'error',
-        title: 'Failed to update Cashfree Config',
-        message: err.message,
-      });
-    },
-  });
 
   const updateSeoMutation = useMutation({
     mutationFn: (updated: RankMathConfig) => portalApi.updateRankMathConfig(updated),
@@ -185,41 +157,26 @@ export default function SettingsIntegrations() {
     },
   });
 
-  const handleTestCallback = () => {
-    if (!pgForm?.app_id || !pgForm?.secret_key) {
+  const handleRefreshCashfreeStatus = async () => {
+    const res = await refetchPgDiagnostics();
+    if (res.data?.configured) {
+      addToast({
+        type: 'success',
+        title: 'Cashfree Active',
+        message: `Connected in ${res.data.environment} mode (${res.data.appId}).`,
+      });
+    } else {
       addToast({
         type: 'warning',
-        title: 'Missing Credentials',
-        message: 'Please enter your Cashfree App ID and Secret Key first.',
+        title: 'Cashfree Not Detected',
+        message: res.data?.instructions || 'Ensure CASHFREE_APP_ID and CASHFREE_SECRET_KEY are set on Storefront server.',
       });
-      return;
     }
-    addToast({
-      type: 'info',
-      title: 'Cashfree Test Check',
-      message: `Environment: ${pgForm.environment || 'PRODUCTION'} | API Version: ${pgForm.api_version || '2023-08-01'}. Credentials ready for checkout.`,
-    });
-  };
-
-  const handleProcessorVerify = () => {
-    if (!pgForm?.app_id || !pgForm?.secret_key) {
-      addToast({
-        type: 'warning',
-        title: 'Credentials Required',
-        message: 'Please fill in App ID and Secret Key before verifying.',
-      });
-      return;
-    }
-    addToast({
-      type: 'success',
-      title: 'Cashfree Verification Ready',
-      message: 'Cashfree credentials formatted and validated. Ready to process live customer orders.',
-    });
   };
 
   const isLoadingAny = pgLoading || metaLoading || mmcLoading || seoLoading || cacheLoading;
 
-  if (isLoadingAny && !pgConfig) {
+  if (isLoadingAny && !pgDiagnostics && !dnpMeta && !mmc && !rankMath && !liteSpeed) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <RotateCcw className="w-8 h-8 text-red-600 animate-spin" />
@@ -268,30 +225,26 @@ export default function SettingsIntegrations() {
         })}
       </div>
 
-      {/* TAB 1: CASHFREE PAYMENT GATEWAY */}
-      {activeTab === 'pg' && pgForm && (
+      {/* TAB 1: CASHFREE PAYMENT GATEWAY (Read-Only Server Environment Status) */}
+      {activeTab === 'pg' && (
         <div className="space-y-6">
           <div className="p-6 rounded-lg bg-white border border-zinc-200 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-zinc-200 gap-4">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="text-base font-bold text-zinc-950 flex items-center gap-2">
                     <CreditCard className="w-5 h-5 text-red-600" />
                     Cashfree Payment Gateway
                   </h3>
                   <span className={`px-2.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
-                    pgForm.enabled
+                    pgDiagnostics?.configured
                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                       : 'bg-red-50 text-red-700 border border-red-200'
                   }`}>
-                    {pgForm.enabled ? 'Active' : 'Disabled'}
+                    {pgDiagnostics?.configured ? 'Active & Connected' : pgLoading ? 'Checking...' : 'Not Configured'}
                   </span>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                    pgForm.environment === 'PRODUCTION'
-                      ? 'bg-zinc-100 text-zinc-700 border border-zinc-200'
-                      : 'bg-amber-50 text-amber-700 border border-amber-200'
-                  }`}>
-                    {pgForm.environment === 'PRODUCTION' ? 'Live Production' : 'Sandbox Test'}
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-zinc-100 text-zinc-700 border border-zinc-200">
+                    {pgDiagnostics?.environment || 'PRODUCTION'}
                   </span>
                 </div>
                 <p className="text-xs text-zinc-500 mt-1">
@@ -311,129 +264,66 @@ export default function SettingsIntegrations() {
                 </a>
                 <button
                   type="button"
-                  onClick={handleProcessorVerify}
-                  className="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-700/30 text-xs font-bold text-red-600 border border-red-200 transition-all flex items-center gap-1.5"
+                  onClick={handleRefreshCashfreeStatus}
+                  disabled={pgRefreshing}
+                  className="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-bold text-red-600 border border-red-200 transition-all flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>Verify Status</span>
+                  <RotateCcw className={`w-3.5 h-3.5 ${pgRefreshing ? 'animate-spin' : ''}`} />
+                  <span>{pgRefreshing ? 'Checking...' : 'Refresh Status'}</span>
                 </button>
               </div>
             </div>
 
-            {/* Gateway Status Switch */}
-            <div className="flex items-center justify-between p-4 rounded-md bg-zinc-50 border border-zinc-200">
-              <div className="space-y-0.5">
-                <div className="text-xs font-bold text-zinc-950">Enable Cashfree on Storefront</div>
-                <div className="text-[11px] text-zinc-500">
-                  When active, customers on vaultzet.shop will checkout via Cashfree Gateway.
-                </div>
+            {/* Security Lock Banner */}
+            <div className="flex items-start gap-3 p-4 rounded-md bg-zinc-50 border border-zinc-200">
+              <div className="w-8 h-8 rounded-md bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+                <Lock className="w-4 h-4 text-emerald-700" />
               </div>
-              <button
-                type="button"
-                onClick={() => setPgForm({ ...pgForm, enabled: !pgForm.enabled })}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                  pgForm.enabled ? 'bg-red-600' : 'bg-zinc-200'
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    pgForm.enabled ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
+              <div className="space-y-1">
+                <div className="text-xs font-bold text-zinc-950 flex items-center gap-1.5">
+                  <span>Managed via Storefront Server Environment Variables</span>
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                </div>
+                <p className="text-[11px] text-zinc-600 leading-relaxed">
+                  For security, Cashfree API key and Secret Key editing from the browser Admin Panel is disabled. Keys are read directly from your Hostinger Storefront environment variables (<code className="font-mono text-zinc-800">CASHFREE_APP_ID</code> &amp; <code className="font-mono text-zinc-800">CASHFREE_SECRET_KEY</code>).
+                </p>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div>
-                <label className="text-xs font-bold text-zinc-700 flex items-center gap-1.5">
-                  <span>Environment Mode</span>
-                </label>
-                <select
-                  value={pgForm.environment || 'PRODUCTION'}
-                  onChange={(e) => setPgForm({ ...pgForm, environment: e.target.value as any })}
-                  className="w-full mt-1.5 px-3 py-2 rounded-md bg-zinc-50 border border-zinc-300 text-xs text-zinc-950 focus:outline-none focus:border-red-600 font-medium"
-                >
-                  <option value="PRODUCTION">PRODUCTION (Real live payments - api.cashfree.com)</option>
-                  <option value="SANDBOX">SANDBOX (Test mode - sandbox.cashfree.com)</option>
-                </select>
-                <p className="text-[10px] text-zinc-500 mt-1">Select PRODUCTION when receiving real customer payments.</p>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-zinc-700 flex items-center gap-1.5">
-                  <Key className="w-3.5 h-3.5 text-red-600" />
-                  <span>Cashfree App ID (Client ID)</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. CF123456... or your App ID"
-                  value={pgForm.app_id || ''}
-                  onChange={(e) => setPgForm({ ...pgForm, app_id: e.target.value })}
-                  className="w-full mt-1.5 px-3 py-2 rounded-md bg-zinc-50 border border-zinc-300 text-xs text-zinc-950 focus:outline-none focus:border-red-600 font-mono"
-                />
-                <p className="text-[10px] text-zinc-500 mt-1">Found in Cashfree Dashboard &gt; Developers &gt; API Keys.</p>
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="text-xs font-bold text-zinc-700 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-red-600" />
-                    <span>Cashfree Secret Key</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowSecret(!showSecret)}
-                    className="text-[11px] text-red-600 hover:text-red-700 flex items-center gap-1 font-semibold"
-                  >
-                    {showSecret ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    <span>{showSecret ? 'Hide Secret' : 'Show Secret'}</span>
-                  </button>
-                </label>
-                <div className="relative mt-1.5">
-                  <input
-                    type={showSecret ? 'text' : 'password'}
-                    placeholder="e.g. cfsk_ma_live_... or your Secret Key"
-                    value={pgForm.secret_key || ''}
-                    onChange={(e) => setPgForm({ ...pgForm, secret_key: e.target.value })}
-                    className="w-full px-3 py-2 rounded-md bg-zinc-50 border border-zinc-300 text-xs text-zinc-950 focus:outline-none focus:border-red-600 font-mono pr-10"
-                  />
+            {/* Read-only masked diagnostics summary */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-3.5 rounded-md bg-zinc-50 border border-zinc-200">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">App ID (Masked)</div>
+                <div className="text-xs font-mono font-bold text-zinc-900 mt-1">
+                  {pgDiagnostics?.appId || (pgLoading ? 'Checking...' : 'Unavailable')}
                 </div>
-                <p className="text-[10px] text-zinc-500 mt-1">Never share your Secret Key. Stored securely and only accessed for order generation.</p>
               </div>
-
-              <div>
-                <label className="text-xs font-bold text-zinc-700">API Version</label>
-                <input
-                  type="text"
-                  value={pgForm.api_version || '2023-08-01'}
-                  onChange={(e) => setPgForm({ ...pgForm, api_version: e.target.value })}
-                  className="w-full mt-1.5 px-3 py-2 rounded-md bg-zinc-50 border border-zinc-300 text-xs text-zinc-950 focus:outline-none focus:border-red-600 font-mono"
-                />
-                <p className="text-[10px] text-zinc-500 mt-1">Default Cashfree PG standard version: 2023-08-01</p>
+              <div className="p-3.5 rounded-md bg-zinc-50 border border-zinc-200">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Secret Key (Masked)</div>
+                <div className="text-xs font-mono font-bold text-zinc-900 mt-1">
+                  {pgDiagnostics?.secretKey || (pgLoading ? 'Checking...' : 'Unavailable')}
+                </div>
               </div>
-
-              <div>
-                <label className="text-xs font-bold text-zinc-700">Customer Return / Redirect URL</label>
-                <input
-                  type="text"
-                  value={pgForm.return_url || 'https://vaultzet.shop/api/payment/cashfree/return'}
-                  onChange={(e) => setPgForm({ ...pgForm, return_url: e.target.value })}
-                  className="w-full mt-1.5 px-3 py-2 rounded-md bg-zinc-50 border border-zinc-300 text-xs text-zinc-950 focus:outline-none focus:border-red-600 font-mono"
-                />
-                <p className="text-[10px] text-zinc-500 mt-1">URL where buyer returns after completing Cashfree checkout.</p>
+              <div className="p-3.5 rounded-md bg-zinc-50 border border-zinc-200">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">API Version</div>
+                <div className="text-xs font-mono font-semibold text-zinc-900 mt-1">
+                  {pgDiagnostics?.apiVersion || '2023-08-01'}
+                </div>
               </div>
-
-              <div className="md:col-span-2">
-                <label className="text-xs font-bold text-zinc-700">Webhook Secret (Optional)</label>
-                <input
-                  type="password"
-                  placeholder="Optional Cashfree webhook signature secret"
-                  value={pgForm.webhook_secret || ''}
-                  onChange={(e) => setPgForm({ ...pgForm, webhook_secret: e.target.value })}
-                  className="w-full mt-1.5 px-3 py-2 rounded-md bg-zinc-50 border border-zinc-300 text-xs text-zinc-950 focus:outline-none focus:border-red-600 font-mono"
-                />
+              <div className="p-3.5 rounded-md bg-zinc-50 border border-zinc-200">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Customer Return URL</div>
+                <div className="text-xs font-mono font-semibold text-zinc-900 mt-1 truncate">
+                  {pgDiagnostics?.returnUrl || 'https://www.vaultzet.shop/api/payment/cashfree/return'}
+                </div>
               </div>
             </div>
+
+            {!pgLoading && pgDiagnostics && !pgDiagnostics.configured && (
+              <div className="p-3.5 rounded-md bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-800">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>{pgDiagnostics.instructions || 'Add CASHFREE_APP_ID and CASHFREE_SECRET_KEY in Storefront Hostinger Environment Variables and Redeploy.'}</span>
+              </div>
+            )}
 
             {/* Payment Feature Badges Banner */}
             <div className="p-4 rounded-md bg-red-50 border border-red-200">
@@ -461,18 +351,6 @@ export default function SettingsIntegrations() {
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" /> 50+ NetBanking Banks
                 </span>
               </div>
-            </div>
-
-            <div className="pt-4 border-t border-zinc-200 flex justify-end">
-              <button
-                type="button"
-                onClick={() => updatePgMutation.mutate(pgForm as PgBridgeConfig)}
-                disabled={updatePgMutation.isPending}
-                className="bg-red-600 hover:bg-red-700 flex items-center gap-2 px-6 py-2.5 rounded-md text-white text-xs font-bold shadow-md transition-all disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" />
-                <span>{updatePgMutation.isPending ? 'Saving...' : 'Save Cashfree Gateway Config'}</span>
-              </button>
             </div>
           </div>
         </div>

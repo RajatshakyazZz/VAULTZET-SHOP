@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getCashfreeCredentials } from '@/lib/cashfree';
+import { getAdminCorsHeaders } from '@/lib/adminAuth';
 
-export async function GET() {
+export async function OPTIONS(request: Request) {
+  return new Response(null, {
+    status: 204,
+    headers: getAdminCorsHeaders(request, 'GET, OPTIONS'),
+  });
+}
+
+export async function GET(request: Request) {
+  const corsHeaders = getAdminCorsHeaders(request, 'GET, OPTIONS');
   try {
     const creds = await getCashfreeCredentials();
 
@@ -16,30 +25,34 @@ export async function GET() {
 
     const source =
       process.env.CASHFREE_APP_ID || process.env.NEXT_PUBLIC_CASHFREE_APP_ID || process.env.CASHFREE_CLIENT_ID
-        ? 'VERCEL_ENVIRONMENT_VARIABLES'
+        ? 'SERVER_ENVIRONMENT_VARIABLES'
         : creds.appId
         ? 'FIRESTORE_SETTINGS'
         : 'NONE';
 
-    return NextResponse.json({
-      configured: hasAppId && hasSecretKey,
-      appId: mask(creds.appId),
-      secretKey: mask(creds.secretKey),
-      environment: creds.environment,
-      apiVersion: creds.apiVersion,
-      returnUrl: creds.returnUrl,
-      source,
-      instructions: !hasAppId || !hasSecretKey
-        ? 'To fix: In Vercel > Storefront Project (vaultzet.shop) > Settings > Environment Variables, add CASHFREE_APP_ID and CASHFREE_SECRET_KEY, then click Deployments > Redeploy.'
-        : 'Cashfree credentials detected successfully on Storefront.',
-    });
+    return NextResponse.json(
+      {
+        configured: hasAppId && hasSecretKey,
+        appId: mask(creds.appId),
+        secretKey: mask(creds.secretKey),
+        environment: creds.environment,
+        apiVersion: creds.apiVersion,
+        returnUrl: creds.returnUrl,
+        source,
+        instructions:
+          !hasAppId || !hasSecretKey
+            ? 'Configure CASHFREE_APP_ID and CASHFREE_SECRET_KEY in Storefront (vaultzet.shop) Hostinger Environment Variables and redeploy.'
+            : 'Cashfree credentials detected successfully on Storefront server environment.',
+      },
+      { headers: corsHeaders }
+    );
   } catch (err: any) {
     return NextResponse.json(
       {
         configured: false,
         error: err.message || 'Error checking Cashfree configuration',
       },
-      { status: 500 }
+      { status: 500, headers: corsHeaders }
     );
   }
 }
