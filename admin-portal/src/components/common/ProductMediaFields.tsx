@@ -4,25 +4,31 @@ import {
   Upload,
   Loader2,
   Video,
+  Film,
   X,
   Star,
   Images,
   HardDrive,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   checkHostingerStorageStatus,
   uploadImageToHostinger,
   uploadMultipleImagesToHostinger,
+  uploadPreviewVideoToHostinger,
   type HostingerStorageStatus,
 } from '../../lib/hostingerMedia';
 
 interface ProductMediaFieldsProps {
   featuredImage: string;
   previewVideoUrl: string;
+  previewVideoEnabled?: boolean;
   galleryImagesText: string;
   requireFeaturedImage?: boolean;
   onChangeFeaturedImage: (nextUrl: string) => void;
   onChangePreviewVideoUrl: (nextUrl: string) => void;
+  onChangePreviewVideoEnabled?: (enabled: boolean) => void;
   onChangeGalleryImagesText: (nextText: string) => void;
   onNotifySuccess: (msg: string) => void;
   onNotifyError: (msg: string) => void;
@@ -31,20 +37,29 @@ interface ProductMediaFieldsProps {
 export default function ProductMediaFields({
   featuredImage,
   previewVideoUrl,
+  previewVideoEnabled = true,
   galleryImagesText,
   requireFeaturedImage = false,
   onChangeFeaturedImage,
   onChangePreviewVideoUrl,
+  onChangePreviewVideoEnabled,
   onChangeGalleryImagesText,
   onNotifySuccess,
   onNotifyError,
 }: ProductMediaFieldsProps) {
   const coverInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [videoUploadState, setVideoUploadState] = useState<{
+    index: number;
+    total: number;
+    percent: number;
+  } | null>(null);
   const [galleryProgress, setGalleryProgress] = useState<{ done: number; total: number } | null>(null);
   const [isDraggingCover, setIsDraggingCover] = useState(false);
+  const [isDraggingVideo, setIsDraggingVideo] = useState(false);
   const [isDraggingGallery, setIsDraggingGallery] = useState(false);
   const [storageStatus, setStorageStatus] = useState<HostingerStorageStatus | null>(null);
 
@@ -57,6 +72,11 @@ export default function ProductMediaFields({
       active = false;
     };
   }, []);
+
+  const previewVideoUrls = previewVideoUrl
+    .split(/[\n,]+/)
+    .map((u) => u.trim())
+    .filter(Boolean);
 
   const galleryUrls = galleryImagesText
     .split(/[\n,]+/)
@@ -76,6 +96,41 @@ export default function ProductMediaFields({
       setUploadingCover(false);
       if (coverInputRef.current) coverInputRef.current.value = '';
     }
+  };
+
+  const handleVideoUpload = async (files?: FileList | File[] | null) => {
+    if (!files || files.length === 0) return;
+    const fileList = Array.from(files);
+    const uploadedUrls: string[] = [];
+
+    try {
+      for (let i = 0; i < fileList.length; i++) {
+        setVideoUploadState({ index: i + 1, total: fileList.length, percent: 0 });
+        const uploaded = await uploadPreviewVideoToHostinger(fileList[i], {
+          folder: 'product-videos',
+          onProgress: (percent) => {
+            setVideoUploadState({ index: i + 1, total: fileList.length, percent });
+          },
+        });
+        uploadedUrls.push(uploaded.url);
+      }
+
+      const merged = Array.from(new Set([...previewVideoUrls, ...uploadedUrls]));
+      onChangePreviewVideoUrl(merged.join('\n'));
+      onNotifySuccess(
+        `${uploadedUrls.length} preview clip${uploadedUrls.length > 1 ? 's' : ''} uploaded to Hostinger Storage (saved permanently)!`
+      );
+    } catch (err: any) {
+      onNotifyError(err?.message || 'Failed to upload preview video/GIF.');
+    } finally {
+      setVideoUploadState(null);
+      if (videoInputRef.current) videoInputRef.current.value = '';
+    }
+  };
+
+  const handleRemovePreviewVideo = (urlToRemove: string) => {
+    const next = previewVideoUrls.filter((u) => u !== urlToRemove);
+    onChangePreviewVideoUrl(next.join('\n'));
   };
 
   const handleGalleryUpload = async (files?: FileList | File[] | null) => {
@@ -205,43 +260,183 @@ export default function ProductMediaFields({
           {storageStatus && (
             <span
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                storageStatus.connected
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                storageStatus.authError
+                  ? 'bg-red-50 text-red-700 border-red-200'
+                  : storageStatus.connected
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
               }`}
             >
               <HardDrive className="w-3 h-3" />
               <span>
-                {storageStatus.connected
-                  ? `Hostinger Connected (${storageStatus.host || 'NVMe'})`
-                  : storageStatus.configured
-                    ? 'Hostinger Endpoint Unreachable'
-                    : 'Hostinger Storage Setup Pending'}
+                {storageStatus.authError
+                  ? 'Session Expired — Re-login Required'
+                  : storageStatus.connected
+                    ? `Hostinger Connected (${storageStatus.host || 'NVMe'})`
+                    : storageStatus.configured
+                      ? 'Hostinger Endpoint Unreachable'
+                      : 'Hostinger Storage Setup Pending'}
               </span>
             </span>
           )}
         </div>
       </div>
 
-      {/* 2. Preview Video URLs */}
-      <div>
-        <label className="block text-xs font-bold text-zinc-700 mb-1.5 flex items-center justify-between">
-          <span className="flex items-center gap-1.5">
-            <Video className="w-3.5 h-3.5 text-red-700" />
-            <span>Video Preview URLs (Google Drive Link, YouTube Shorts, or MP4)</span>
-          </span>
-          <span className="text-[10px] text-red-600 font-semibold">Multiple URLs allowed (1 per line)</span>
-        </label>
+      {/* 2. Product Page Video / GIF Preview (Hostinger Upload <= 50 MB + Enable/Disable Toggle) */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDraggingVideo(true);
+        }}
+        onDragLeave={() => setIsDraggingVideo(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDraggingVideo(false);
+          if (e.dataTransfer?.files?.length) {
+            handleVideoUpload(e.dataTransfer.files);
+          }
+        }}
+        className={`rounded-lg border p-3.5 transition-colors space-y-3 ${
+          isDraggingVideo
+            ? 'border-red-300 bg-red-50'
+            : 'border-zinc-200 bg-zinc-50'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <p className="text-xs font-bold text-zinc-800 flex items-center gap-1.5">
+              <Video className="w-3.5 h-3.5 text-red-700" />
+              <span>Product Page Video / GIF Preview (Max 50 MB)</span>
+            </p>
+            <p className="text-[10px] text-zinc-500 mt-0.5">
+              ONLY Video (MP4, WebM, MOV, M4V, OGV) or GIF • Stored permanently on Hostinger (never auto-deleted).
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {onChangePreviewVideoEnabled && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={previewVideoEnabled !== false}
+                onClick={() => onChangePreviewVideoEnabled(previewVideoEnabled === false)}
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                  previewVideoEnabled !== false
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                    : 'bg-zinc-200/80 text-zinc-700 border-zinc-300 hover:bg-zinc-200'
+                }`}
+              >
+                {previewVideoEnabled !== false ? (
+                  <>
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Preview Enabled</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5" />
+                    <span>Preview Disabled</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            <input
+              ref={videoInputRef}
+              type="file"
+              multiple
+              accept="video/mp4,video/webm,video/quicktime,video/x-m4v,video/ogg,image/gif,.mp4,.webm,.mov,.m4v,.ogv,.gif"
+              className="hidden"
+              onChange={(e) => handleVideoUpload(e.target.files)}
+            />
+            <button
+              type="button"
+              disabled={Boolean(videoUploadState)}
+              onClick={() => videoInputRef.current?.click()}
+              className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-60 text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              {videoUploadState ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>
+                    Uploading {videoUploadState.index}/{videoUploadState.total} ({videoUploadState.percent}%)
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Film className="w-3.5 h-3.5" />
+                  <span>Upload Video / GIF</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {videoUploadState && (
+          <div className="space-y-1">
+            <div className="h-2 w-full rounded-full bg-zinc-200 overflow-hidden">
+              <div
+                className="h-full bg-red-600 transition-all duration-150"
+                style={{ width: `${videoUploadState.percent}%` }}
+              />
+            </div>
+            <p className="text-[10px] font-semibold text-zinc-600">
+              Uploading clip {videoUploadState.index} of {videoUploadState.total} to Hostinger Storage ({videoUploadState.percent}%)...
+            </p>
+          </div>
+        )}
+
         <textarea
           rows={3}
           value={previewVideoUrl}
           onChange={(e) => onChangePreviewVideoUrl(e.target.value)}
-          placeholder="Paste Google Drive share links (e.g. https://drive.google.com/file/d/.../view) or YouTube Shorts.&#10;For multiple clips, paste each URL on a new line."
-          className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-mono text-zinc-900 focus:outline-none"
+          placeholder="Upload Video/GIF above OR paste URLs (MP4, WebM, MOV, GIF, Google Drive File, or YouTube Shorts — 1 URL per line)"
+          className="w-full px-3.5 py-2.5 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-xs font-mono text-zinc-900 focus:outline-none"
         />
-        <p className="text-[10px] text-zinc-500 mt-1">
-          💡 Tip: Google Drive links will automatically convert into an embedded high-speed interactive preview stream on the store!
-        </p>
+
+        {previewVideoUrls.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {previewVideoUrls.map((url, idx) => {
+              const isGif = /\.gif(\?|#|$)/i.test(url);
+              const isDirectVideo = /\.(mp4|webm|ogg|ogv|mov|m4v)(\?|#|$)/i.test(url);
+              return (
+                <div
+                  key={`${url}-${idx}`}
+                  className="relative group rounded-lg border border-zinc-200 bg-white overflow-hidden flex items-center gap-2.5 p-2"
+                >
+                  <div className="w-16 h-12 rounded bg-zinc-950 overflow-hidden shrink-0 flex items-center justify-center">
+                    {isGif ? (
+                      <img src={url} alt={`GIF ${idx + 1}`} className="w-full h-full object-cover" />
+                    ) : isDirectVideo ? (
+                      <video
+                        src={url}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Video className="w-5 h-5 text-white/80" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold text-zinc-800 uppercase">
+                      {isGif ? 'GIF Clip' : isDirectVideo ? 'Video File' : 'Video Link'} #{idx + 1}
+                    </p>
+                    <p className="text-[10px] text-zinc-500 font-mono truncate">{url}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemovePreviewVideo(url)}
+                    title="Remove preview clip"
+                    className="w-6 h-6 rounded-full bg-red-50 hover:bg-red-600 text-red-600 hover:text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* 3. Product Mockup Gallery (Multi-image Upload + Preview Grid + URL list) */}

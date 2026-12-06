@@ -86,6 +86,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (token) setApiKey(token);
           })
           .catch(() => {});
+      } else {
+        // Verify saved session/key against live Storefront server so stale sessions auto-logout cleanly
+        fetch(`${portalApi.getStoreApiBase()}/api/admin/session`, {
+          method: 'GET',
+          headers: portalApi.getAdminHeaders(),
+        })
+          .then(async (res) => {
+            if (res.status === 401 || res.status === 403) {
+              const fresh = await portalApi.ensureFreshAdminSession().catch(() => null);
+              if (fresh) {
+                setApiKey(fresh);
+              } else {
+                logout();
+              }
+            }
+          })
+          .catch(() => {});
       }
     }
 

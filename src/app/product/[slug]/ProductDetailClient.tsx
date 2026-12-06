@@ -64,6 +64,7 @@ import Gta6ResellSection from '@/components/gta6/Gta6ResellSection';
 import Gta6GrowthProofSection from '@/components/gta6/Gta6GrowthProofSection';
 import Gta6SeoGuideSection from '@/components/gta6/Gta6SeoGuideSection';
 import SmoothReveal from '@/components/gta6/SmoothReveal';
+import ProductVideoPreviewCard from '@/components/ProductVideoPreviewCard';
 import { VERIFIED_REVIEWS, STORE_REVIEWS_COUNT, STORE_RATING } from '@/data/reviews';
 import { SUPPORTED_PAYMENT_METHODS } from '@/data/paymentMethods';
 
@@ -389,6 +390,15 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 ))}
               </div>
             )}
+
+            {/* Admin-Controlled Product Video / GIF Preview */}
+            <ProductVideoPreviewCard
+              title={p.title}
+              previewVideoUrl={p.previewVideoUrl}
+              previewVideoUrls={p.previewVideoUrls}
+              enabled={p.previewVideoEnabled !== false}
+              posterImage={optimizeImageUrl(currentImage, 768)}
+            />
 
             {/* GTA 6 Zero-Bandwidth Drive Folder Proof */}
             {isGta6Page && (

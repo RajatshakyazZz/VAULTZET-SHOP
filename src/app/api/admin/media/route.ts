@@ -1,11 +1,16 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { collection, getDocs, type Firestore } from 'firebase/firestore';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { db } from '@/lib/firebase';
 import { getAdminAuthFailure, getAdminCorsHeaders } from '@/lib/adminAuth';
 
+export const maxDuration = 120;
+
 const ALLOWED_METHODS = 'GET, POST, DELETE, OPTIONS';
-const MAX_SERVERLESS_UPLOAD_BYTES = 4_300_000; // Safe margin below Vercel 4.5 MB payload cap
+const MAX_IMAGE_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB max per image
+const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB max per preview video or GIF
+
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
   'image/jpg',
@@ -14,6 +19,34 @@ const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/gif',
   'image/avif',
 ]);
+
+const ALLOWED_VIDEO_MIME_TYPES = new Set([
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'video/x-m4v',
+  'video/ogg',
+  'application/ogg',
+  'image/gif',
+]);
+
+const ALLOWED_VIDEO_EXTENSIONS = new Set([
+  'mp4',
+  'webm',
+  'mov',
+  'm4v',
+  'ogv',
+  'ogg',
+  'gif',
+]);
+
+function sanitizeSegment(raw: string, fallback = 'products'): string {
+  const clean = String(raw || '')
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .toLowerCase()
+    .replace(/^-+|-+$/g, '');
+  return (clean || fallback).slice(0, 64);
+}
 
 function getHostingerConfig() {
   const endpoint = (process.env.HOSTINGER_MEDIA_ENDPOINT || '').trim();
@@ -77,8 +110,23 @@ function extractUrlsFromProductRecord(docData: Record<string, any>): string[] {
   pushUrl(docData.featured_image);
   pushUrl(docData.thumbnail);
 
-  const imageArrays = [docData.images, docData.gallery_images, docData.galleryImages];
-  for (const arr of imageArrays) {
+  const previewSingles = [docData.preview_video_url, docData.previewVideoUrl];
+  for (const val of previewSingles) {
+    if (typeof val === 'string' && val.trim()) {
+      for (const item of val.split(/[\n,]+/)) {
+        pushUrl(item);
+      }
+    }
+  }
+
+  const mediaArrays = [
+    docData.images,
+    docData.gallery_images,
+    docData.galleryImages,
+    docData.preview_video_urls,
+    docData.previewVideoUrls,
+  ];
+  for (const arr of mediaArrays) {
     if (!Array.isArray(arr)) continue;
     for (const entry of arr) {
       if (typeof entry === 'string') {
@@ -176,13 +224,47 @@ export async function GET(request: Request) {
         connected: false,
         provider: 'hostinger',
         message:
-          'Add HOSTINGER_MEDIA_ENDPOINT and HOSTINGER_MEDIA_SECRET in Vercel Environment Variables to activate Hostinger storage.',
+          'Add HOSTINGER_MEDIA_ENDPOINT and HOSTINGER_MEDIA_SECRET in Hostinger (vaultzet.shop) Environment Variables to activate permanent Hostinger NVMe storage.',
       },
       { headers: corsHeaders }
     );
   }
 
   const { searchParams } = new URL(request.url);
+  const action = (searchParams.get('action') || '').trim().toLowerCase();
+
+  if (action === 'upload-token') {
+    const kind =
+      (searchParams.get('kind') || 'image').trim().toLowerCase() === 'video'
+        ? 'video'
+        : 'image';
+    const defaultFolder = kind === 'video' ? 'product-videos' : 'products';
+    const folder = sanitizeSegment(
+      searchParams.get('folder') || defaultFolder,
+      defaultFolder
+    );
+    const exp = Math.floor(Date.now() / 1000) + 600; // Valid 10 minutes
+    const uploadToken = crypto
+      .createHmac('sha256', cfg.secret)
+      .update(`${exp}|${folder}|${kind}`)
+      .digest('hex');
+
+    return NextResponse.json(
+      {
+        success: true,
+        provider: 'hostinger',
+        endpoint: cfg.endpoint,
+        publicBaseUrl: cfg.publicBaseUrl,
+        uploadToken,
+        uploadExp: exp,
+        folder,
+        kind,
+        maxBytes: kind === 'video' ? MAX_VIDEO_UPLOAD_BYTES : MAX_IMAGE_UPLOAD_BYTES,
+      },
+      { headers: corsHeaders }
+    );
+  }
+
   if (searchParams.get('check') !== '1') {
     return NextResponse.json(
       {
@@ -190,6 +272,8 @@ export async function GET(request: Request) {
         configured: true,
         provider: 'hostinger',
         host: cfg.publicHost || cfg.endpointHost,
+        maxImageMb: 25,
+        maxVideoMb: 50,
       },
       { headers: corsHeaders }
     );
@@ -213,6 +297,8 @@ export async function GET(request: Request) {
         provider: 'hostinger',
         host: cfg.publicHost || cfg.endpointHost,
         freeSpaceMb: healthJson?.freeSpaceMb ?? null,
+        maxImageMb: healthJson?.maxImageMb ?? 25,
+        maxVideoMb: healthJson?.maxVideoMb ?? 50,
         error: healthRes.ok ? undefined : healthJson?.error || `HTTP ${healthRes.status}`,
       },
       { headers: corsHeaders }
@@ -249,7 +335,7 @@ export async function POST(request: Request) {
         success: false,
         code: 'HOSTINGER_STORAGE_NOT_CONFIGURED',
         error:
-          'Hostinger Storage connect karne ke liye Vercel env vars me HOSTINGER_MEDIA_ENDPOINT aur HOSTINGER_MEDIA_SECRET set karein.',
+          'Hostinger Storage connect karne ke liye Hostinger (vaultzet.shop) env vars me HOSTINGER_MEDIA_ENDPOINT aur HOSTINGER_MEDIA_SECRET set karein.',
       },
       { status: 503, headers: corsHeaders }
     );
@@ -257,10 +343,19 @@ export async function POST(request: Request) {
 
   try {
     const form = await request.formData();
+    const kind =
+      String(form.get('kind') || 'image')
+        .trim()
+        .toLowerCase() === 'video'
+        ? 'video'
+        : 'image';
     const uploaded = form.get('file');
     if (!(uploaded instanceof File)) {
       return NextResponse.json(
-        { success: false, error: 'No image file provided.' },
+        {
+          success: false,
+          error: kind === 'video' ? 'No video or GIF file provided.' : 'No image file provided.',
+        },
         { status: 400, headers: corsHeaders }
       );
     }
@@ -272,30 +367,65 @@ export async function POST(request: Request) {
       );
     }
 
-    if (uploaded.size > MAX_SERVERLESS_UPLOAD_BYTES) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Image exceeds 4.1 MB serverless upload limit after optimization.',
-        },
-        { status: 413, headers: corsHeaders }
-      );
-    }
-
     const mime = (uploaded.type || '').toLowerCase();
-    if (mime && !ALLOWED_IMAGE_MIME_TYPES.has(mime)) {
-      return NextResponse.json(
-        { success: false, error: `Unsupported image type: ${mime}` },
-        { status: 415, headers: corsHeaders }
-      );
+    const extMatch = String(uploaded.name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+    const ext = extMatch?.[1] || '';
+
+    if (kind === 'video') {
+      if (uploaded.size > MAX_VIDEO_UPLOAD_BYTES) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Preview video/GIF exceeds the 50 MB maximum upload limit.',
+          },
+          { status: 413, headers: corsHeaders }
+        );
+      }
+
+      const validVideoMime =
+        !mime || mime === 'application/octet-stream' || ALLOWED_VIDEO_MIME_TYPES.has(mime);
+      const validVideoExt = !ext || ALLOWED_VIDEO_EXTENSIONS.has(ext);
+      if (!validVideoMime || !validVideoExt || (!mime && !ext)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              'Only Video (MP4, WebM, MOV, M4V, OGV) or animated GIF files are allowed for Product Video Preview.',
+          },
+          { status: 415, headers: corsHeaders }
+        );
+      }
+    } else {
+      if (uploaded.size > MAX_IMAGE_UPLOAD_BYTES) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Image exceeds the 25 MB maximum upload limit.',
+          },
+          { status: 413, headers: corsHeaders }
+        );
+      }
+
+      if (mime && !ALLOWED_IMAGE_MIME_TYPES.has(mime)) {
+        return NextResponse.json(
+          { success: false, error: `Unsupported image type: ${mime}` },
+          { status: 415, headers: corsHeaders }
+        );
+      }
     }
 
-    const folder = String(form.get('folder') || 'products').trim() || 'products';
+    const defaultFolder = kind === 'video' ? 'product-videos' : 'products';
+    const folder = sanitizeSegment(String(form.get('folder') || defaultFolder), defaultFolder);
     const nameHint = String(form.get('nameHint') || uploaded.name || 'bundle').trim();
 
     const outbound = new FormData();
-    outbound.append('file', uploaded, uploaded.name || 'image.webp');
+    outbound.append(
+      'file',
+      uploaded,
+      uploaded.name || (kind === 'video' ? 'preview.mp4' : 'image.webp')
+    );
     outbound.append('folder', folder);
+    outbound.append('kind', kind);
     outbound.append('nameHint', nameHint);
 
     const upstreamRes = await fetch(cfg.endpoint, {
@@ -304,7 +434,7 @@ export async function POST(request: Request) {
         'X-Media-Secret': cfg.secret,
       },
       body: outbound,
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(115000),
     });
 
     const upstreamJson = await upstreamRes.json().catch(() => null);

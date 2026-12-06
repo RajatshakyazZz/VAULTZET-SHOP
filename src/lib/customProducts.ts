@@ -233,6 +233,12 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
       : typeof data.preview_video_url === 'string' && data.preview_video_url.includes('\n')
       ? data.preview_video_url.split('\n').map((u: string) => u.trim()).filter(Boolean)
       : baseProd?.previewVideoUrls || (baseProd?.previewVideoUrl ? [baseProd.previewVideoUrl] : []),
+    previewVideoEnabled:
+      typeof data.preview_video_enabled === 'boolean'
+        ? data.preview_video_enabled
+        : typeof data.previewVideoEnabled === 'boolean'
+        ? data.previewVideoEnabled
+        : true,
     stockRemaining: Number(data.stock_remaining != null ? data.stock_remaining : data.stockRemaining != null ? data.stockRemaining : baseProd?.stockRemaining || 73),
     stockTotal: Number(data.stock_total != null ? data.stock_total : data.stockTotal != null ? data.stockTotal : baseProd?.stockTotal || 100),
     tags,

@@ -64,7 +64,9 @@ rules_version = '2';
 //    - format: string (optional, <= 100 chars)
 //    - resolution: string (optional, <= 100 chars)
 //    - featured_image: string (optional, <= 1000 chars)
-//    - preview_video_url: string (optional, <= 1000 chars)
+//    - preview_video_url: string (optional, <= 5000 chars)
+//    - preview_video_urls: list (optional, <= 30 items)
+//    - preview_video_enabled: bool (optional)
 //    - created_at: string (optional, <= 100 chars)
 //    - googleDriveLink: string (optional, <= 1000 chars)
 //    - google_drive_link: string (optional, <= 1000 chars)
@@ -341,6 +343,18 @@ service cloud.firestore {
         data[field] is map;
     }
 
+    function isOptStr(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isOptNum(val, minVal, maxVal) {
+      return val == null || (val is number && val >= minVal && val <= maxVal);
+    }
+
+    function isOptList(val, maxSize) {
+      return val == null || (val is list && val.size() <= maxSize);
+    }
+
     function isValidPayoutDetails(details) {
       return details is map &&
         details.keys().hasOnly(['upiId', 'accountHolderName', 'accountNumber', 'ifscCode', 'bankName', 'label']) &&
@@ -495,38 +509,40 @@ service cloud.firestore {
         data.price is number &&
         data.price >= 0 &&
         data.price <= 1000000 &&
-        isValidOptionalString(data, 'id', 100) &&
-        isValidOptionalString(data, 'slug', 150) &&
-        isValidOptionalString(data, 'description', 20000) &&
-        isValidOptionalString(data, 'short_description', 5000) &&
-        isValidOptionalString(data, 'format', 100) &&
-        isValidOptionalString(data, 'resolution', 100) &&
-        isValidOptionalString(data, 'featured_image', 1000) &&
-        isValidOptionalString(data, 'preview_video_url', 1000) &&
-        isValidOptionalString(data, 'created_at', 100) &&
-        isValidOptionalString(data, 'googleDriveLink', 1000) &&
-        isValidOptionalString(data, 'google_drive_link', 1000) &&
-        isValidOptionalNumber(data, 'regular_price', 0, 1000000) &&
-        isValidOptionalNumber(data, 'reseller_price', 0, 1000000) &&
-        isValidOptionalNumber(data, 'reseller_regular_price', 0, 1000000) &&
-        isValidOptionalNumber(data, 'sale_price', 0, 1000000) &&
-        isValidOptionalNumber(data, 'reel_count', 0, 1000000) &&
-        isValidOptionalNumber(data, 'downloads_count', 0, 10000000) &&
-        isValidOptionalNumber(data, 'rating', 0, 5) &&
-        isValidOptionalNumber(data, 'review_count', 0, 10000000) &&
-        isValidOptionalBool(data, 'is_hot') &&
-        isValidOptionalBool(data, 'is_trending') &&
-        isValidOptionalBool(data, 'downloadable') &&
-        isValidOptionalBool(data, 'is_deleted') &&
-        isValidOptionalString(data, 'deleted_at', 100) &&
-        (!('status' in data) || data.status == null || data.status in ['publish', 'draft', 'pending', 'private', 'trash']) &&
-        (!('stock_status' in data) || data.stock_status == null || data.stock_status in ['instock', 'outofstock', 'onbackorder']) &&
-        isValidOptionalList(data, 'categories', 50) &&
-        isValidOptionalList(data, 'gallery_images', 50) &&
-        isValidOptionalList(data, 'tags', 50) &&
-        isValidOptionalList(data, 'features', 50) &&
-        isValidOptionalList(data, 'faqs', 50) &&
-        isValidOptionalList(data, 'files', 50);
+        isOptStr(data.get('id', null), 100) &&
+        isOptStr(data.get('slug', null), 150) &&
+        isOptStr(data.get('description', null), 20000) &&
+        isOptStr(data.get('short_description', null), 5000) &&
+        isOptStr(data.get('format', null), 100) &&
+        isOptStr(data.get('resolution', null), 100) &&
+        isOptStr(data.get('featured_image', null), 1000) &&
+        isValidOptionalString(data, 'preview_video_url', 5000) &&
+        isValidOptionalList(data, 'preview_video_urls', 30) &&
+        isValidOptionalBool(data, 'preview_video_enabled') &&
+        isOptStr(data.get('created_at', null), 100) &&
+        isOptStr(data.get('googleDriveLink', null), 1000) &&
+        isOptStr(data.get('google_drive_link', null), 1000) &&
+        isOptNum(data.get('regular_price', null), 0, 1000000) &&
+        isOptNum(data.get('reseller_price', null), 0, 1000000) &&
+        isOptNum(data.get('reseller_regular_price', null), 0, 1000000) &&
+        isOptNum(data.get('sale_price', null), 0, 1000000) &&
+        isOptNum(data.get('reel_count', null), 0, 1000000) &&
+        isOptNum(data.get('downloads_count', null), 0, 10000000) &&
+        isOptNum(data.get('rating', null), 0, 5) &&
+        isOptNum(data.get('review_count', null), 0, 10000000) &&
+        (data.get('is_hot', null) in [null, true, false]) &&
+        (data.get('is_trending', null) in [null, true, false]) &&
+        (data.get('downloadable', null) in [null, true, false]) &&
+        (data.get('is_deleted', null) in [null, true, false]) &&
+        isOptStr(data.get('deleted_at', null), 100) &&
+        (data.get('status', null) in [null, 'publish', 'draft', 'pending', 'private', 'trash']) &&
+        (data.get('stock_status', null) in [null, 'instock', 'outofstock', 'onbackorder']) &&
+        isOptList(data.get('categories', null), 50) &&
+        isOptList(data.get('gallery_images', null), 50) &&
+        isOptList(data.get('tags', null), 50) &&
+        isOptList(data.get('features', null), 50) &&
+        isOptList(data.get('faqs', null), 50) &&
+        isOptList(data.get('files', null), 50);
     }
 
     function isValidStoreSetting(data) {

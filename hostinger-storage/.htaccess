@@ -1,7 +1,7 @@
 # VaultZet Hostinger Fast Media Storage Rules
-# 1. Serve uploaded images with 1-year immutable edge cache (Hostinger hcdn) & CORS
+# 1. Serve uploaded images, GIFs, and MP4/WebM/MOV videos with 1-year immutable edge cache (Hostinger hcdn) & CORS
 <IfModule mod_headers.c>
-  <FilesMatch "\.(webp|jpg|jpeg|png|gif|avif)$">
+  <FilesMatch "\.(webp|jpg|jpeg|png|gif|avif|mp4|webm|mov|m4v|ogv)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
     Header set Access-Control-Allow-Origin "*"
   </FilesMatch>

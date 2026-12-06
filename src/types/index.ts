@@ -17,6 +17,7 @@ export interface BundleProduct {
   galleryImages: string[];
   previewVideoUrl?: string;
   previewVideoUrls?: string[];
+  previewVideoEnabled?: boolean;
   stockRemaining?: number;
   stockTotal?: number;
   tags: string[];

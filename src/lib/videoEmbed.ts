@@ -17,31 +17,34 @@ export type ParsedVideoPreview =
       originalUrl: string;
     }
   | {
+      type: 'gif';
+      src: string;
+      originalUrl: string;
+    }
+  | {
       type: 'iframe';
       embedUrl: string;
       originalUrl: string;
     };
 
 /**
- * Robustly parses any video preview URL (specifically tailored for Google Drive links,
- * YouTube Shorts, and direct MP4 videos).
+ * Robustly parses any video preview URL (specifically tailored for uploaded MP4/WebM/MOV/M4V/OGV videos,
+ * animated GIFs, Google Drive file links, YouTube Shorts, and Vimeo embeds).
  */
 export function parseVideoPreviewUrl(rawUrl?: string | null): ParsedVideoPreview | null {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
   const clean = rawUrl.trim();
   if (!clean) return null;
 
-  // 1. Google Drive Detection & Conversion
-  // Matches:
-  // https://drive.google.com/file/d/1a2B3c4D.../view?usp=sharing
-  // https://drive.google.com/file/d/1a2B3c4D.../preview
-  // https://drive.google.com/open?id=1a2B3c4D...
-  // https://drive.google.com/uc?id=1a2B3c4D...
-  if (clean.includes('drive.google.com') || clean.includes('docs.google.com')) {
+  // 1. Google Drive File Detection & Conversion
+  // Ignore Google Drive folders (`/drive/folders/...`) since they cannot render as inline video players.
+  if (
+    (clean.includes('drive.google.com') || clean.includes('docs.google.com')) &&
+    !/\/folders?\//i.test(clean)
+  ) {
     const fileIdMatch =
       clean.match(/\/file\/d\/([a-zA-Z0-9_-]+)/i) ||
-      clean.match(/[?&]id=([a-zA-Z0-9_-]+)/i) ||
-      clean.match(/\/d\/([a-zA-Z0-9_-]+)/i);
+      clean.match(/[?&]id=([a-zA-Z0-9_-]+)/i);
 
     if (fileIdMatch && fileIdMatch[1]) {
       const fileId = fileIdMatch[1];
@@ -70,8 +73,17 @@ export function parseVideoPreviewUrl(rawUrl?: string | null): ParsedVideoPreview
     }
   }
 
-  // 3. Direct MP4 Video
-  if (/\.(mp4|webm|ogg|mov)(\?|$)/i.test(clean)) {
+  // 3. Direct Animated GIF Preview
+  if (/\.gif(\?|#|$)/i.test(clean)) {
+    return {
+      type: 'gif',
+      src: clean,
+      originalUrl: clean,
+    };
+  }
+
+  // 4. Direct Video Stream (Hostinger NVMe / CDN MP4, WebM, MOV, M4V, OGV, OGG)
+  if (/\.(mp4|webm|ogg|ogv|mov|m4v)(\?|#|$)/i.test(clean)) {
     return {
       type: 'mp4',
       src: clean,
@@ -79,11 +91,12 @@ export function parseVideoPreviewUrl(rawUrl?: string | null): ParsedVideoPreview
     };
   }
 
-  // 4. Default iframe fallback
-  if (clean.startsWith('http://') || clean.startsWith('https://')) {
+  // 5. Vimeo embed support
+  const vimeoMatch = clean.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+  if (vimeoMatch?.[1]) {
     return {
       type: 'iframe',
-      embedUrl: clean,
+      embedUrl: `https://player.vimeo.com/video/${vimeoMatch[1]}`,
       originalUrl: clean,
     };
   }

@@ -539,6 +539,13 @@ class PortalApiClient {
         productData.featured_image ||
         'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600',
       preview_video_url: productData.preview_video_url || '',
+      preview_video_urls: Array.isArray(productData.preview_video_urls)
+        ? productData.preview_video_urls
+        : undefined,
+      preview_video_enabled:
+        typeof productData.preview_video_enabled === 'boolean'
+          ? productData.preview_video_enabled
+          : true,
       gallery_images: productData.gallery_images || [],
       short_description: productData.short_description || '',
       description: productData.description || '',
@@ -638,7 +645,15 @@ class PortalApiClient {
           mediaUrlsToClean.add(record[k].trim());
         }
       }
-      const listKeys = ['images', 'gallery_images', 'galleryImages'];
+      const previewSingleKeys = ['preview_video_url', 'previewVideoUrl'];
+      for (const k of previewSingleKeys) {
+        if (typeof record[k] === 'string' && record[k].trim()) {
+          for (const part of String(record[k]).split(/[\n,]+/)) {
+            if (part.trim()) mediaUrlsToClean.add(part.trim());
+          }
+        }
+      }
+      const listKeys = ['images', 'gallery_images', 'galleryImages', 'preview_video_urls', 'previewVideoUrls'];
       for (const k of listKeys) {
         if (!Array.isArray(record[k])) continue;
         for (const item of record[k]) {

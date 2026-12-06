@@ -80,6 +80,7 @@ export default function Products() {
     resolution: '1080P Full HD (9:16)',
     featured_image: '',
     preview_video_url: '',
+    preview_video_enabled: true,
     gallery_images_text: '',
     short_description: '',
     description: '',
@@ -119,6 +120,7 @@ export default function Products() {
     resolution: string;
     featured_image: string;
     preview_video_url: string;
+    preview_video_enabled: boolean;
     gallery_images_text: string;
     short_description: string;
     description: string;
@@ -145,6 +147,7 @@ export default function Products() {
     resolution: '1080P Full HD',
     featured_image: '',
     preview_video_url: '',
+    preview_video_enabled: true,
     gallery_images_text: '',
     short_description: '',
     description: '',
@@ -196,6 +199,7 @@ export default function Products() {
         resolution: '1080P Full HD (9:16)',
         featured_image: '',
         preview_video_url: '',
+        preview_video_enabled: true,
         gallery_images_text: '',
         short_description: '',
         description: '',
@@ -337,6 +341,7 @@ export default function Products() {
       preview_video_url: Array.isArray(prod.preview_video_urls) && prod.preview_video_urls.length > 0
         ? prod.preview_video_urls.join('\n')
         : (prod.preview_video_url || ''),
+      preview_video_enabled: typeof prod.preview_video_enabled === 'boolean' ? prod.preview_video_enabled : true,
       gallery_images_text: (prod.gallery_images || []).join('\n'),
       short_description: prod.short_description || '',
       description: prod.description || '',
@@ -485,7 +490,8 @@ export default function Products() {
       resolution: editForm.resolution.trim(),
       featured_image: editForm.featured_image.trim(),
       preview_video_url: editForm.preview_video_url.trim(),
-      preview_video_urls: previewUrls.length > 0 ? previewUrls : undefined,
+      preview_video_urls: previewUrls,
+      preview_video_enabled: editForm.preview_video_enabled,
       gallery_images: galleryImages,
       short_description: editForm.short_description.trim(),
       description: editForm.description.trim(),
@@ -659,6 +665,7 @@ export default function Products() {
         'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600',
       preview_video_url: createForm.preview_video_url.trim(),
       preview_video_urls: previewUrls.length > 0 ? previewUrls : undefined,
+      preview_video_enabled: createForm.preview_video_enabled,
       gallery_images: galleryImages,
       short_description: createForm.short_description.trim(),
       description: createForm.description.trim(),
@@ -1572,6 +1579,7 @@ export default function Products() {
                 <ProductMediaFields
                   featuredImage={editForm.featured_image}
                   previewVideoUrl={editForm.preview_video_url}
+                  previewVideoEnabled={editForm.preview_video_enabled}
                   galleryImagesText={editForm.gallery_images_text}
                   requireFeaturedImage
                   onChangeFeaturedImage={(url) =>
@@ -1579,6 +1587,9 @@ export default function Products() {
                   }
                   onChangePreviewVideoUrl={(url) =>
                     setEditForm((prev) => ({ ...prev, preview_video_url: url }))
+                  }
+                  onChangePreviewVideoEnabled={(enabled) =>
+                    setEditForm((prev) => ({ ...prev, preview_video_enabled: enabled }))
                   }
                   onChangeGalleryImagesText={(text) =>
                     setEditForm((prev) => ({ ...prev, gallery_images_text: text }))
@@ -2317,12 +2328,16 @@ export default function Products() {
                 <ProductMediaFields
                   featuredImage={createForm.featured_image}
                   previewVideoUrl={createForm.preview_video_url}
+                  previewVideoEnabled={createForm.preview_video_enabled}
                   galleryImagesText={createForm.gallery_images_text}
                   onChangeFeaturedImage={(url) =>
                     setCreateForm((prev) => ({ ...prev, featured_image: url }))
                   }
                   onChangePreviewVideoUrl={(url) =>
                     setCreateForm((prev) => ({ ...prev, preview_video_url: url }))
+                  }
+                  onChangePreviewVideoEnabled={(enabled) =>
+                    setCreateForm((prev) => ({ ...prev, preview_video_enabled: enabled }))
                   }
                   onChangeGalleryImagesText={(text) =>
                     setCreateForm((prev) => ({ ...prev, gallery_images_text: text }))

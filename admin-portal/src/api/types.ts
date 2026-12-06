@@ -78,6 +78,7 @@ export const ProductSchema = z.object({
   reseller_regular_price: z.number().optional(),
   preview_video_url: z.string().optional(),
   preview_video_urls: z.array(z.string()).optional(),
+  preview_video_enabled: z.boolean().optional(),
   stock_remaining: z.number().optional(),
   stock_total: z.number().optional(),
   gallery_images: z.array(z.string()).optional(),
