@@ -48,6 +48,33 @@ export function isGta6ProductRecord(
 }
 
 /**
+ * Matches standalone /product/<gta6-slug> routes so global store chrome can switch
+ * cleanly into the uncluttered landing-page layout while preserving the exact URL.
+ */
+export function isGta6ProductPathname(pathname?: string | null): boolean {
+  if (!pathname || !pathname.startsWith('/product/')) return false;
+  const slug = pathname.slice('/product/'.length).split('/')[0]?.trim().toLowerCase() || '';
+  if (!slug) return false;
+  return (
+    slug === '2000-gta-6-viral-reels-bundle' ||
+    slug === 'gta-6-reels-bundle' ||
+    slug === 'gta-6-viral-reels' ||
+    slug === '2000-gta-6-reels' ||
+    slug === 'gta-6-video-bundle' ||
+    slug === 'gta6-video-bundle' ||
+    slug === 'gta-6-reel-bundle' ||
+    slug === 'gta6-reel-bundle' ||
+    slug === 'gta-6' ||
+    slug === 'gta6' ||
+    slug === 'gta-vi' ||
+    slug === 'gta-vi-reels' ||
+    slug === 'rb-2000-gta-6-viral-reels' ||
+    slug.includes('gta-6') ||
+    slug.includes('gta6')
+  );
+}
+
+/**
  * Cleans legacy unverified 4K claims on the GTA 6 product when older cached/Firestore records
  * have not yet been synced, keeping local preview and live spec fields consistent.
  */

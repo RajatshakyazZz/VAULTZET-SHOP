@@ -31,7 +31,6 @@ import {
   ThumbsUp,
   BadgeCheck,
   MessageCircle,
-  AlertTriangle,
   ShoppingCart,
   Share2,
   Gift,
@@ -56,13 +55,7 @@ import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
 import SheruBonusSection from '@/components/sheru/SheruBonusSection';
 import SheruGrowthProofSection from '@/components/sheru/SheruGrowthProofSection';
 import SheruPageOrderBump from '@/components/sheru/SheruPageOrderBump';
-import GtaPageOrderBump from '@/components/gta6/GtaPageOrderBump';
-import Gta6UrgencyBar from '@/components/gta6/Gta6UrgencyBar';
-import Gta6DriveProofCarousel from '@/components/gta6/Gta6DriveProofCarousel';
-import Gta6FeaturesSection from '@/components/gta6/Gta6FeaturesSection';
-import Gta6ResellSection from '@/components/gta6/Gta6ResellSection';
-import Gta6GrowthProofSection from '@/components/gta6/Gta6GrowthProofSection';
-import Gta6SeoGuideSection from '@/components/gta6/Gta6SeoGuideSection';
+import Gta6LandingClient from '@/components/gta6/Gta6LandingClient';
 import SmoothReveal from '@/components/gta6/SmoothReveal';
 import ProductVideoPreviewCard from '@/components/ProductVideoPreviewCard';
 import { extractProductVideoPreviews } from '@/lib/videoEmbed';
@@ -164,9 +157,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
     : [];
 
   const [selectedBumps, setSelectedBumps] = useState<string[]>([]);
-  const [gta6LiveStock, setGta6LiveStock] = useState<number>(
-    currentProduct.stockRemaining ?? 73
-  );
 
   const selectedBumpItems = availableBumps.filter((b) =>
     selectedBumps.includes(b.slug || b.id)
@@ -287,6 +277,34 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
       hasPageBumps ? selectedBumpItems : undefined
     );
 
+  if (isGta6Page) {
+    return (
+      <>
+        <Gta6LandingClient
+          product={p}
+          selectedBumps={selectedBumps}
+          onToggleBump={handleToggleBump}
+          onBuyNow={triggerPrimaryBuy}
+          onAddToCart={() => addToCart(p, 'personal')}
+          onOpenResell={() => {
+            if (isAuthenticated) {
+              router.push(`/earn/create/${p.id}`);
+            } else {
+              setIsAuthModalOpen(true);
+            }
+          }}
+        />
+        <ResellerAuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => setIsAuthModalOpen(false)}
+          onSuccess={() => router.push(`/earn/create/${p.id}`)}
+          productTitle={p.title}
+          productId={p.id}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="bg-transparent min-h-screen text-zinc-900 pb-48 sm:pb-52 md:pb-16 antialiased">
       <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3 sm:pt-6 space-y-5 sm:space-y-7">
@@ -335,11 +353,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-zinc-950 border border-zinc-200 shadow-[0_18px_45px_-16px_rgba(24,24,27,0.16)] group">
               <img
                 src={optimizeImageUrl(currentImage, 1024)}
-                alt={
-                  isGta6Page
-                    ? `2000+ GTA 6 Viral Reels Bundle & GTA 6 Video Bundle ${getSpecResolutionLabel(p.resolution)} No Watermark Preview`
-                    : `${p.title} preview`
-                }
+                alt={`${p.title} preview`}
                 width={1024}
                 height={768}
                 fetchPriority="high"
@@ -408,15 +422,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                   <ChevronDown className="w-4 h-4 shrink-0" />
                 </a>
               )}
-
-            {/* GTA 6 Zero-Bandwidth Drive Folder Proof */}
-            {isGta6Page && (
-              <Gta6DriveProofCarousel
-                price={activePrice}
-                resolution={getCardResolutionBadge(p.resolution)}
-                onBuyClick={triggerPrimaryBuy}
-              />
-            )}
           </div>
 
           {/* RIGHT: Clean Unified Purchase Card */}
@@ -469,17 +474,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 )}
               </div>
 
-              {/* GTA 6 Slim Scarcity Strip */}
-              {isGta6Page && (
-                <Gta6UrgencyBar
-                  stockRemaining={gta6LiveStock}
-                  stockTotal={p.stockTotal ?? 100}
-                  price={activePrice}
-                  onBuyClick={triggerPrimaryBuy}
-                  onStockChange={setGta6LiveStock}
-                />
-              )}
-
               {/* Compact Pricing + Soft Highlights Panel */}
               <div className="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3.5 sm:p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3">
@@ -514,16 +508,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 </div>
               </div>
 
-              {/* GTA 6 / Sheru Slim Notice */}
-              {isGta6Page && (
-                <div className="rounded-xl bg-red-50/60 border border-red-200/70 px-3.5 py-2.5 flex items-start gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                  <p className="text-[11.5px] text-slate-700 leading-snug">
-                    <strong className="text-slate-950">Original {getSpecResolutionLabel(p.resolution)} Master Pack + 100% MRR License:</strong> Verified Vice City clips &amp; lifetime replacement guarantee. Beware of cheap non-GTA clones.
-                  </p>
-                </div>
-              )}
-
+              {/* Sheru Slim Notice */}
               {isSheruPage && (
                 <div className="rounded-xl bg-red-50/70 border border-red-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
                   <p className="text-[11.5px] font-bold text-slate-900 leading-snug">
@@ -541,14 +526,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
               {/* Order Bump Controls */}
               {isSheruPage && (
                 <SheruPageOrderBump
-                  selectedSlugs={selectedBumps}
-                  onToggle={handleToggleBump}
-                  basePrice={activePrice}
-                />
-              )}
-
-              {isGta6Page && (
-                <GtaPageOrderBump
                   selectedSlugs={selectedBumps}
                   onToggle={handleToggleBump}
                   basePrice={activePrice}
@@ -608,7 +585,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 ))}
               </div>
 
-              {/* Compact Utility Links Row (Resell & International Buyers) */}
+              {/* Compact Utility Links Row (Resell) */}
               <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <button
                   type="button"
@@ -624,18 +601,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                   <Briefcase className="w-3.5 h-3.5 text-red-600" />
                   <span>Resell &amp; Keep 100% Profit</span>
                 </button>
-
-                {isGta6Page && (
-                  <a
-                    href={`https://wa.me/917895317940?text=${encodeURIComponent(`Hi VaultZet! I am from outside India and want to buy the GTA 6 ${getCardResolutionBadge(p.resolution)} Reels Bundle for $10 USD. Please share the international payment link.`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-extrabold text-emerald-700 hover:text-emerald-800"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>Outside India? $10 USD PayPal/Card</span>
-                  </a>
-                )}
               </div>
             </div>
           </div>
@@ -842,39 +807,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
           </>
         )}
 
-        {isGta6Page && (
-          <>
-            <SmoothReveal>
-              <Gta6FeaturesSection
-                price={activePrice}
-                resolution={getSpecResolutionLabel(p.resolution)}
-                onBuyClick={triggerPrimaryBuy}
-              />
-            </SmoothReveal>
-            <SmoothReveal>
-              <Gta6ResellSection
-                price={activePrice}
-                resolution={getSpecResolutionLabel(p.resolution)}
-                onBuyClick={triggerPrimaryBuy}
-              />
-            </SmoothReveal>
-            <SmoothReveal>
-              <Gta6GrowthProofSection
-                price={activePrice}
-                resolution={getSpecResolutionLabel(p.resolution)}
-                onBuyClick={triggerPrimaryBuy}
-              />
-            </SmoothReveal>
-            <SmoothReveal>
-              <Gta6SeoGuideSection
-                price={activePrice}
-                resolution={getSpecResolutionLabel(p.resolution)}
-                onBuyClick={triggerPrimaryBuy}
-              />
-            </SmoothReveal>
-          </>
-        )}
-
         {/* SECTION 6: INCLUDED BONUS PERKS & SIGNATURE OFFER BANNER (NON-SHERU CLEAN STACK) */}
         {!isSheruPage && (
           <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-2xs space-y-4">
@@ -1050,8 +982,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         </section>
 
         {/* SECTION 8: VERIFIED REVIEWS & FAQ ACCORDION */}
-        {!isGta6Page && (
-          <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-2xs space-y-4">
+        <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-2xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <h2 className="text-base sm:text-xl font-black text-slate-950 tracking-tight">
@@ -1119,7 +1050,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
               })}
             </div>
           </section>
-        )}
 
         {/* FAQ ACCORDION */}
         <SmoothReveal>
@@ -1292,8 +1222,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 vz-live-dot" />
               {hasPageBumps
                 ? `+${selectedBumpItems.length} Add-on${selectedBumpItems.length > 1 ? 's' : ''} Added`
-                : isGta6Page
-                ? `Only ${gta6LiveStock} Left of 100`
                 : 'Instant Access'}
             </span>
             <div className="flex items-baseline gap-1.5 mt-0.5 tabular-nums">

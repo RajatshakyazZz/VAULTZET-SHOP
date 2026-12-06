@@ -8,7 +8,7 @@ import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
 import { BundleProduct } from '@/types';
 import { STORE_REVIEWS_COUNT, STORE_RATING } from '@/data/reviews';
-import { getModalResolutionLabel } from '@/lib/productResolution';
+import { getModalResolutionLabel, isGta6ProductPathname } from '@/lib/productResolution';
 
 const GTA6_PRODUCT_URL = '/product/2000-gta-6-viral-reels-bundle';
 
@@ -32,6 +32,7 @@ export default function TrendingPopupModal() {
       pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
       pathname?.startsWith('/kids-sheet') ||
       pathname?.includes('/product/2000-gta-6') ||
+      isGta6ProductPathname(pathname) ||
       pathname?.includes('/checkout') ||
       pathname?.includes('/order-') ||
       pathname?.includes('/admin')
@@ -106,7 +107,7 @@ export default function TrendingPopupModal() {
     } catch {}
   };
 
-  if (!isOpen || !gta6Product || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men') || pathname?.startsWith('/kids-sheet')) return null;
+  if (!isOpen || !gta6Product || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men') || pathname?.startsWith('/kids-sheet') || isGta6ProductPathname(pathname)) return null;
 
   return (
     <div

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Cookie, ShieldCheck, X, Check, Settings2, ExternalLink } from 'lucide-react';
+import { isGta6ProductPathname } from '@/lib/productResolution';
 
 const STORAGE_KEY = 'vaultzet_cookie_consent_v1';
 const TIMESTAMP_KEY = 'vaultzet_cookie_consent_date';
@@ -24,6 +25,7 @@ export default function CookieConsentBanner() {
     Boolean(pathname?.startsWith('/ebook')) ||
     Boolean(pathname?.startsWith('/100-non-negotiable-rules-for-men')) ||
     Boolean(pathname?.startsWith('/kids-sheet')) ||
+    isGta6ProductPathname(pathname) ||
     isKidsSheetCheckout;
 
   // Safely sync Google Consent Mode v2

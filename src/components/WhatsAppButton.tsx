@@ -6,6 +6,7 @@ import { X, Send, Sparkles, CheckCheck } from 'lucide-react';
 import { track } from '@/lib/analytics';
 import { useCart } from '@/context/CartContext';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
+import { isGta6ProductPathname } from '@/lib/productResolution';
 
 interface WhatsAppButtonProps {
   phoneNumber?: string;
@@ -81,12 +82,19 @@ export default function WhatsAppButton({
   }
 
   const isKidsSheetPage = Boolean(pathname?.startsWith('/kids-sheet'));
+  const isGta6Landing = isGta6ProductPathname(pathname);
   const activeProductTitle =
-    productTitle || (isKidsSheetPage ? '15,000+ Printable Kids Worksheets Bundle' : undefined);
+    productTitle ||
+    (isKidsSheetPage
+      ? '15,000+ Printable Kids Worksheets Bundle'
+      : isGta6Landing
+      ? '2000+ GTA 6 Viral Reels Bundle'
+      : undefined);
 
   // Determine intelligent positioning based on current route
   const hasMobileBottomNav =
     !isKidsSheetPage &&
+    !isGta6Landing &&
     !pathname?.startsWith('/r/') &&
     pathname !== '/r' &&
     !pathname?.startsWith('/earn') &&
@@ -94,11 +102,11 @@ export default function WhatsAppButton({
     !pathname?.includes('/checkout') &&
     !pathname?.includes('/order-success');
 
-  // On product & /kids-sheet pages, float cleanly above the mobile sticky Buy Now bar; desktop stays bottom-6 right-6
-  const isProductPage = pathname?.startsWith('/product/');
+  // On product & standalone landing pages, float cleanly above the mobile sticky Buy Now bar; desktop stays bottom-6 right-6
+  const isProductPage = pathname?.startsWith('/product/') && !isGta6Landing;
   const defaultPosition = isProductPage
     ? 'bottom-[144px] right-3 md:bottom-6 md:right-6'
-    : isKidsSheetPage
+    : isKidsSheetPage || isGta6Landing
       ? 'bottom-[82px] right-3 md:bottom-6 md:right-6'
       : hasMobileBottomNav
         ? 'bottom-20 right-4 sm:bottom-6 sm:right-6'

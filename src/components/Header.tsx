@@ -10,6 +10,7 @@ import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { getAllCatalogBundles, getLocalCustomProductsSync, fetchCustomProducts } from '@/lib/customProducts';
 import { filterBundlesByQuery } from '@/lib/search';
 import { BundleProduct } from '@/types';
+import { isGta6ProductPathname } from '@/lib/productResolution';
 
 export default function Header() {
   const pathname = usePathname();
@@ -144,12 +145,13 @@ export default function Header() {
     { name: 'About Us', href: '/about-us' },
   ];
 
-  // Hide header on full-screen reels page, standalone funnels (/ebook, /kids-sheet), or reseller pages
+  // Hide header on full-screen reels page, standalone funnels (/ebook, /kids-sheet, GTA 6), or reseller pages
   if (
     pathname?.startsWith('/reels') ||
     pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.startsWith('/kids-sheet') ||
+    isGta6ProductPathname(pathname) ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     isResellerRoute

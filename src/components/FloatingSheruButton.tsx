@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Play } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { isGta6ProductPathname } from '@/lib/productResolution';
 
 export default function FloatingSheruButton() {
   const pathname = usePathname();
@@ -17,6 +18,7 @@ export default function FloatingSheruButton() {
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.startsWith('/kids-sheet') ||
     pathname?.includes('/product/2000-gta-6') ||
+    isGta6ProductPathname(pathname) ||
     pathname?.includes('/checkout') ||
     pathname?.includes('/order-success') ||
     pathname?.includes('/order-status') ||
