@@ -3,6 +3,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowLeft,
   Briefcase,
   Check,
   ChevronDown,
@@ -10,7 +11,6 @@ import {
   ChevronRight,
   Download,
   FileArchive,
-  Film,
   Lock,
   MessageCircle,
   Plus,
@@ -19,6 +19,7 @@ import {
   ShoppingCart,
   Sparkles,
   X,
+  Zap,
   ZoomIn,
 } from 'lucide-react';
 import { GTA_ADDON_BUMPS } from '@/data/bundles';
@@ -26,7 +27,7 @@ import { BundleProduct } from '@/types';
 import { optimizeImageUrl } from '@/lib/imageOptimized';
 import { getBundleContentDetails } from '@/lib/bundleContent';
 import { getCardResolutionBadge, getSpecResolutionLabel } from '@/lib/productResolution';
-import { extractProductVideoPreviews } from '@/lib/videoEmbed';
+import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
 import ProductVideoPreviewCard from '@/components/ProductVideoPreviewCard';
 
 interface DriveProofItem {
@@ -194,13 +195,10 @@ export default function Gta6LandingClient({
 
   const resBadge = getCardResolutionBadge(p.resolution);
   const resSpec = getSpecResolutionLabel(p.resolution);
+  const safeCategorySlug = canonicalizeCategorySlug(p.categorySlug, p.category) || 'gaming-reels';
+  const safeCategoryName = cleanCategoryName(p.category || 'Gaming Reels');
   const reelCountLabel = (p.reelCount || 2000).toLocaleString('en-IN');
   const details = useMemo(() => getBundleContentDetails(p), [p]);
-  const videoPreviewCount = useMemo(
-    () => extractProductVideoPreviews(p.previewVideoUrl, p.previewVideoUrls).length,
-    [p.previewVideoUrl, p.previewVideoUrls]
-  );
-  const hasVideoPreviews = p.previewVideoEnabled !== false && videoPreviewCount > 0;
 
   const handleShare = async () => {
     const shareUrl =
@@ -255,46 +253,47 @@ export default function Gta6LandingClient({
   };
 
   return (
-    <div className="min-h-screen bg-transparent text-zinc-900 font-sans pb-[74px] md:pb-0">
-      {/* 1. Slim Sticky Top Strip (matching /kids-sheet) */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-200">
-        <div className="max-w-[1060px] mx-auto px-4 sm:px-6 h-12 sm:h-13 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <Link
-              href="/"
-              prefetch={false}
-              aria-label="Vaultzet Home"
-              className="inline-flex items-center justify-center w-6 h-6 rounded-[6px] bg-zinc-950 text-white font-display font-bold text-xs shrink-0 hover:bg-red-600 transition-colors"
-            >
-              V<span className="text-red-500">.</span>
-            </Link>
-            <p className="text-xs sm:text-[13px] font-medium text-zinc-700 truncate">
-              {reelCountLabel}+ GTA 6 {resBadge} Reels · Instant Google Drive Access
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {hasVideoPreviews && (
-              <a
-                href="#product-video-previews"
-                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold transition-colors"
-              >
-                <Film className="w-3 h-3 text-red-600" />
-                <span>Previews</span>
-              </a>
-            )}
-            <a
-              href="#buy"
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-display font-bold text-xs sm:text-sm tabular-nums transition-colors"
-            >
-              <span>{discountPercent > 0 ? `${discountPercent}% OFF` : 'OFFER'}</span>
-              <span>₹{formattedFinalPrice}</span>
-            </a>
-          </div>
+    <div className="bg-transparent text-zinc-900 font-sans pb-10 md:pb-0">
+      {/* 1. Clean Storefront Breadcrumb / Mobile Back Bar (uses main Store Header) */}
+      <div className="max-w-[1060px] mx-auto px-4 sm:px-6 pt-3 sm:pt-5 flex items-center justify-between gap-3 text-xs font-semibold text-zinc-500">
+        <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 min-w-0">
+          <Link href="/" prefetch={false} className="hover:text-red-600 transition-colors shrink-0">
+            Home
+          </Link>
+          <span className="text-zinc-300">/</span>
+          <Link href="/shop" prefetch={false} className="hover:text-red-600 transition-colors shrink-0">
+            Shop
+          </Link>
+          <span className="text-zinc-300">/</span>
+          <Link
+            href={`/category/${safeCategorySlug}`}
+            prefetch={false}
+            className="hover:text-red-600 transition-colors shrink-0"
+          >
+            {safeCategoryName}
+          </Link>
+          <span className="text-zinc-300">/</span>
+          <span className="text-zinc-800 font-bold truncate">{p.title}</span>
+        </nav>
+
+        <div className="flex sm:hidden items-center justify-between w-full">
+          <Link
+            href="/shop"
+            prefetch={false}
+            className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full bg-white border border-zinc-200 text-zinc-700 text-xs font-bold shadow-2xs active:scale-95 transition-transform"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Store</span>
+          </Link>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>Instant Delivery</span>
+          </span>
         </div>
-      </header>
+      </div>
 
       {/* 2. Clean Hero (Copy + Main Cover Image Frame) */}
-      <section className="pt-7 pb-8 sm:pt-11 sm:pb-11">
+      <section className="pt-5 pb-8 sm:pt-8 sm:pb-11">
         <div className="max-w-[1060px] mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-7 lg:gap-11 items-center">
             {/* Hero Copy & CTA */}
@@ -860,7 +859,7 @@ export default function Gta6LandingClient({
         </div>
       </section>
 
-      {/* 10. Final Dark CTA Band (exact /kids-sheet closer) */}
+      {/* 10. Final Dark CTA Band (main Store Footer renders cleanly below) */}
       <section className="bg-zinc-950 text-white py-12 sm:py-14 border-t border-zinc-800">
         <div className="max-w-[680px] mx-auto px-4 sm:px-6 text-center space-y-4">
           <h2 className="font-display font-bold text-[28px] sm:text-[38px] text-white leading-tight">
@@ -887,69 +886,52 @@ export default function Gta6LandingClient({
         </div>
       </section>
 
-      {/* Minimal Standalone Legal Footer */}
-      <footer className="bg-white border-t border-zinc-200 py-8 px-4 sm:px-6 text-center">
-        <div className="max-w-[780px] mx-auto space-y-3">
-          <nav
-            aria-label="Legal and support"
-            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] font-medium text-zinc-600"
-          >
-            <Link href="/shop" className="hover:text-zinc-950 transition-colors">
-              All Bundles
-            </Link>
-            <Link href="/about-us" className="hover:text-zinc-950 transition-colors">
-              About Us
-            </Link>
-            <Link href="/contact-us" className="hover:text-zinc-950 transition-colors">
-              Contact Us
-            </Link>
-            <Link href="/terms-and-conditions" className="hover:text-zinc-950 transition-colors">
-              Terms and Conditions
-            </Link>
-            <Link href="/refund-policy" className="hover:text-zinc-950 transition-colors">
-              Refund Policy
-            </Link>
-            <Link href="/privacy-policy" className="hover:text-zinc-950 transition-colors">
-              Privacy Policy
-            </Link>
-          </nav>
+      {/* Exact Locked Mobile Sticky Buy CTA Bar above MobileBottomNav (matches original product UX) */}
+      <aside
+        aria-label="Sticky Action Bar"
+        className="fixed bottom-[74px] left-2.5 right-2.5 z-40 md:hidden bg-slate-950/95 backdrop-blur-xl border border-white/15 rounded-2xl px-3.5 py-2.5 shadow-[0_-10px_35px_rgba(0,0,0,0.55)]"
+      >
+        <div className="flex items-center justify-between gap-2.5 max-w-md mx-auto">
+          <div className="flex flex-col shrink-0 min-w-0">
+            <span className="text-[9px] font-bold text-emerald-400 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 vz-live-dot" />
+              {hasBumps
+                ? `+${selectedBumpItems.length} Add-on${selectedBumpItems.length > 1 ? 's' : ''} Added`
+                : 'Instant Access'}
+            </span>
+            <div className="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
+              <span className="text-lg font-black text-white whitespace-nowrap">
+                ₹{finalTotalPrice}.00
+              </span>
+              {finalStrikePrice > finalTotalPrice && (
+                <span className="text-[11px] text-slate-400 line-through font-semibold whitespace-nowrap">
+                  ₹{finalStrikePrice}.00
+                </span>
+              )}
+            </div>
+          </div>
 
-          <p className="text-xs font-semibold text-zinc-800">
-            Vaultzet Store (Proprietor: RAJAT SHAKYA) ·{' '}
-            <a href="mailto:support@vaultzet.shop" className="text-red-600 hover:underline">
-              support@vaultzet.shop
-            </a>
-          </p>
-
-          <p className="text-[11px] text-zinc-400 max-w-[660px] mx-auto leading-relaxed">
-            This site is not a part of Facebook™, Meta™, or Rockstar Games™. Digital bundle with commercial Master Resell Rights provided as a ready-to-post video archive.
-          </p>
-        </div>
-      </footer>
-
-      {/* Single Clean Mobile Sticky Bottom Bar (exact /kids-sheet style) */}
-      <div className="md:hidden fixed inset-x-0 bottom-0 z-50 bg-white/95 backdrop-blur-md border-t border-zinc-200 px-4 py-2.5 pb-safe flex items-center justify-between gap-3 shadow-[0_-6px_20px_rgba(24,24,27,0.08)]">
-        <div className="flex flex-col leading-tight">
-          <span className="text-[11px] font-semibold text-zinc-500">
-            {reelCountLabel}+ GTA 6 Reels
-          </span>
-          <div className="flex items-baseline gap-1.5">
-            <strong className="font-display font-bold text-xl text-zinc-950 tabular-nums">
-              ₹{formattedFinalPrice}
-            </strong>
-            {finalStrikePrice > finalTotalPrice && (
-              <s className="text-xs text-zinc-400 tabular-nums">₹{formattedFinalStrike}</s>
-            )}
+          <div className="flex items-center flex-1 justify-end min-w-0">
+            <button
+              type="button"
+              onClick={onBuyNow}
+              className="vz-cta-sheen w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-black text-xs sm:text-sm shadow-lg shadow-red-600/30 active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Zap className="w-3.5 h-3.5 fill-white shrink-0" />
+              <span className="whitespace-nowrap tabular-nums">
+                Buy Now — ₹{finalTotalPrice}
+              </span>
+              <span className="bg-white px-1.5 py-0.5 rounded-lg inline-flex items-center shadow-xs shrink-0 overflow-hidden">
+                <img
+                  src="/cashfree-logo.webp"
+                  alt="Cashfree"
+                  className="h-3.5 w-auto object-contain rounded-sm"
+                />
+              </span>
+            </button>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onBuyNow}
-          className="vz-btn-red px-5 py-2.5 text-sm font-bold flex-1 max-w-[205px] cursor-pointer"
-        >
-          Buy Now — ₹{formattedFinalPrice}
-        </button>
-      </div>
+      </aside>
 
       {/* Lightbox Image Modal for Drive Screenshots */}
       {previewProof && (

@@ -4,19 +4,17 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
-import { isGta6ProductPathname } from '@/lib/productResolution';
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
   const { cartCount, total, isCartOpen } = useCart();
 
-  // Hide on checkout, thankyou, standalone funnels (/ebook, /kids-sheet, GTA 6), reseller pages, or when CartDrawer is open
+  // Hide on checkout, thankyou, standalone funnels (/ebook, /kids-sheet), reseller pages, or when CartDrawer is open
   if (
     isCartOpen ||
     pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.startsWith('/kids-sheet') ||
-    isGta6ProductPathname(pathname) ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     pathname?.startsWith('/earn') ||

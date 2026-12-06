@@ -16,7 +16,6 @@ import {
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useCart } from '@/context/CartContext';
 import { track } from '@/lib/analytics';
-import { isGta6ProductPathname } from '@/lib/productResolution';
 
 export default function Footer() {
   const pathname = usePathname();
@@ -44,13 +43,12 @@ export default function Footer() {
     }
   }, [pathname]);
 
-  // Hide footer on reels page, standalone funnels (/ebook, /kids-sheet, GTA 6), and reseller pages
+  // Hide footer on reels page, standalone funnels (/ebook, /kids-sheet), and reseller pages
   if (
     pathname?.startsWith('/reels') ||
     pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.startsWith('/kids-sheet') ||
-    isGta6ProductPathname(pathname) ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     isResellerRoute
