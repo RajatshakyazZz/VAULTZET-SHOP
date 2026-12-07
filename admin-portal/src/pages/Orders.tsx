@@ -184,10 +184,10 @@ export default function Orders() {
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['recent-orders'] });
-      success('Resend Mail Sent', res.message);
+      success('Delivery Mail Sent', res.message);
     },
     onError: (err: any) =>
-      error('Resend Failed', err?.message || 'Could not dispatch delivery email via Resend.'),
+      error('Email Dispatch Failed', err?.message || 'Could not dispatch delivery email.'),
   });
 
   const resendWhatsappMutation = useMutation({
@@ -568,7 +568,7 @@ export default function Orders() {
         <div className="space-y-0.5">
           <div className="flex items-center gap-1.5 text-xs font-black text-indigo-950">
             <Sparkles className="w-4 h-4 text-indigo-600" />
-            <span>5-Min Auto Abandoned Checkout Email Recovery (Resend API)</span>
+            <span>5-Min Auto Abandoned Checkout Email Recovery</span>
           </div>
           <p className="text-[11px] text-zinc-600">
             Queued: <strong>{recoveryData?.stats?.scheduled ?? 0}</strong> • Sent:{' '}
@@ -934,8 +934,8 @@ export default function Orders() {
                 <Send className="w-4 h-4" />
                 <span>
                   {resendMutation.isPending
-                    ? 'Sending via Resend...'
-                    : 'Send Google Drive Mail via Resend'}
+                    ? 'Sending Order Mail...'
+                    : 'Send Google Drive Delivery Email'}
                 </span>
               </button>
 

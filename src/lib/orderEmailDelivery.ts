@@ -5,6 +5,7 @@
  * immediately upon verified payment.
  */
 
+import nodemailer from 'nodemailer';
 import { generateOrderToken } from '@/lib/orderToken';
 
 export interface OrderEmailDeliveryItem {
@@ -384,6 +385,295 @@ export async function cancelScheduledResendEmail(emailId: string): Promise<{
   }
 }
 
+export interface HostingerSmtpConfig {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  backupUsers: string[];
+  pass: string;
+  from: string;
+  replyTo: string;
+}
+
+const RATE_LIMIT_COOLDOWN_MS = 60 * 60 * 1000;
+const rateLimitedSenders = new Map<string, number>();
+
+export function getHostingerSmtpConfig(): HostingerSmtpConfig | null {
+  const pass = (
+    process.env.SMTP_PASS ||
+    process.env.HOSTINGER_SMTP_PASS ||
+    process.env.EMAIL_SMTP_PASS ||
+    process.env.HOSTINGER_MAIL_PASSWORD ||
+    ''
+  ).trim();
+  if (!pass) return null;
+
+  const user = (
+    process.env.SMTP_USER ||
+    process.env.HOSTINGER_SMTP_USER ||
+    process.env.EMAIL_SMTP_USER ||
+    'orders@vaultzet.shop'
+  ).trim();
+
+  const rawBackups = (
+    process.env.SMTP_BACKUP_USERS ||
+    process.env.SMTP_FALLBACK_USERS ||
+    (user.toLowerCase() === 'orders@vaultzet.shop' ? 'support@vaultzet.shop' : '')
+  ).trim();
+
+  const backupUsers = rawBackups
+    .split(',')
+    .map((u) => u.trim())
+    .filter((u) => u.includes('@') && u.toLowerCase() !== user.toLowerCase());
+
+  const host = (
+    process.env.SMTP_HOST ||
+    process.env.HOSTINGER_SMTP_HOST ||
+    process.env.EMAIL_SMTP_HOST ||
+    'smtp.hostinger.com'
+  ).trim();
+  const rawPort = Number(process.env.SMTP_PORT || process.env.HOSTINGER_SMTP_PORT || 465);
+  const port = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 465;
+
+  const configuredFrom = (
+    process.env.SMTP_FROM_EMAIL ||
+    process.env.EMAIL_FROM ||
+    process.env.RESEND_FROM_EMAIL ||
+    ''
+  ).trim();
+  // Hostinger SMTP rejects From addresses that don't match the authenticated mailbox
+  const from =
+    configuredFrom && configuredFrom.toLowerCase().includes(user.toLowerCase())
+      ? configuredFrom
+      : `VaultZet <${user}>`;
+  const replyTo = (process.env.SMTP_REPLY_TO || 'support@vaultzet.shop').trim();
+
+  return {
+    host,
+    port,
+    secure: port === 465,
+    user,
+    backupUsers,
+    pass,
+    from,
+    replyTo,
+  };
+}
+
+export function isSmtpPrimaryEmail(): boolean {
+  return (
+    Boolean(getHostingerSmtpConfig()) &&
+    (process.env.EMAIL_PROVIDER || '').trim().toLowerCase() !== 'resend'
+  );
+}
+
+export function getConfiguredEmailSummary(): {
+  ready: boolean;
+  smtpConfigured: boolean;
+  resendConfigured: boolean;
+  provider: 'hostinger_smtp' | 'resend' | 'brevo' | 'none';
+  fromEmail: string;
+} {
+  const smtp = getHostingerSmtpConfig();
+  const resendConfigured = Boolean(
+    (process.env.RESEND_API_KEY || process.env.EMAIL_API_KEY || '').trim()
+  );
+  const brevoConfigured = Boolean((process.env.BREVO_API_KEY || '').trim());
+  const preferSmtp = isSmtpPrimaryEmail();
+
+  if (preferSmtp && smtp) {
+    return {
+      ready: true,
+      smtpConfigured: true,
+      resendConfigured,
+      provider: 'hostinger_smtp',
+      fromEmail: smtp.from,
+    };
+  }
+  if (resendConfigured) {
+    return {
+      ready: true,
+      smtpConfigured: Boolean(smtp),
+      resendConfigured: true,
+      provider: 'resend',
+      fromEmail: (
+        process.env.RESEND_FROM_EMAIL ||
+        process.env.EMAIL_FROM ||
+        'VaultZet <orders@vaultzet.shop>'
+      ).trim(),
+    };
+  }
+  if (smtp) {
+    return {
+      ready: true,
+      smtpConfigured: true,
+      resendConfigured: false,
+      provider: 'hostinger_smtp',
+      fromEmail: smtp.from,
+    };
+  }
+  if (brevoConfigured) {
+    return {
+      ready: true,
+      smtpConfigured: false,
+      resendConfigured: false,
+      provider: 'brevo',
+      fromEmail: (process.env.BREVO_SENDER_EMAIL || 'support@vaultzet.shop').trim(),
+    };
+  }
+  return {
+    ready: false,
+    smtpConfigured: false,
+    resendConfigured: false,
+    provider: 'none',
+    fromEmail: 'VaultZet <orders@vaultzet.shop>',
+  };
+}
+
+function htmlToPlainText(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, '$2 ($1)')
+    .replace(/<(br|\/p|\/div|\/tr|\/li|\/h[1-6])[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&rarr;/gi, '->')
+    .replace(/&bull;/gi, '•')
+    .replace(/&copy;/gi, '(c)')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n[ \t]+/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function isRateLimitOrQuotaSmtpError(errMsg: string): boolean {
+  const lower = errMsg.toLowerCase();
+  if (
+    lower.includes('5.1.1') ||
+    lower.includes('unknown user') ||
+    lower.includes('no such user') ||
+    lower.includes('does not exist') ||
+    lower.includes('invalid recipient') ||
+    lower.includes('recipient address rejected')
+  ) {
+    return false;
+  }
+  return (
+    lower.includes('limit') ||
+    lower.includes('quota') ||
+    lower.includes('too many') ||
+    lower.includes('exceeded') ||
+    lower.includes('ratelimit') ||
+    /\b(421|450|451|452)\b/.test(lower)
+  );
+}
+
+async function sendViaHostingerSmtp(options: {
+  smtp: HostingerSmtpConfig;
+  to: string;
+  recipientName?: string;
+  subject: string;
+  html: string;
+  contextLabel: string;
+}): Promise<EmailDeliveryResult> {
+  const { smtp } = options;
+  const formattedTo = options.recipientName
+    ? `${options.recipientName.replace(/[<>"]/g, '').trim()} <${options.to}>`
+    : options.to;
+  const plainText = htmlToPlainText(options.html);
+
+  const attemptPorts: Array<{ port: number; secure: boolean }> = [
+    { port: smtp.port, secure: smtp.secure },
+  ];
+  // Auto-fallback between 465 SSL and 587 STARTTLS if primary port hits socket/firewall error
+  if (smtp.port === 465) {
+    attemptPorts.push({ port: 587, secure: false });
+  } else if (smtp.port === 587) {
+    attemptPorts.push({ port: 465, secure: true });
+  }
+
+  const now = Date.now();
+  const allSenders = [smtp.user, ...smtp.backupUsers];
+  const readySenders = allSenders.filter((u) => (rateLimitedSenders.get(u.toLowerCase()) || 0) <= now);
+  const senderQueue = readySenders.length > 0 ? readySenders : allSenders;
+
+  let lastError = 'Hostinger SMTP send failed';
+
+  for (const senderEmail of senderQueue) {
+    const senderFrom =
+      senderEmail.toLowerCase() === smtp.user.toLowerCase()
+        ? smtp.from
+        : `VaultZet <${senderEmail}>`;
+
+    for (let i = 0; i < attemptPorts.length; i++) {
+      const { port, secure } = attemptPorts[i];
+      const transporter = nodemailer.createTransport({
+        host: smtp.host,
+        port,
+        secure,
+        auth: {
+          user: senderEmail,
+          pass: smtp.pass,
+        },
+        connectionTimeout: 12000,
+        greetingTimeout: 10000,
+        socketTimeout: 20000,
+      });
+
+      try {
+        const info = await transporter.sendMail({
+          from: senderFrom,
+          to: formattedTo,
+          replyTo: smtp.replyTo,
+          subject: options.subject,
+          text: plainText,
+          html: options.html,
+        });
+
+        const messageId = String(info?.messageId || '').trim() || undefined;
+        console.log(
+          `[${options.contextLabel}] Successfully sent via Hostinger SMTP (${senderEmail}:${port}): ${
+            messageId || 'ok'
+          }`
+        );
+        return {
+          success: true,
+          provider: 'hostinger_smtp',
+          messageId,
+        };
+      } catch (err: any) {
+        lastError = err?.response || err?.message || 'Hostinger SMTP dispatch error';
+        const code = String(err?.code || '').toUpperCase();
+        const isRetryableConn =
+          code === 'ETIMEDOUT' ||
+          code === 'ECONNREFUSED' ||
+          code === 'ECONNRESET' ||
+          code === 'ESOCKET';
+        console.warn(
+          `[${options.contextLabel}] Hostinger SMTP (${senderEmail} @ ${smtp.host}:${port}) error:`,
+          lastError
+        );
+
+        if (isRateLimitOrQuotaSmtpError(lastError) && senderQueue.length > 1) {
+          rateLimitedSenders.set(senderEmail.toLowerCase(), Date.now() + RATE_LIMIT_COOLDOWN_MS);
+          break; // Switch immediately to next backup mailbox
+        }
+        if (!isRetryableConn) {
+          break;
+        }
+      }
+    }
+  }
+
+  return {
+    success: false,
+    error: lastError,
+  };
+}
+
 export async function sendTransactionalEmail(options: {
   to: string;
   recipientName?: string;
@@ -400,7 +690,41 @@ export async function sendTransactionalEmail(options: {
     return { success: false, skipped: true, error: 'Invalid customer email address' };
   }
 
-  // 1. Try Resend API
+  const smtpConfig = getHostingerSmtpConfig();
+  const preferSmtp = isSmtpPrimaryEmail();
+
+  if (options.scheduledAt && preferSmtp) {
+    return {
+      success: false,
+      skipped: true,
+      error: 'Hostinger SMTP active — using queue_sweep scheduler',
+    };
+  }
+
+  // 1. Primary Hostinger SMTP (when SMTP_PASS is configured unless EMAIL_PROVIDER=resend)
+  let lastSmtpError = '';
+  if (preferSmtp && smtpConfig) {
+    const smtpRes = await sendViaHostingerSmtp({
+      smtp: smtpConfig,
+      to: targetEmail,
+      recipientName: options.recipientName,
+      subject: options.subject,
+      html: options.html,
+      contextLabel: options.contextLabel,
+    });
+    if (smtpRes.success) {
+      return smtpRes;
+    }
+    lastSmtpError = smtpRes.error || 'Hostinger SMTP send failed';
+    if (options.forceResend) {
+      return {
+        success: false,
+        error: lastSmtpError,
+      };
+    }
+  }
+
+  // 2. Try Resend API
   const resendApiKey = (
     process.env.RESEND_API_KEY ||
     process.env.EMAIL_API_KEY ||
@@ -453,22 +777,38 @@ export async function sendTransactionalEmail(options: {
       lastResendError = err?.message || 'Resend request exception';
       console.error(`[${options.contextLabel}] Resend dispatch exception:`, err);
     }
-  } else if (options.forceResend || options.scheduledAt) {
+  } else if ((options.forceResend || options.scheduledAt) && !smtpConfig) {
     return {
       success: false,
       skipped: true,
-      error: 'RESEND_API_KEY is not configured in server environment variables',
+      error: 'Email provider is not configured (Set SMTP_PASS or RESEND_API_KEY in server environment variables)',
     };
+  }
+
+  // Fallback to Hostinger SMTP if EMAIL_PROVIDER=resend was set or Resend failed (e.g. unverified domain 403)
+  if (!preferSmtp && smtpConfig && !options.scheduledAt) {
+    const smtpRes = await sendViaHostingerSmtp({
+      smtp: smtpConfig,
+      to: targetEmail,
+      recipientName: options.recipientName,
+      subject: options.subject,
+      html: options.html,
+      contextLabel: options.contextLabel,
+    });
+    if (smtpRes.success) {
+      return smtpRes;
+    }
+    lastSmtpError = smtpRes.error || 'Hostinger SMTP send failed';
   }
 
   if (options.forceResend || options.scheduledAt) {
     return {
       success: false,
-      error: lastResendError || 'Resend delivery failed',
+      error: lastSmtpError || lastResendError || 'Email delivery failed',
     };
   }
 
-  // 2. Try Brevo API
+  // 3. Try Brevo API
   const brevoApiKey = (process.env.BREVO_API_KEY || '').trim();
   if (brevoApiKey) {
     try {
@@ -504,12 +844,13 @@ export async function sendTransactionalEmail(options: {
     }
   }
 
+  const combinedErr = lastSmtpError || lastResendError;
   return {
     success: false,
-    skipped: !lastResendError,
+    skipped: !combinedErr,
     error:
-      lastResendError ||
-      'No active email provider configured (Set RESEND_API_KEY or BREVO_API_KEY in environment variables)',
+      combinedErr ||
+      'No active email provider configured (Set SMTP_PASS for Hostinger SMTP or RESEND_API_KEY in environment variables)',
   };
 }
 

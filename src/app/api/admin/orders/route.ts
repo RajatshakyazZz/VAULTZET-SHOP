@@ -12,6 +12,7 @@ import {
   fetchAbandonedRecoveryStats,
   processDueAbandonedRecoveries,
 } from '@/lib/abandonedRecovery';
+import { getConfiguredEmailSummary } from '@/lib/orderEmailDelivery';
 
 const ALLOWED_METHODS = 'GET, PATCH, OPTIONS';
 
@@ -62,14 +63,7 @@ export async function GET(request: Request) {
       await processDueAbandonedRecoveries({ maxBatch: 10 }).catch(() => {});
     });
 
-    const resendConfigured = Boolean(
-      (process.env.RESEND_API_KEY || process.env.EMAIL_API_KEY || '').trim()
-    );
-    const fromEmail = (
-      process.env.RESEND_FROM_EMAIL ||
-      process.env.EMAIL_FROM ||
-      'VaultZet <orders@vaultzet.shop>'
-    ).trim();
+    const emailSummary = getConfiguredEmailSummary();
 
     return NextResponse.json(
       {
@@ -78,8 +72,10 @@ export async function GET(request: Request) {
         summary,
         recoveryStats,
         emailConfig: {
-          resendConfigured,
-          fromEmail,
+          resendConfigured: emailSummary.ready,
+          smtpConfigured: emailSummary.smtpConfigured,
+          provider: emailSummary.provider,
+          fromEmail: emailSummary.fromEmail,
         },
       },
       { headers: corsHeaders }

@@ -642,7 +642,7 @@ export async function dispatchAdminOrderResendEmail(params: {
       orderId: docId,
       orderNumber,
       recipient: targetEmail,
-      error: emailRes.error || 'Email delivery failed via Resend.',
+      error: emailRes.error || 'Email delivery failed.',
     };
   }
 
@@ -653,9 +653,10 @@ export async function dispatchAdminOrderResendEmail(params: {
 
   if (db) {
     const orderRef = doc(db as Firestore, 'orders', docId);
+    const providerName = emailRes.provider || 'hostinger_smtp';
     const fullUpdate: Record<string, any> = {
       email_delivery_status: 'delivered',
-      email_delivery_provider: emailRes.provider || 'resend',
+      email_delivery_provider: providerName,
       email_delivery_sent_at: sentAtIso,
       email_delivery_message_id: emailRes.messageId || null,
       manual_resend_at: sentAtIso,
@@ -689,7 +690,7 @@ export async function dispatchAdminOrderResendEmail(params: {
       adminEmail: params.adminActor || 'admin@vaultzet.shop',
       action: 'RESEND_ORDER_DELIVERY',
       module: 'Orders',
-      details: `Resent via ${emailRes.provider || 'resend'} to ${targetEmail} | order=${orderNumber} | msg=${
+      details: `Resent via ${emailRes.provider || 'hostinger_smtp'} to ${targetEmail} | order=${orderNumber} | msg=${
         emailRes.messageId || 'none'
       } | status=${previousStatus}->${newStatus} | at=${sentAtIso}`,
       createdAt: serverTimestamp(),
@@ -716,7 +717,7 @@ export async function dispatchAdminOrderResendEmail(params: {
     orderId: docId,
     orderNumber,
     recipient: targetEmail,
-    provider: emailRes.provider || 'resend',
+    provider: emailRes.provider || 'hostinger_smtp',
     messageId: emailRes.messageId,
     previousStatus,
     newStatus,

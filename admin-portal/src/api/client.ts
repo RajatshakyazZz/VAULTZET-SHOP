@@ -1287,13 +1287,16 @@ class PortalApiClient {
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data?.success) {
-      throw new Error(data?.error || `Failed to send Resend email (HTTP ${response.status})`);
+      throw new Error(data?.error || `Failed to send delivery email (HTTP ${response.status})`);
     }
     this.invalidateOrdersCache();
 
+    const providerLabel =
+      data.provider === 'hostinger_smtp' ? 'Hostinger SMTP' : data.provider || 'Email';
+
     return {
       success: true,
-      message: `Mail sent via ${data.provider || 'Resend'} to ${data.recipient}${
+      message: `Mail sent via ${providerLabel} to ${data.recipient}${
         data.newStatus === 'completed' ? ' (Marked Completed)' : ''
       }`,
       recipient: data.recipient,

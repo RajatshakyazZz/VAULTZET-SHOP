@@ -126,6 +126,7 @@ export default function AdminOrdersResendPage() {
     completedRevenue: 0,
   });
   const [resendConfigured, setResendConfigured] = useState<boolean>(true);
+  const [emailProvider, setEmailProvider] = useState<string>('hostinger_smtp');
   const [fromEmail, setFromEmail] = useState<string>('VaultZet <orders@vaultzet.shop>');
   const [statusFilter, setStatusFilter] = useState<'pending' | 'all' | 'completed' | 'failed'>('pending');
   const [searchQuery, setSearchQuery] = useState('');
@@ -197,6 +198,7 @@ export default function AdminOrdersResendPage() {
         if (data.recoveryStats) setRecoveryStats(data.recoveryStats);
         if (data.emailConfig) {
           setResendConfigured(Boolean(data.emailConfig.resendConfigured));
+          if (data.emailConfig.provider) setEmailProvider(String(data.emailConfig.provider));
           if (data.emailConfig.fromEmail) setFromEmail(data.emailConfig.fromEmail);
         }
       } catch (err: any) {
@@ -422,7 +424,11 @@ export default function AdminOrdersResendPage() {
                   resendConfigured ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
                 }`}
               />
-              {resendConfigured ? 'Resend API Ready' : 'RESEND_API_KEY Missing'}
+              {resendConfigured
+                ? emailProvider === 'hostinger_smtp'
+                  ? 'Hostinger SMTP Ready'
+                  : 'Email API Ready'
+                : 'Email SMTP Missing'}
             </div>
             <button
               onClick={() => loadOrders()}
@@ -435,17 +441,17 @@ export default function AdminOrdersResendPage() {
           </div>
         </div>
 
-        {/* Missing RESEND_API_KEY warning */}
+        {/* Missing email config warning */}
         {!resendConfigured && (
           <div className="p-4 rounded-2xl bg-rose-950/60 border border-rose-500/40 flex items-start gap-3 text-xs sm:text-sm text-rose-100">
             <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold text-white">RESEND_API_KEY server par set nahi hai</p>
+              <p className="font-bold text-white">Hostinger SMTP password server par set nahi hai</p>
               <p className="text-rose-200/90 mt-0.5">
-                Mail bhejne ke liye Vercel Environment Variables mein{' '}
-                <code className="px-1.5 py-0.5 rounded bg-rose-900/80 font-mono">RESEND_API_KEY</code>{' '}
-                aur verified sender{' '}
-                <code className="px-1.5 py-0.5 rounded bg-rose-900/80 font-mono">RESEND_FROM_EMAIL</code>{' '}
+                Hostinger Mail se delivery bhejne ke liye Environment Variables mein{' '}
+                <code className="px-1.5 py-0.5 rounded bg-rose-900/80 font-mono">SMTP_PASS</code>{' '}
+                (aur{' '}
+                <code className="px-1.5 py-0.5 rounded bg-rose-900/80 font-mono">SMTP_USER=orders@vaultzet.shop</code>)
                 add karein.
               </p>
             </div>

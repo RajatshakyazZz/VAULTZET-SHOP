@@ -15,6 +15,7 @@ import { isEbookProductIdentifier } from '@/lib/ebookLanding';
 import { isKidsSheetIdentifier } from '@/lib/kidsSheet';
 import {
   cancelScheduledResendEmail,
+  isSmtpPrimaryEmail,
   sendTransactionalEmail,
 } from '@/lib/orderEmailDelivery';
 
@@ -852,10 +853,32 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
   `.trim();
 }
 
+let inProcessRecoveryTimer: ReturnType<typeof setTimeout> | null = null;
+let inProcessRecoveryTargetMs = 0;
+
+function armInProcessRecoverySweep(dueAtMs: number): void {
+  const delayMs = Math.max(15_000, dueAtMs - Date.now() + 4_000);
+  const runAtMs = Date.now() + delayMs;
+  if (inProcessRecoveryTimer && inProcessRecoveryTargetMs <= runAtMs) {
+    return;
+  }
+  if (inProcessRecoveryTimer) {
+    clearTimeout(inProcessRecoveryTimer);
+  }
+  inProcessRecoveryTargetMs = runAtMs;
+  inProcessRecoveryTimer = setTimeout(() => {
+    inProcessRecoveryTimer = null;
+    inProcessRecoveryTargetMs = 0;
+    processDueAbandonedRecoveries({ maxBatch: 15 }).catch(() => {});
+  }, delayMs);
+  if (typeof (inProcessRecoveryTimer as any)?.unref === 'function') {
+    (inProcessRecoveryTimer as any).unref();
+  }
+}
+
 /**
- * Schedules a 5-minute automated follow-up email using Resend native `scheduled_at`
- * as the primary engine (zero cron dependency!) and stores durable tracking in
- * Firestore `admin_audit_logs` (live-writable under production rules).
+ * Schedules a 5-minute automated follow-up email using Hostinger SMTP queue_sweep
+ * or Resend native `scheduled_at`, with durable tracking in Firestore `admin_audit_logs`.
  */
 export async function scheduleAbandonedRecovery(input: ScheduleRecoveryInput): Promise<{
   scheduled: boolean;
@@ -1072,7 +1095,26 @@ export async function scheduleAbandonedRecovery(input: ScheduleRecoveryInput): P
   // Reserve slot in warm memory immediately before network calls
   inMemoryScheduledGuard.set(outboxKey, { dueAtMs: draftRecord.dueAtMs, rid: null });
 
-  // 3. Schedule directly inside Resend API using native `scheduled_at` (T + 5m)
+  // 3. When using Hostinger SMTP directly, enqueue for 5-min sweep without calling Resend API
+  if (isSmtpPrimaryEmail()) {
+    draftRecord.mode = 'queue_sweep';
+    draftRecord.resendEmailId = null;
+    draftRecord.provider = 'hostinger_smtp';
+    draftRecord.error = null;
+    await appendRecoveryAuditLog('RECOVERY_SCHEDULED_QUEUE', draftRecord);
+    armInProcessRecoverySweep(draftRecord.dueAtMs);
+
+    return {
+      scheduled: true,
+      mode: 'queue_sweep',
+      outboxId: outboxKey,
+      resendId: null,
+      dueAtMs: draftRecord.dueAtMs,
+      reason: 'Scheduled for Hostinger SMTP 5-min sweep',
+    };
+  }
+
+  // 4. Otherwise schedule directly inside Resend API using native `scheduled_at` (T + 5m)
   const scheduledAtIso = new Date(draftRecord.dueAtMs).toISOString();
   const subject = buildRecoveryEmailSubject(draftRecord);
   const html = generateAbandonedRecoveryEmailHtml(draftRecord);
@@ -1107,11 +1149,12 @@ export async function scheduleAbandonedRecovery(input: ScheduleRecoveryInput): P
     };
   }
 
-  // 4. Fallback to queue_sweep if Resend scheduled_at wasn't available
+  // 5. Fallback to queue_sweep if Resend scheduled_at wasn't available
   draftRecord.mode = 'queue_sweep';
   draftRecord.resendEmailId = null;
   draftRecord.error = resendRes.error || 'Scheduled API unavailable';
   await appendRecoveryAuditLog('RECOVERY_SCHEDULED_QUEUE', draftRecord, resendRes.error);
+  armInProcessRecoverySweep(draftRecord.dueAtMs);
 
   return {
     scheduled: true,
@@ -1403,7 +1446,7 @@ export async function processDueAbandonedRecoveries(options?: {
           status: 'sent',
           sentAtMs: sentMs,
           sentAt: new Date(sentMs).toISOString(),
-          provider: emailRes.provider || 'resend',
+          provider: emailRes.provider || 'hostinger_smtp',
           messageId: emailRes.messageId || null,
           error: null,
         });
