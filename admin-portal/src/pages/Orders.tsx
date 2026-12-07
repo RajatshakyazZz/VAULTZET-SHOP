@@ -236,6 +236,33 @@ export default function Orders() {
       error('Cashfree Check Failed', err?.message || 'Could not query Cashfree PG status.'),
   });
 
+  const reconcilePendingMutation = useMutation({
+    mutationFn: () => portalApi.reconcilePendingCashfree(30),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['recent-orders'] });
+      if (res.updateErrors && res.updateErrors.length > 0) {
+        error(
+          'Firestore Update Blocked',
+          `${res.updateErrors[0].orderNumber}: ${res.updateErrors[0].error}. Publish updated firestore.rules first.`
+        );
+      } else if (res.reconciledCount > 0) {
+        success(
+          'Paid Orders Reconciled',
+          `Moved ${res.reconciledCount} paid order(s) to Completed (checked ${res.checked}, still unpaid ${res.stillPendingCount}).`
+        );
+      } else {
+        success(
+          'Cashfree Sync Complete',
+          `Checked ${res.checked} recent pending order(s); 0 newly paid orders found.`
+        );
+      }
+    },
+    onError: (err: any) =>
+      error('Cashfree Sync Failed', err?.message || 'Could not reconcile pending Cashfree orders.'),
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string | number) => portalApi.deleteOrder(id),
     onSuccess: (res, deletedId) => {
@@ -513,6 +540,17 @@ export default function Orders() {
               <span>{deleteAllMutation.isPending ? 'Clearing...' : 'Clear All'}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => reconcilePendingMutation.mutate()}
+            disabled={reconcilePendingMutation.isPending}
+            className="px-3.5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition-all shadow-sm inline-flex items-center gap-2"
+            title="Verify pending orders with Cashfree and move paid ones to Completed"
+          >
+            <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${reconcilePendingMutation.isPending ? 'animate-spin' : ''}`} />
+            <span>{reconcilePendingMutation.isPending ? 'Checking Cashfree...' : 'Sync Paid Cashfree'}</span>
+          </button>
 
           <button
             onClick={handleTriggerSync}

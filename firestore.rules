@@ -12,26 +12,28 @@ rules_version = '2';
 //
 // Collections:
 // 1. orders:
-//    - orderNumber: string (required, 3..60 chars)
-//    - customer: map (required) -> { fullName: string (1..100), email: string (5..100, email regex), phone?: string (<=30) }
-//    - items: list (required, 1..50 items)
-//    - orderBump: map or null (optional)
+//    - id: string or null (optional, <= 100 chars)
+//    - orderNumber: string (required, 3..60 chars, immutable on update)
+//    - customer: map (required, immutable on update) -> { fullName: string (1..100), email: string (5..100, email regex), phone?: string (<=30) }
+//    - items: list (required, 1..50 items, immutable on update)
+//    - orderBump: map or null (optional, <= 20 keys)
 //    - orderBumps: list or null (optional, <= 20 items, multi-bump add-ons)
 //    - applied_coupon: map or null (optional, <= 20 keys, applied coupon metadata)
 //    - discount_amount: number or null (optional, 0..10,000,000)
+//    - source_funnel: string or null (optional, <= 50 chars, e.g. 'ebook', 'kids-sheet')
 //    - meta_attribution: map or null (optional, <= 30 keys, CAPI/GA4 traffic & UTM attribution)
-//    - totalAmount: number (required, >= 0, <= 10,000,000)
-//    - paymentMethod: string (required, 2..100 chars)
+//    - totalAmount: number (required, >= 0, <= 10,000,000, immutable on update)
+//    - paymentMethod: string (required, 2..100 chars, immutable on update)
 //    - status: string (required, in ['pending', 'processing', 'completed', 'on-hold', 'failed', 'refunded', 'cancelled', 'failed_underpaid'])
-//    - createdAt: timestamp (optional)
-//    - timestampIso: string (optional, <= 50 chars)
-//    - transactionId: string (optional, <= 100 chars)
-//    - purchase_event_id: string (optional, <= 100 chars, Meta Pixel / CAPI deduplication event ID)
-//    - purchase_event_status: string (optional, in ['pending', 'sent', 'delivered', 'failed'])
-//    - purchase_event_sent_at: string (optional, <= 100 chars, ISO timestamp of CAPI dispatch)
-//    - purchase_event_attempts: number (optional, 0..100, CAPI retry counter)
-//    - purchase_client_fired: bool (optional, browser Pixel fire acknowledgement)
-//    - ga4_purchase_status: string or null (optional, in ['pending', 'sent', 'delivered', 'failed'])
+//    - createdAt: timestamp or null (optional, immutable on update)
+//    - timestampIso: string or null (optional, <= 50 chars)
+//    - transactionId: string or null (optional, <= 100 chars)
+//    - purchase_event_id: string or null (optional, <= 100 chars, Meta Pixel / CAPI deduplication event ID)
+//    - purchase_event_status: string or null (optional, in ['pending', 'sent', 'delivered', 'failed', 'skipped', 'skipped_kids_sheet_funnel'])
+//    - purchase_event_sent_at: string or null (optional, <= 100 chars, ISO timestamp of CAPI dispatch)
+//    - purchase_event_attempts: number or null (optional, 0..1000, CAPI retry counter)
+//    - purchase_client_fired: bool or null (optional, browser Pixel fire acknowledgement)
+//    - ga4_purchase_status: string or null (optional, in ['pending', 'sent', 'delivered', 'failed', 'skipped'])
 //    - ga4_purchase_sent_at: string or null (optional, <= 100 chars, ISO timestamp of GA4 Measurement Protocol dispatch)
 //    - email_delivery_status: string or null (optional, in ['pending', 'delivered', 'failed', 'skipped'])
 //    - email_delivery_provider: string or null (optional, <= 50 chars, e.g. 'resend', 'brevo')
@@ -40,241 +42,90 @@ rules_version = '2';
 //    - manual_resend_at: string or null (optional, <= 100 chars)
 //    - manual_resend_to: string or null (optional, <= 120 chars)
 //    - completed_manually_at: string or null (optional, <= 100 chars)
-//    - order_token: string (optional, <= 100 chars, order verification/access token)
-//    - cf_payment_id: string (optional, <= 100 chars, Cashfree payment reference ID)
-//    - reseller_id: string (optional, <= 100 chars, attributed reseller user ID)
-//    - reseller_uid: string (optional, <= 100 chars, permanent public reseller UID)
+//    - order_token: string or null (optional, <= 100 chars, immutable on update)
+//    - cf_payment_id: string or null (optional, <= 100 chars, Cashfree payment reference ID)
+//    - reseller_id: string or null (optional, <= 100 chars, immutable on update)
+//    - reseller_uid: string or null (optional, <= 100 chars, immutable on update)
 //    - reseller_name: string or null (optional, <= 120 chars, attributed reseller display name)
-//    - reseller_listing_id: string (optional, <= 100 chars, attributed custom listing ID)
-//    - reseller_slug: string (optional, <= 100 chars, attributed listing slug)
-//    - base_price_snapshot: number (optional, 0..10,000,000, platform wholesale base price)
-//    - resale_price_snapshot: number (optional, 0..10,000,000, customer sale price)
-//    - reseller_earning: number (optional, 0..10,000,000, profit margin credited to reseller)
-//    - earning_status: string (optional, in ['pending', 'recorded', 'available', 'reversed'])
-//    - security_tamper_flag: bool (optional, set on underpayment/tamper detection)
-//    - Protection: Creation strictly constrained to status 'pending'. Deletion strictly denied. Crucial buyer, items, totalAmount, reseller attribution, and earnings fields immutable on update.
+//    - reseller_listing_id: string or null (optional, <= 100 chars, immutable on update)
+//    - reseller_slug: string or null (optional, <= 100 chars, immutable on update)
+//    - base_price_snapshot: number or null (optional, 0..10,000,000, immutable on update)
+//    - resale_price_snapshot: number or null (optional, 0..10,000,000, immutable on update)
+//    - reseller_earning: number or null (optional, 0..10,000,000, immutable on update)
+//    - earning_status: string or null (optional, in ['pending', 'recorded', 'available', 'reversed'])
+//    - security_tamper_flag: bool or null (optional, set on underpayment/tamper detection)
+//    - Protection: Creation strictly constrained to status 'pending' with un-forged telemetry/earnings/reseller caps. Deletion strictly denied. Terminal statuses ('cancelled', 'failed_underpaid') cannot be updated. Crucial buyer, items, totalAmount, order_token, reseller attribution, and earnings fields immutable on update.
 //
 // 2. products:
 //    - name: string (required, 1..250 chars)
 //    - price: number (required, >= 0, <= 1,000,000)
-//    - id: string (optional, <= 100 chars)
-//    - slug: string (optional, <= 150 chars)
-//    - description: string (optional, <= 20000 chars)
-//    - short_description: string (optional, <= 5000 chars)
-//    - format: string (optional, <= 100 chars)
-//    - resolution: string (optional, <= 100 chars)
-//    - featured_image: string (optional, <= 1000 chars)
-//    - preview_video_url: string (optional, <= 5000 chars)
-//    - preview_video_urls: list (optional, <= 30 items)
-//    - preview_video_enabled: bool (optional)
-//    - created_at: string (optional, <= 100 chars)
-//    - googleDriveLink: string (optional, <= 1000 chars)
-//    - google_drive_link: string (optional, <= 1000 chars)
-//    - regular_price: number (optional, 0..1,000,000)
-//    - reseller_price: number (optional, 0..1,000,000)
-//    - reseller_regular_price: number (optional, 0..1,000,000)
-//    - sale_price: number (optional, 0..1,000,000)
-//    - reel_count: number (optional, 0..1,000,000)
-//    - downloads_count: number (optional, 0..10,000,000)
-//    - rating: number (optional, 0..5)
-//    - review_count: number (optional, 0..10,000,000)
-//    - is_hot: bool (optional)
-//    - is_trending: bool (optional)
-//    - downloadable: bool (optional)
-//    - is_deleted: bool (optional)
-//    - deleted_at: string (optional, <= 100 chars)
-//    - status: string (optional, in ['publish', 'draft', 'pending', 'private', 'trash'])
-//    - stock_status: string (optional, in ['instock', 'outofstock', 'onbackorder'])
-//    - categories: list (optional, <= 50 items)
-//    - gallery_images: list (optional, <= 50 items)
-//    - tags: list (optional, <= 50 items)
-//    - features: list (optional, <= 50 items)
-//    - faqs: list (optional, <= 50 items)
-//    - files: list (optional, <= 50 items)
-//    - Protection: Storefront & Admin read; schema validated on write; deletion permitted for catalog maintenance.
+//    - id, slug, description, short_description, format, resolution, featured_image, preview_video_url, preview_video_urls, preview_video_enabled, created_at, googleDriveLink, google_drive_link, regular_price, reseller_price, reseller_regular_price, sale_price, reel_count, downloads_count, stock_remaining, stock_total, rating, review_count, is_hot, is_trending, downloadable, is_deleted, deleted_at, status, stock_status, categories, gallery_images, tags, features, faqs, files
+//    - Protection: Storefront & Admin read; schema validated on write; deletion permitted for admin.
 //
 // 3. store_settings:
 //    - IDs: 'general', 'branding', 'site_mode', 'meta_pixel', 'whatsapp', 'cashfree', 'rankmath_seo', 'dnp_meta', 'mmc_analytics', 'litespeed_cache', 'reseller'
-//    - Safely validates settings configurations including string bounds, boolean flags (enabled, track_pageviews, cache_enabled, auto_complete_digital_orders, etc.), nested maps (modules, endpoints), lists (bypass_ips), and numeric metrics (event_health_score, active_visitors_now, min_markup, max_price).
-//    - String fields bounded to prevent resource exhaustion / DoS.
+//    - Validates per-document settings fields with bounded string lengths, boolean flags, nested maps (<= 50 keys), lists (<= 100 items), and numeric metrics.
 //    - Protection: Deletion strictly denied.
 //
 // 4. coupons:
 //    - code: string (required, 1..50 chars)
 //    - discount_type: string (required, in ['percent', 'fixed_cart', 'fixed_product'])
 //    - amount: number (required, >= 0, <= 1,000,000)
-//    - is_active: bool (optional)
+//    - Optional: id, description, expiry_date, updated_at, usage_count, usage_limit, min_order_amount, max_discount, is_active
 //
 // 5. admin_audit_logs:
 //    - adminEmail: string (required, 3..100 chars)
 //    - action: string (required, 1..100 chars)
 //    - module: string (required, 1..100 chars)
-//    - details: string (required, 1..1000 chars)
+//    - details: string (1..1000 chars) OR map (<= 20 keys)
+//    - Optional: id, ipAddress, timestamp, createdAt (timestamp)
 //    - Protection: Append-only. Updates and deletes strictly denied.
 //
 // 6. reels:
 //    - title: string (required, 1..250 chars)
 //    - videoUrl: string (required, 5..1000 chars)
-//    - id: string (optional, <= 100 chars)
-//    - videoType: string (optional, <= 50 chars)
-//    - youtubeId: string (optional, <= 50 chars)
-//    - poster: string (optional, <= 1000 chars)
-//    - category: string (optional, <= 100 chars)
-//    - bundleId: string (optional, <= 100 chars)
-//    - bundleSlug: string (optional, <= 150 chars)
-//    - bundleTitle: string (optional, <= 250 chars)
-//    - bundlePrice: number (optional, 0..1,000,000)
-//    - bundleOriginalPrice: number (optional, 0..1,000,000)
-//    - reelCount: number (optional, 0..1,000,000)
-//    - views: number (optional, 0..10,000,000)
-//    - order: number (optional, -1000..10,000)
-//    - likes: number (optional, 0..10,000,000)
-//    - createdAt: string (optional, <= 100 chars)
-//    - isActive: bool (optional)
-//    - is_deleted: bool (optional)
-//    - deleted_at: string (optional, <= 100 chars)
-//    - Protection: Storefront & Admin read; schema validated on write; deletion permitted.
+//    - Optional: id, videoType, youtubeId, poster, category, bundleId, bundleSlug, bundleTitle, bundlePrice, bundleOriginalPrice, reelCount, views, order, likes, createdAt, isActive, is_deleted, deleted_at
+//    - Protection: Storefront & Admin read; schema validated on write; deletion permitted for admin.
 //
 // 7. categories:
 //    - name: string (required, 1..100 chars)
 //    - slug: string (required, 1..100 chars)
-//    - id: string (optional, <= 100 chars)
-//    - count: number (optional, 0..100,000)
-//    - icon: string (optional, <= 200 chars)
-//    - bg: string (optional, <= 100 chars)
-//    - border: string (optional, <= 100 chars)
-//    - iconColor: string (optional, <= 100 chars)
-//    - description: string (optional, <= 5000 chars)
-//    - createdAt: string (optional, <= 100 chars)
-//    - created_at: string (optional, <= 100 chars)
-//    - is_custom: bool (optional)
-//    - is_deleted: bool (optional)
-//    - deleted_at: string (optional, <= 100 chars)
-//    - keywords: list (optional, <= 50 items)
-//    - aliases: list (optional, <= 50 items)
-//    - Protection: Storefront & Admin read; schema validated on write; deletion permitted.
+//    - Optional: id, count, icon, bg, border, iconColor, description, createdAt, created_at, is_custom, is_deleted, deleted_at, keywords, aliases
+//    - Protection: Storefront & Admin read; schema validated on write; deletion permitted for admin.
 //
 // 8. reseller_profiles:
-//    - userId: string (required, 1..100 chars, matches document path {userId})
-//    - resellerUid: string (optional, <= 100 chars, permanent unique public ID)
+//    - userId: string (required, 1..100 chars, matches document path {userId}, immutable on update)
+//    - resellerUid: string or null (optional, <= 100 chars, immutable once set)
 //    - displayName: string (required, 1..100 chars)
 //    - email: string (required, 5..100 chars, valid email)
-//    - phone: string (optional, <= 30 chars)
-//    - status: string (optional, in ['active', 'suspended', 'pending'])
-//    - payoutMethod: string (optional, in ['upi', 'bank'])
-//    - payoutDetails: map (optional) -> { upiId?: string, accountHolderName?: string, accountNumber?: string, ifscCode?: string, bankName?: string, label?: string }
-//    - termsAccepted: bool (optional)
-//    - termsAcceptedAt: string (optional, <= 100 chars)
-//    - createdAt: string (optional, <= 100 chars)
-//    - updatedAt: string (optional, <= 100 chars)
-//    - firestoreUpdatedAt: timestamp (optional)
-//    - Protection: Deletion strictly denied. userId, resellerUid, and createdAt immutable on update.
+//    - phone, passwordHash, status, payoutMethod, payoutDetails, termsAccepted, termsAcceptedAt, createdAt, updatedAt, firestoreUpdatedAt
+//    - Protection: Deletion strictly denied. userId, resellerUid (once assigned), and createdAt immutable on update.
 //
 // 9. reseller_listings:
-//    - slug: string (required, 1..100 chars)
-//    - resellerId: string (required, 1..100 chars)
-//    - resellerUid: string (optional, <= 100 chars)
-//    - originalProductId: string (required, 1..100 chars)
-//    - basePrice: number (required, > 0, <= 10,000,000) -> basePrice MUST be > 0
-//    - resalePrice: number (required, >= basePrice, <= 10,000,000) -> resalePrice CANNOT undercut basePrice
-//    - grossMargin: number (required, >= 0, == resalePrice - basePrice) -> grossMargin CANNOT be negative
-//    - customTitle: string (required, 1..300 chars)
-//    - status: string (required, in ['active', 'paused', 'suspended', 'archived', 'rejected'])
-//    - id: string (optional, <= 100 chars)
-//    - resellerName: string (optional, <= 100 chars)
-//    - originalProductSlug: string (optional, <= 150 chars)
-//    - customHeadline: string (optional, <= 500 chars)
-//    - customSubtitle: string (optional, <= 500 chars)
-//    - customShortDescription: string (optional, <= 5000 chars)
-//    - customDescription: string (optional, <= 20000 chars)
-//    - coverImage: string (optional, <= 1000 chars)
-//    - galleryImages: list (optional, <= 10 items)
-//    - benefits: list (optional, <= 20 items)
-//    - features: list (optional, <= 20 items)
-//    - ctaText: string (optional, <= 100 chars)
-//    - themePreset: string (optional, in ['dark', 'midnight', 'neon', 'sunset', 'emerald', 'minimal'])
-//    - promoBadge: string (optional, <= 100 chars)
-//    - whatsappButtonEnabled: bool (optional)
-//    - whatsappNumber: string (optional, <= 30 chars)
-//    - viewsCount: number (optional, 0..10,000,000)
-//    - uniqueVisitorsCount: number (optional, 0..10,000,000)
-//    - ctaClicksCount: number (optional, 0..10,000,000)
-//    - checkoutsInitiatedCount: number (optional, 0..10,000,000)
-//    - salesCount: number (optional, 0..10,000,000)
-//    - refundsCount: number (optional, 0..10,000,000)
-//    - totalRevenue: number (optional, 0..100,000,000)
-//    - totalEarned: number (optional, 0..100,000,000)
-//    - createdAt: string (optional, <= 100 chars)
-//    - updatedAt: string (optional, <= 100 chars)
-//    - firestoreCreatedAt: timestamp (optional)
-//    - Protection: Creation enforces salesCount=0, totalEarned=0, totalRevenue=0. Reseller updates cannot forge salesCount or totalEarned.
+//    - slug, resellerId, originalProductId, basePrice (> 0), resalePrice (>= basePrice), grossMargin (== resalePrice - basePrice), customTitle, status
+//    - Optional: id, resellerUid, resellerName, originalProductSlug, customHeadline, customSubtitle, customShortDescription, customDescription, coverImage, galleryImages, benefits, features, ctaText, themePreset, promoBadge, whatsappButtonEnabled, whatsappNumber, viewsCount, uniqueVisitorsCount, ctaClicksCount, checkoutsInitiatedCount, salesCount, refundsCount, totalRevenue, totalEarned, createdAt, updatedAt, firestoreCreatedAt
+//    - Protection: Creation enforces salesCount=0, totalEarned=0, totalRevenue=0, refundsCount=0. Immutable fields enforced via diff().
 //
 // 10. wallet_accounts:
-//    - resellerId: string (required, 1..100 chars, matches document path {userId})
-//    - resellerUid: string (optional, <= 100 chars)
-//    - availableBalance: number (required, 0..100,000,000)
-//    - pendingBalance: number (required, 0..100,000,000)
-//    - totalEarned: number (required, 0..100,000,000)
-//    - totalWithdrawn: number (required, 0..100,000,000)
-//    - updatedAt: string (optional, <= 100 chars)
-//    - Protection: Creation strictly requires availableBalance=0, pendingBalance=0, totalEarned=0, totalWithdrawn=0. Resellers can NEVER increase availableBalance or totalEarned from client writes. Deletion strictly denied.
+//    - resellerId (== userId), availableBalance, pendingBalance, totalEarned, totalWithdrawn; optional resellerUid, updatedAt
+//    - Protection: Creation enforces zero initial balances. Deletion strictly denied.
 //
 // 11. wallet_transactions:
-//    - resellerId: string (required, 1..100 chars)
-//    - resellerUid: string (optional, <= 100 chars)
-//    - type: string (required, in ['sale_available', 'sale_pending', 'withdrawal_requested', 'withdrawal_paid', 'withdrawal_rejected', 'refund_reversal', 'chargeback_reversal', 'admin_adjustment'])
-//    - amount: number (required, -100,000,000..100,000,000)
-//    - status: string (required, in ['completed', 'pending', 'reversed', 'failed'])
-//    - description: string (required, 1..1000 chars)
-//    - id: string (optional, <= 100 chars)
-//    - orderId: string (optional, <= 100 chars)
-//    - listingId: string (optional, <= 100 chars)
-//    - currency: string (optional, <= 10 chars)
-//    - createdAt: string (optional, <= 100 chars)
-//    - Protection: Append-only ledger. Sale transactions (sale_available, sale_pending) MUST reference a real completed order matching resellerId, with amount <= reseller_earning. Updates and deletions strictly denied.
+//    - resellerId, type, amount, status, description; optional id, resellerUid, orderId, listingId, currency, createdAt
+//    - Protection: Append-only ledger. Positive sale commissions verified against completed order in Firestore.
 //
 // 12. withdrawal_requests:
-//    - resellerId: string (required, 1..100 chars)
-//    - resellerUid: string (optional, 1..100 chars)
-//    - amount: number (required, 1..10,000,000)
-//    - payoutMethod: string (required, in ['upi', 'bank'])
-//    - payoutDetails: map (required) -> { upiId?: string, accountHolderName?: string, accountNumber?: string, ifscCode?: string, bankName?: string }
-//    - status: string (required, in ['pending', 'pending_review', 'processing', 'approved', 'paid', 'rejected'])
-//    - id: string (optional, <= 100 chars)
-//    - resellerName: string (optional, <= 100 chars)
-//    - resellerEmail: string (optional, <= 100 chars)
-//    - adminNotes: string (optional, <= 1000 chars)
-//    - payoutReference: string (optional, <= 200 chars)
-//    - walletBalanceAfterReservation: number (optional, -100M..+100M)
-//    - pendingEarningsSnapshot: number (optional, 0..100M)
-//    - totalLifetimeEarningsSnapshot: number (optional, 0..100M)
-//    - totalWithdrawalsSnapshot: number (optional, 0..100M)
-//    - verifiedSalesCountSnapshot: number (optional, 0..100M)
-//    - unitsSoldSnapshot: number (optional, 0..100M)
-//    - productSummarySnapshot: map (optional)
-//    - createdAt: string (optional, <= 100 chars)
-//    - processedAt: string (optional, <= 100 chars)
-//    - Protection: Creation initializes status to 'pending' or 'pending_review'. Resellers CANNOT mark requests as 'paid' or 'approved'. Marking as 'paid' requires non-empty payoutReference. Amount, resellerId, payout method, and details immutable on update. Deletion strictly denied.
+//    - resellerId, amount, payoutMethod, payoutDetails, status; optional id, resellerUid, resellerName, resellerEmail, adminNotes, payoutReference, processedBy, rejectionReason, snapshots, createdAt, processedAt
+//    - Protection: Creation enforces initial 'pending'/'pending_review'. Paid requires payoutReference. Terminal statuses ('paid', 'rejected') locked. Deletion strictly denied.
 //
 // 13. reseller_payout_methods:
-//    - userId: string (required, 1..100 chars)
-//    - resellerUid: string (required, 1..100 chars)
-//    - type: string (required, in ['upi', 'bank'])
-//    - accountHolderName: string (required, 1..100 chars)
-//    - id: string (optional, <= 100 chars)
-//    - upiId: string (optional, <= 100 chars)
-//    - accountNumber: string (optional, <= 50 chars)
-//    - ifscCode: string (optional, <= 30 chars)
-//    - bankName: string (optional, <= 100 chars)
-//    - label: string (optional, <= 100 chars)
-//    - isDefault: bool (optional)
-//    - createdAt: string (optional, <= 100 chars)
-//    - updatedAt: string (optional, <= 100 chars)
+//    - userId, resellerUid, type, accountHolderName; optional id, upiId, accountNumber, ifscCode, bankName, label, isDefault, createdAt, updatedAt
 //    - Protection: Deletion strictly denied.
 //
 // 14. notification_outbox:
-//    - Outbox transaction records for asynchronous notifications and delivery.
-//    - Protection: Deletion strictly denied. Append and status updates allowed.
+//    - status: string (required, in ['pending', 'sending', 'sent', 'failed'])
+//    - Optional: id, eventType, resellerUid, withdrawalId, payload, attemptCount, lastError, createdAt, updatedAt, sentAt
+//    - Protection: Deletion strictly denied. Schema validated on create and update.
 //
 // ===============================================================
 
@@ -313,36 +164,6 @@ service cloud.firestore {
         val.size() <= maxLen;
     }
 
-    function isValidOptionalString(data, field, maxLen) {
-      return !(field in data) ||
-        data[field] == null ||
-        (data[field] is string && data[field].size() <= maxLen);
-    }
-
-    function isValidOptionalNumber(data, field, minVal, maxVal) {
-      return !(field in data) ||
-        data[field] == null ||
-        (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
-    }
-
-    function isValidOptionalList(data, field, maxSize) {
-      return !(field in data) ||
-        data[field] == null ||
-        (data[field] is list && data[field].size() <= maxSize);
-    }
-
-    function isValidOptionalBool(data, field) {
-      return !(field in data) ||
-        data[field] == null ||
-        data[field] is bool;
-    }
-
-    function isValidOptionalMap(data, field) {
-      return !(field in data) ||
-        data[field] == null ||
-        data[field] is map;
-    }
-
     function isOptStr(val, maxLen) {
       return val == null || (val is string && val.size() <= maxLen);
     }
@@ -355,152 +176,190 @@ service cloud.firestore {
       return val == null || (val is list && val.size() <= maxSize);
     }
 
+    function isOptMap(val, maxSize) {
+      return val == null || (val is map && val.size() <= maxSize);
+    }
+
+    function isOptTimestamp(val) {
+      return val == null || val is timestamp;
+    }
+
     function isValidPayoutDetails(details) {
       return details is map &&
         details.keys().hasOnly(['upiId', 'accountHolderName', 'accountNumber', 'ifscCode', 'bankName', 'label']) &&
-        isValidOptionalString(details, 'upiId', 100) &&
-        isValidOptionalString(details, 'accountHolderName', 100) &&
-        isValidOptionalString(details, 'accountNumber', 50) &&
-        isValidOptionalString(details, 'ifscCode', 30) &&
-        isValidOptionalString(details, 'bankName', 100) &&
-        isValidOptionalString(details, 'label', 100);
+        isOptStr(details.get('upiId', null), 100) &&
+        isOptStr(details.get('accountHolderName', null), 100) &&
+        isOptStr(details.get('accountNumber', null), 50) &&
+        isOptStr(details.get('ifscCode', null), 30) &&
+        isOptStr(details.get('bankName', null), 100) &&
+        isOptStr(details.get('label', null), 100);
     }
 
     // ===============================================================
     // Domain Validators
     // ===============================================================
 
-    function isValidOrder(data) {
+    function hasOrderSchemaKeys(data) {
       return data.keys().hasAll(['orderNumber', 'customer', 'items', 'totalAmount', 'paymentMethod', 'status']) &&
         data.keys().hasOnly([
           'id', 'orderNumber', 'customer', 'items', 'orderBump', 'orderBumps',
-          'applied_coupon', 'discount_amount', 'meta_attribution', 'totalAmount',
-          'paymentMethod', 'status', 'createdAt', 'timestampIso', 'transactionId',
-          'purchase_event_id', 'purchase_event_status', 'purchase_event_sent_at',
-          'purchase_event_attempts', 'purchase_client_fired',
+          'applied_coupon', 'discount_amount', 'source_funnel', 'meta_attribution',
+          'totalAmount', 'paymentMethod', 'status', 'createdAt', 'timestampIso',
+          'transactionId', 'purchase_event_id', 'purchase_event_status',
+          'purchase_event_sent_at', 'purchase_event_attempts', 'purchase_client_fired',
           'ga4_purchase_status', 'ga4_purchase_sent_at',
           'email_delivery_status', 'email_delivery_provider', 'email_delivery_sent_at',
           'email_delivery_message_id', 'manual_resend_at', 'manual_resend_to',
-          'completed_manually_at',
-          'order_token', 'cf_payment_id',
-          'reseller_id', 'reseller_uid', 'reseller_name', 'reseller_listing_id', 'reseller_slug',
-          'base_price_snapshot', 'resale_price_snapshot', 'reseller_earning', 'earning_status',
-          'security_tamper_flag'
-        ]) &&
-        isValidOptionalString(data, 'id', 100) &&
-        isValidString(data.orderNumber, 3, 60) &&
-        data.customer is map &&
-        data.customer.keys().hasAll(['fullName', 'email']) &&
-        isValidString(data.customer.fullName, 1, 100) &&
-        isValidString(data.customer.email, 5, 100) &&
-        isValidEmail(data.customer.email) &&
-        isValidOptionalString(data.customer, 'phone', 30) &&
-        data.items is list &&
-        data.items.size() >= 1 &&
-        data.items.size() <= 50 &&
-        (!('orderBump' in data) || data.orderBump == null || data.orderBump is map) &&
-        isValidOptionalList(data, 'orderBumps', 20) &&
-        (!('applied_coupon' in data) || data.applied_coupon == null || (
-          data.applied_coupon is map &&
-          data.applied_coupon.size() <= 20 &&
-          isValidOptionalString(data.applied_coupon, 'code', 50) &&
-          isValidOptionalNumber(data.applied_coupon, 'discount_amount', 0, 10000000) &&
-          isValidOptionalString(data.applied_coupon, 'discount_type', 50) &&
-          isValidOptionalNumber(data.applied_coupon, 'discount_percent', 0, 1000)
-        )) &&
-        isValidOptionalNumber(data, 'discount_amount', 0, 10000000) &&
-        (!('meta_attribution' in data) || data.meta_attribution == null || (
-          data.meta_attribution is map &&
-          data.meta_attribution.size() <= 30
-        )) &&
-        data.totalAmount is number &&
-        data.totalAmount >= 0 &&
-        data.totalAmount <= 10000000 &&
-        isValidString(data.paymentMethod, 2, 100) &&
-        data.status is string &&
-        data.status in ['pending', 'processing', 'completed', 'on-hold', 'failed', 'refunded', 'cancelled', 'failed_underpaid'] &&
-        (!('createdAt' in data) || data.createdAt is timestamp) &&
-        isValidOptionalString(data, 'timestampIso', 50) &&
-        isValidOptionalString(data, 'transactionId', 100) &&
-        isValidOptionalString(data, 'purchase_event_id', 100) &&
-        (!('purchase_event_status' in data) || data.purchase_event_status == null || data.purchase_event_status in ['pending', 'sent', 'delivered', 'failed']) &&
-        isValidOptionalString(data, 'purchase_event_sent_at', 100) &&
-        isValidOptionalNumber(data, 'purchase_event_attempts', 0, 100) &&
-        isValidOptionalBool(data, 'purchase_client_fired') &&
-        (!('ga4_purchase_status' in data) || data.ga4_purchase_status == null || (data.ga4_purchase_status is string && data.ga4_purchase_status in ['pending', 'sent', 'delivered', 'failed'])) &&
-        isValidOptionalString(data, 'ga4_purchase_sent_at', 100) &&
-        (!('email_delivery_status' in data) || data.email_delivery_status == null || (data.email_delivery_status is string && data.email_delivery_status in ['pending', 'delivered', 'failed', 'skipped'])) &&
-        isValidOptionalString(data, 'email_delivery_provider', 50) &&
-        isValidOptionalString(data, 'email_delivery_sent_at', 100) &&
-        isValidOptionalString(data, 'email_delivery_message_id', 150) &&
-        isValidOptionalString(data, 'manual_resend_at', 100) &&
-        isValidOptionalString(data, 'manual_resend_to', 120) &&
-        isValidOptionalString(data, 'completed_manually_at', 100) &&
-        isValidOptionalString(data, 'order_token', 100) &&
-        isValidOptionalString(data, 'cf_payment_id', 100) &&
-        isValidOptionalString(data, 'reseller_id', 100) &&
-        isValidOptionalString(data, 'reseller_uid', 100) &&
-        isValidOptionalString(data, 'reseller_name', 120) &&
-        isValidOptionalString(data, 'reseller_listing_id', 100) &&
-        isValidOptionalString(data, 'reseller_slug', 100) &&
-        isValidOptionalNumber(data, 'base_price_snapshot', 0, 10000000) &&
-        isValidOptionalNumber(data, 'resale_price_snapshot', 0, 10000000) &&
-        isValidOptionalNumber(data, 'reseller_earning', 0, 10000000) &&
-        (!('earning_status' in data) || data.earning_status == null || data.earning_status in ['pending', 'recorded', 'available', 'reversed']) &&
-        isValidOptionalBool(data, 'security_tamper_flag');
+          'completed_manually_at', 'order_token', 'cf_payment_id',
+          'reseller_id', 'reseller_uid', 'reseller_name', 'reseller_listing_id',
+          'reseller_slug', 'base_price_snapshot', 'resale_price_snapshot',
+          'reseller_earning', 'earning_status', 'security_tamper_flag'
+        ]);
+    }
+
+    function isValidAppliedCoupon(coupon) {
+      return coupon == null || (
+        coupon is map &&
+        coupon.size() <= 20 &&
+        (!('code' in coupon) || coupon.code == null || (coupon.code is string && coupon.code.size() <= 50)) &&
+        (!('discount_amount' in coupon) || coupon.discount_amount == null || (coupon.discount_amount is number && coupon.discount_amount >= 0 && coupon.discount_amount <= 10000000)) &&
+        (!('discount_type' in coupon) || coupon.discount_type == null || (coupon.discount_type is string && coupon.discount_type.size() <= 50)) &&
+        (!('discount_percent' in coupon) || coupon.discount_percent == null || (coupon.discount_percent is number && coupon.discount_percent >= 0 && coupon.discount_percent <= 1000))
+      );
+    }
+
+    function isValidOrderCustomer(cust) {
+      return cust is map &&
+        cust.keys().hasAll(['fullName', 'email']) &&
+        cust.keys().hasOnly(['fullName', 'email', 'phone']) &&
+        cust.fullName is string &&
+        cust.fullName.size() >= 1 &&
+        cust.fullName.size() <= 100 &&
+        cust.email is string &&
+        cust.email.size() >= 5 &&
+        cust.email.size() <= 100 &&
+        cust.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        (!('phone' in cust) || cust.phone == null || (cust.phone is string && cust.phone.size() <= 30));
     }
 
     // Strict validation for newly placed orders (eliminates fake completed orders & inflated earnings)
     function isValidOrderCreate(data) {
-      return isValidOrder(data) &&
-        // Newly placed orders MUST start with status 'pending' (cannot be 'completed' or bypass payment)
+      let resellerId = data.get('reseller_id', null);
+      let earning = data.get('reseller_earning', null);
+      let baseSnap = data.get('base_price_snapshot', null);
+      let resaleSnap = data.get('resale_price_snapshot', null);
+      return hasOrderSchemaKeys(data) &&
         data.status == 'pending' &&
-        // Commission earning status cannot be pre-recorded or pre-available on create
-        (!('earning_status' in data) || data.earning_status == null || data.earning_status == 'pending') &&
-        // CAPI purchase event cannot be pre-marked as delivered on create
-        (!('purchase_event_status' in data) || data.purchase_event_status == null || data.purchase_event_status == 'pending') &&
-        // Purchase client fired cannot be true on create
-        (!('purchase_client_fired' in data) || data.purchase_client_fired == false) &&
-        // GA4 purchase event cannot be pre-marked as delivered on create
-        (!('ga4_purchase_status' in data) || data.ga4_purchase_status == null || data.ga4_purchase_status == 'pending') &&
-        // Delivery email status cannot be pre-marked as delivered on create
-        (!('email_delivery_status' in data) || data.email_delivery_status == null || data.email_delivery_status == 'pending') &&
-        // Manual completion and manual resend metadata cannot be forged on create
-        (!('completed_manually_at' in data) || data.completed_manually_at == null) &&
-        (!('manual_resend_at' in data) || data.manual_resend_at == null) &&
-        (!('manual_resend_to' in data) || data.manual_resend_to == null) &&
-        // Reseller attribution integrity:
+        data.orderNumber is string &&
+        data.orderNumber.size() >= 3 &&
+        data.orderNumber.size() <= 60 &&
+        isValidOrderCustomer(data.customer) &&
+        data.items is list &&
+        data.items.size() >= 1 &&
+        data.items.size() <= 50 &&
+        data.totalAmount is number &&
+        data.totalAmount >= 0 &&
+        data.totalAmount <= 10000000 &&
+        data.paymentMethod is string &&
+        data.paymentMethod.size() >= 2 &&
+        data.paymentMethod.size() <= 100 &&
+        [
+          data.get('earning_status', null),
+          data.get('purchase_event_status', null),
+          data.get('ga4_purchase_status', null),
+          data.get('email_delivery_status', null)
+        ].hasOnly([null, 'pending']) &&
+        [
+          data.get('purchase_client_fired', null),
+          data.get('security_tamper_flag', null)
+        ].hasOnly([null, false]) &&
+        [
+          data.get('completed_manually_at', null),
+          data.get('manual_resend_at', null),
+          data.get('manual_resend_to', null),
+          data.get('purchase_event_sent_at', null),
+          data.get('ga4_purchase_sent_at', null),
+          data.get('email_delivery_sent_at', null),
+          data.get('email_delivery_message_id', null),
+          data.get('email_delivery_provider', null)
+        ].hasOnly([null]) &&
+        isOptTimestamp(data.get('createdAt', null)) &&
+        isOptStr(data.get('id', null), 100) &&
+        isOptMap(data.get('orderBump', null), 20) &&
+        isOptList(data.get('orderBumps', null), 20) &&
+        isValidAppliedCoupon(data.get('applied_coupon', null)) &&
+        isOptNum(data.get('discount_amount', null), 0, 10000000) &&
+        isOptStr(data.get('source_funnel', null), 50) &&
+        isOptMap(data.get('meta_attribution', null), 30) &&
+        isOptStr(data.get('timestampIso', null), 50) &&
+        isOptStr(data.get('transactionId', null), 100) &&
+        isOptStr(data.get('purchase_event_id', null), 100) &&
+        isOptNum(data.get('purchase_event_attempts', null), 0, 1000) &&
+        isOptStr(data.get('order_token', null), 100) &&
+        isOptStr(data.get('cf_payment_id', null), 100) &&
+        isOptStr(data.get('reseller_uid', null), 100) &&
+        isOptStr(data.get('reseller_name', null), 120) &&
+        isOptStr(data.get('reseller_listing_id', null), 100) &&
+        isOptStr(data.get('reseller_slug', null), 100) &&
+        isOptNum(baseSnap, 0, 10000000) &&
+        isOptNum(resaleSnap, 0, 10000000) &&
         (
-          (!('reseller_id' in data) || data.reseller_id == null || data.reseller_id == '') ?
-            (!('reseller_earning' in data) || data.reseller_earning == null || data.reseller_earning == 0) :
+          (resellerId == null || resellerId == '') ?
+            ((resellerId == null || resellerId is string) && (earning == null || earning == 0)) :
             (
-              data.reseller_id is string &&
-              data.reseller_id.size() > 0 &&
-              (!('reseller_earning' in data) || (data.reseller_earning is number && data.reseller_earning >= 0 && data.reseller_earning <= data.totalAmount)) &&
+              resellerId is string &&
+              resellerId.size() > 0 &&
+              resellerId.size() <= 100 &&
+              (earning == null || (earning is number && earning >= 0 && earning <= data.totalAmount && earning <= 10000000)) &&
               (
-                (!('base_price_snapshot' in data) || !('resale_price_snapshot' in data)) ||
-                (data.resale_price_snapshot >= data.base_price_snapshot &&
-                 (!('reseller_earning' in data) || data.reseller_earning <= (data.resale_price_snapshot - data.base_price_snapshot)))
+                baseSnap == null || resaleSnap == null ||
+                (resaleSnap >= baseSnap && (earning == null || earning <= (resaleSnap - baseSnap)))
               )
             )
         );
     }
 
     function areOrderImmutableFieldsUnchanged() {
-      return request.resource.data.orderNumber == resource.data.orderNumber &&
-        request.resource.data.customer == resource.data.customer &&
-        request.resource.data.items == resource.data.items &&
-        request.resource.data.totalAmount == resource.data.totalAmount &&
-        request.resource.data.paymentMethod == resource.data.paymentMethod &&
-        (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt) &&
-        (!('order_token' in resource.data) || request.resource.data.order_token == resource.data.order_token) &&
-        (!('reseller_id' in resource.data) || request.resource.data.reseller_id == resource.data.reseller_id) &&
-        (!('reseller_uid' in resource.data) || request.resource.data.reseller_uid == resource.data.reseller_uid) &&
-        (!('reseller_listing_id' in resource.data) || request.resource.data.reseller_listing_id == resource.data.reseller_listing_id) &&
-        (!('reseller_slug' in resource.data) || request.resource.data.reseller_slug == resource.data.reseller_slug) &&
-        (!('base_price_snapshot' in resource.data) || request.resource.data.base_price_snapshot == resource.data.base_price_snapshot) &&
-        (!('resale_price_snapshot' in resource.data) || request.resource.data.resale_price_snapshot == resource.data.resale_price_snapshot) &&
-        (!('reseller_earning' in resource.data) || request.resource.data.reseller_earning == resource.data.reseller_earning);
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'orderNumber', 'customer', 'items', 'totalAmount', 'paymentMethod',
+        'createdAt', 'order_token', 'reseller_id', 'reseller_uid',
+        'reseller_listing_id', 'reseller_slug', 'base_price_snapshot',
+        'resale_price_snapshot', 'reseller_earning'
+      ]);
+    }
+
+    // Full schema & bounds validation for order updates; only modified mutable fields evaluate full type/size checks
+    function isValidOrderUpdate(data) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return hasOrderSchemaKeys(data) &&
+        data.status in ['pending', 'processing', 'completed', 'on-hold', 'failed', 'refunded', 'cancelled', 'failed_underpaid'] &&
+        (!changed.hasAny(['id']) || isOptStr(data.get('id', null), 100)) &&
+        (!changed.hasAny(['orderBump']) || isOptMap(data.get('orderBump', null), 20)) &&
+        (!changed.hasAny(['orderBumps']) || isOptList(data.get('orderBumps', null), 20)) &&
+        (!changed.hasAny(['applied_coupon']) || isValidAppliedCoupon(data.get('applied_coupon', null))) &&
+        (!changed.hasAny(['discount_amount']) || isOptNum(data.get('discount_amount', null), 0, 10000000)) &&
+        (!changed.hasAny(['source_funnel']) || isOptStr(data.get('source_funnel', null), 50)) &&
+        (!changed.hasAny(['meta_attribution']) || isOptMap(data.get('meta_attribution', null), 30)) &&
+        (!changed.hasAny(['timestampIso']) || isOptStr(data.get('timestampIso', null), 50)) &&
+        (!changed.hasAny(['transactionId']) || isOptStr(data.get('transactionId', null), 100)) &&
+        (!changed.hasAny(['purchase_event_id']) || isOptStr(data.get('purchase_event_id', null), 100)) &&
+        (!changed.hasAny(['purchase_event_status']) || (data.get('purchase_event_status', null) in [null, 'pending', 'sent', 'delivered', 'failed', 'skipped', 'skipped_kids_sheet_funnel'])) &&
+        (!changed.hasAny(['purchase_event_sent_at']) || isOptStr(data.get('purchase_event_sent_at', null), 100)) &&
+        (!changed.hasAny(['purchase_event_attempts']) || isOptNum(data.get('purchase_event_attempts', null), 0, 1000)) &&
+        (!changed.hasAny(['purchase_client_fired']) || (data.get('purchase_client_fired', null) in [null, true, false])) &&
+        (!changed.hasAny(['ga4_purchase_status']) || (data.get('ga4_purchase_status', null) in [null, 'pending', 'sent', 'delivered', 'failed', 'skipped'])) &&
+        (!changed.hasAny(['ga4_purchase_sent_at']) || isOptStr(data.get('ga4_purchase_sent_at', null), 100)) &&
+        (!changed.hasAny(['email_delivery_status']) || (data.get('email_delivery_status', null) in [null, 'pending', 'delivered', 'failed', 'skipped'])) &&
+        (!changed.hasAny(['email_delivery_provider']) || isOptStr(data.get('email_delivery_provider', null), 50)) &&
+        (!changed.hasAny(['email_delivery_sent_at']) || isOptStr(data.get('email_delivery_sent_at', null), 100)) &&
+        (!changed.hasAny(['email_delivery_message_id']) || isOptStr(data.get('email_delivery_message_id', null), 150)) &&
+        (!changed.hasAny(['manual_resend_at']) || isOptStr(data.get('manual_resend_at', null), 100)) &&
+        (!changed.hasAny(['manual_resend_to']) || isOptStr(data.get('manual_resend_to', null), 120)) &&
+        (!changed.hasAny(['completed_manually_at']) || isOptStr(data.get('completed_manually_at', null), 100)) &&
+        (!changed.hasAny(['cf_payment_id']) || isOptStr(data.get('cf_payment_id', null), 100)) &&
+        (!changed.hasAny(['reseller_name']) || isOptStr(data.get('reseller_name', null), 120)) &&
+        (!changed.hasAny(['earning_status']) || (data.get('earning_status', null) in [null, 'pending', 'recorded', 'available', 'reversed'])) &&
+        (!changed.hasAny(['security_tamper_flag']) || (data.get('security_tamper_flag', null) in [null, true, false]));
     }
 
     function isValidProduct(data) {
@@ -516,9 +375,9 @@ service cloud.firestore {
         isOptStr(data.get('format', null), 100) &&
         isOptStr(data.get('resolution', null), 100) &&
         isOptStr(data.get('featured_image', null), 1000) &&
-        isValidOptionalString(data, 'preview_video_url', 5000) &&
-        isValidOptionalList(data, 'preview_video_urls', 30) &&
-        isValidOptionalBool(data, 'preview_video_enabled') &&
+        isOptStr(data.get('preview_video_url', null), 5000) &&
+        isOptList(data.get('preview_video_urls', null), 30) &&
+        (data.get('preview_video_enabled', null) in [null, true, false]) &&
         isOptStr(data.get('created_at', null), 100) &&
         isOptStr(data.get('googleDriveLink', null), 1000) &&
         isOptStr(data.get('google_drive_link', null), 1000) &&
@@ -528,6 +387,8 @@ service cloud.firestore {
         isOptNum(data.get('sale_price', null), 0, 1000000) &&
         isOptNum(data.get('reel_count', null), 0, 1000000) &&
         isOptNum(data.get('downloads_count', null), 0, 10000000) &&
+        isOptNum(data.get('stock_remaining', null), 0, 1000000) &&
+        isOptNum(data.get('stock_total', null), 0, 1000000) &&
         isOptNum(data.get('rating', null), 0, 5) &&
         isOptNum(data.get('review_count', null), 0, 10000000) &&
         (data.get('is_hot', null) in [null, true, false]) &&
@@ -545,75 +406,111 @@ service cloud.firestore {
         isOptList(data.get('files', null), 50);
     }
 
-    function isValidStoreSetting(data) {
+    function isValidStoreSetting(settingId, data) {
       return data is map &&
-        isValidOptionalString(data, 'store_name', 120) &&
-        isValidOptionalString(data, 'contact_email', 120) &&
-        isValidOptionalString(data, 'support_whatsapp', 50) &&
-        isValidOptionalString(data, 'currency', 20) &&
-        isValidOptionalString(data, 'currency_symbol', 10) &&
-        isValidOptionalString(data, 'price_format', 30) &&
-        isValidOptionalString(data, 'tagline', 200) &&
-        isValidOptionalString(data, 'logo_url', 1000) &&
-        isValidOptionalString(data, 'favicon_url', 1000) &&
-        isValidOptionalString(data, 'primary_color', 30) &&
-        isValidOptionalString(data, 'secondary_color', 30) &&
-        isValidOptionalString(data, 'accent_color', 30) &&
-        isValidOptionalString(data, 'font_family', 50) &&
-        isValidOptionalString(data, 'mode', 20) &&
-        isValidOptionalString(data, 'maintenance_message', 50000) &&
-        isValidOptionalString(data, 'last_updated', 100) &&
-        isValidOptionalString(data, 'pixel_id', 100) &&
-        isValidOptionalString(data, 'meta_pixel_id', 100) &&
-        isValidOptionalString(data, 'capi_token', 1000) &&
-        isValidOptionalString(data, 'test_event_code', 100) &&
-        isValidOptionalString(data, 'last_event_status', 100) &&
-        isValidOptionalString(data, 'last_event_time', 100) &&
-        isValidOptionalString(data, 'last_cart_event', 100) &&
-        isValidOptionalString(data, 'last_purchase_event', 100) &&
-        isValidOptionalString(data, 'phone_number', 50) &&
-        isValidOptionalString(data, 'default_message', 500) &&
-        isValidOptionalString(data, 'position', 50) &&
-        isValidOptionalString(data, 'popup_text', 200) &&
-        isValidOptionalString(data, 'button_color', 30) &&
-        isValidOptionalString(data, 'app_id', 200) &&
-        isValidOptionalString(data, 'secret_key', 500) &&
-        isValidOptionalString(data, 'environment', 30) &&
-        isValidOptionalString(data, 'api_version', 50) &&
-        isValidOptionalString(data, 'return_url', 500) &&
-        isValidOptionalString(data, 'webhook_secret', 500) &&
-        isValidOptionalString(data, 'last_test_status', 100) &&
-        isValidOptionalString(data, 'tracking_id', 100) &&
-        isValidOptionalString(data, 'bounce_rate', 50) &&
-        isValidOptionalString(data, 'avg_session_duration', 50) &&
-        isValidOptionalString(data, 'global_title_separator', 20) &&
-        isValidOptionalString(data, 'homepage_meta_title', 300) &&
-        isValidOptionalString(data, 'homepage_meta_description', 1000) &&
-        isValidOptionalString(data, 'cdn_status', 30) &&
-        isValidOptionalString(data, 'last_purge_time', 100) &&
-        isValidOptionalString(data, 'settlement_policy', 50) &&
-        isValidOptionalString(data, 'updated_at', 100) &&
-        isValidOptionalBool(data, 'enabled') &&
-        isValidOptionalBool(data, 'track_pageviews') &&
-        isValidOptionalBool(data, 'track_view_content') &&
-        isValidOptionalBool(data, 'track_add_to_cart') &&
-        isValidOptionalBool(data, 'track_initiate_checkout') &&
-        isValidOptionalBool(data, 'track_purchase') &&
-        isValidOptionalBool(data, 'cache_enabled') &&
-        isValidOptionalBool(data, 'css_minify') &&
-        isValidOptionalBool(data, 'js_minify') &&
-        isValidOptionalBool(data, 'image_optimization') &&
-        isValidOptionalBool(data, 'auto_complete_digital_orders') &&
-        isValidOptionalBool(data, 'enable_guest_checkout') &&
-        isValidOptionalBool(data, 'order_success_drive_redirect') &&
-        isValidOptionalBool(data, 'show_popup_badge') &&
-        isValidOptionalNumber(data, 'event_health_score', 0, 100) &&
-        isValidOptionalNumber(data, 'active_visitors_now', 0, 10000000) &&
-        isValidOptionalNumber(data, 'min_markup', 0, 1000000) &&
-        isValidOptionalNumber(data, 'max_price', 0, 10000000) &&
-        isValidOptionalList(data, 'bypass_ips', 100) &&
-        isValidOptionalMap(data, 'modules') &&
-        isValidOptionalMap(data, 'endpoints');
+        isOptStr(data.get('updated_at', null), 100) &&
+        isOptStr(data.get('last_updated', null), 100) &&
+        (
+          settingId == 'general' ? (
+            isOptStr(data.get('store_name', null), 120) &&
+            isOptStr(data.get('contact_email', null), 120) &&
+            isOptStr(data.get('support_whatsapp', null), 50) &&
+            isOptStr(data.get('currency', null), 20) &&
+            isOptStr(data.get('currency_symbol', null), 10) &&
+            isOptStr(data.get('price_format', null), 30) &&
+            (data.get('auto_complete_digital_orders', null) in [null, true, false]) &&
+            (data.get('enable_guest_checkout', null) in [null, true, false]) &&
+            (data.get('order_success_drive_redirect', null) in [null, true, false])
+          ) :
+          settingId == 'branding' ? (
+            isOptStr(data.get('store_name', null), 120) &&
+            isOptStr(data.get('tagline', null), 200) &&
+            isOptStr(data.get('logo_url', null), 1000) &&
+            isOptStr(data.get('favicon_url', null), 1000) &&
+            isOptStr(data.get('primary_color', null), 30) &&
+            isOptStr(data.get('secondary_color', null), 30) &&
+            isOptStr(data.get('accent_color', null), 30) &&
+            isOptStr(data.get('font_family', null), 50) &&
+            isOptStr(data.get('maintenance_message', null), 50000) &&
+            isOptMap(data.get('modules', null), 50)
+          ) :
+          settingId == 'site_mode' ? (
+            isOptStr(data.get('mode', null), 20) &&
+            isOptStr(data.get('maintenance_message', null), 50000) &&
+            isOptList(data.get('bypass_ips', null), 100)
+          ) :
+          settingId == 'meta_pixel' ? (
+            (data.get('enabled', null) in [null, true, false]) &&
+            isOptStr(data.get('pixel_id', null), 100) &&
+            isOptStr(data.get('capi_token', null), 1000) &&
+            isOptStr(data.get('test_event_code', null), 100) &&
+            (data.get('track_pageviews', null) in [null, true, false]) &&
+            (data.get('track_view_content', null) in [null, true, false]) &&
+            (data.get('track_add_to_cart', null) in [null, true, false]) &&
+            (data.get('track_initiate_checkout', null) in [null, true, false]) &&
+            (data.get('track_purchase', null) in [null, true, false]) &&
+            isOptStr(data.get('last_event_status', null), 100) &&
+            isOptStr(data.get('last_event_time', null), 100) &&
+            isOptStr(data.get('maintenance_message', null), 50000)
+          ) :
+          settingId == 'whatsapp' ? (
+            (data.get('enabled', null) in [null, true, false]) &&
+            isOptStr(data.get('phone_number', null), 50) &&
+            isOptStr(data.get('default_message', null), 500) &&
+            isOptStr(data.get('position', null), 50) &&
+            (data.get('show_popup_badge', null) in [null, true, false]) &&
+            isOptStr(data.get('popup_text', null), 200) &&
+            isOptStr(data.get('button_color', null), 30) &&
+            isOptMap(data.get('modules', null), 50)
+          ) :
+          settingId == 'cashfree' ? (
+            (data.get('enabled', null) in [null, true, false]) &&
+            isOptStr(data.get('app_id', null), 200) &&
+            isOptStr(data.get('secret_key', null), 500) &&
+            isOptStr(data.get('environment', null), 30) &&
+            isOptStr(data.get('api_version', null), 50) &&
+            isOptStr(data.get('return_url', null), 500) &&
+            isOptStr(data.get('webhook_secret', null), 500) &&
+            isOptStr(data.get('last_test_status', null), 100)
+          ) :
+          settingId == 'rankmath_seo' ? (
+            isOptMap(data.get('modules', null), 50) &&
+            isOptStr(data.get('global_title_separator', null), 20) &&
+            isOptStr(data.get('homepage_meta_title', null), 300) &&
+            isOptStr(data.get('homepage_meta_description', null), 1000)
+          ) :
+          settingId == 'dnp_meta' ? (
+            (data.get('enabled', null) in [null, true, false]) &&
+            isOptStr(data.get('meta_pixel_id', null), 100) &&
+            isOptStr(data.get('capi_token', null), 1000) &&
+            isOptStr(data.get('last_cart_event', null), 100) &&
+            isOptStr(data.get('last_purchase_event', null), 100) &&
+            isOptNum(data.get('event_health_score', null), 0, 100) &&
+            isOptStr(data.get('maintenance_message', null), 50000)
+          ) :
+          settingId == 'mmc_analytics' ? (
+            (data.get('enabled', null) in [null, true, false]) &&
+            isOptStr(data.get('tracking_id', null), 100) &&
+            isOptNum(data.get('active_visitors_now', null), 0, 10000000) &&
+            isOptStr(data.get('bounce_rate', null), 50) &&
+            isOptStr(data.get('avg_session_duration', null), 50)
+          ) :
+          settingId == 'litespeed_cache' ? (
+            (data.get('cache_enabled', null) in [null, true, false]) &&
+            (data.get('css_minify', null) in [null, true, false]) &&
+            (data.get('js_minify', null) in [null, true, false]) &&
+            (data.get('image_optimization', null) in [null, true, false]) &&
+            isOptStr(data.get('cdn_status', null), 30) &&
+            isOptStr(data.get('last_purge_time', null), 100)
+          ) :
+          settingId == 'reseller' ? (
+            (data.get('enabled', null) in [null, true, false]) &&
+            isOptNum(data.get('min_markup', null), 0, 1000000) &&
+            isOptNum(data.get('max_price', null), 0, 10000000) &&
+            isOptStr(data.get('settlement_policy', null), 50)
+          ) :
+          false
+        );
     }
 
     function isValidCoupon(data) {
@@ -623,12 +520,15 @@ service cloud.firestore {
         data.amount is number &&
         data.amount >= 0 &&
         data.amount <= 1000000 &&
-        isValidOptionalString(data, 'id', 50) &&
-        isValidOptionalString(data, 'description', 200) &&
-        isValidOptionalString(data, 'expiry_date', 50) &&
-        isValidOptionalNumber(data, 'usage_count', 0, 1000000) &&
-        isValidOptionalNumber(data, 'usage_limit', 0, 1000000) &&
-        (!('is_active' in data) || data.is_active is bool);
+        isOptStr(data.get('id', null), 50) &&
+        isOptStr(data.get('description', null), 200) &&
+        isOptStr(data.get('expiry_date', null), 50) &&
+        isOptStr(data.get('updated_at', null), 100) &&
+        isOptNum(data.get('usage_count', null), 0, 1000000) &&
+        isOptNum(data.get('usage_limit', null), 0, 1000000) &&
+        isOptNum(data.get('min_order_amount', null), 0, 1000000) &&
+        isOptNum(data.get('max_discount', null), 0, 1000000) &&
+        (data.get('is_active', null) in [null, true, false]);
     }
 
     function isValidAuditLog(data) {
@@ -636,83 +536,86 @@ service cloud.firestore {
         isValidString(data.adminEmail, 3, 100) &&
         isValidString(data.action, 1, 100) &&
         isValidString(data.module, 1, 100) &&
-        isValidString(data.details, 1, 1000) &&
-        isValidOptionalString(data, 'id', 50) &&
-        isValidOptionalString(data, 'ipAddress', 50) &&
-        isValidOptionalString(data, 'timestamp', 50) &&
-        (!('createdAt' in data) || data.createdAt is timestamp);
+        (isValidString(data.details, 1, 1000) || (data.details is map && data.details.size() <= 20)) &&
+        isOptStr(data.get('id', null), 50) &&
+        isOptStr(data.get('ipAddress', null), 50) &&
+        isOptStr(data.get('timestamp', null), 50) &&
+        isOptTimestamp(data.get('createdAt', null));
     }
 
     function isValidReel(data) {
       return data.keys().hasAll(['title', 'videoUrl']) &&
         isValidString(data.title, 1, 250) &&
         isValidString(data.videoUrl, 5, 1000) &&
-        isValidOptionalString(data, 'id', 100) &&
-        isValidOptionalString(data, 'videoType', 50) &&
-        isValidOptionalString(data, 'youtubeId', 50) &&
-        isValidOptionalString(data, 'poster', 1000) &&
-        isValidOptionalString(data, 'category', 100) &&
-        isValidOptionalString(data, 'bundleId', 100) &&
-        isValidOptionalString(data, 'bundleSlug', 150) &&
-        isValidOptionalString(data, 'bundleTitle', 250) &&
-        isValidOptionalNumber(data, 'bundlePrice', 0, 1000000) &&
-        isValidOptionalNumber(data, 'bundleOriginalPrice', 0, 1000000) &&
-        isValidOptionalNumber(data, 'reelCount', 0, 1000000) &&
-        isValidOptionalNumber(data, 'views', 0, 10000000) &&
-        isValidOptionalNumber(data, 'order', -1000, 10000) &&
-        isValidOptionalNumber(data, 'likes', 0, 10000000) &&
-        isValidOptionalString(data, 'createdAt', 100) &&
-        (!('isActive' in data) || data.isActive == null || data.isActive is bool) &&
-        isValidOptionalBool(data, 'is_deleted') &&
-        isValidOptionalString(data, 'deleted_at', 100);
+        isOptStr(data.get('id', null), 100) &&
+        isOptStr(data.get('videoType', null), 50) &&
+        isOptStr(data.get('youtubeId', null), 50) &&
+        isOptStr(data.get('poster', null), 1000) &&
+        isOptStr(data.get('category', null), 100) &&
+        isOptStr(data.get('bundleId', null), 100) &&
+        isOptStr(data.get('bundleSlug', null), 150) &&
+        isOptStr(data.get('bundleTitle', null), 250) &&
+        isOptNum(data.get('bundlePrice', null), 0, 1000000) &&
+        isOptNum(data.get('bundleOriginalPrice', null), 0, 1000000) &&
+        isOptNum(data.get('reelCount', null), 0, 1000000) &&
+        isOptNum(data.get('views', null), 0, 10000000) &&
+        isOptNum(data.get('order', null), -1000, 10000) &&
+        isOptNum(data.get('likes', null), 0, 10000000) &&
+        isOptStr(data.get('createdAt', null), 100) &&
+        (data.get('isActive', null) in [null, true, false]) &&
+        (data.get('is_deleted', null) in [null, true, false]) &&
+        isOptStr(data.get('deleted_at', null), 100);
     }
 
     function isValidCategory(data) {
       return data.keys().hasAll(['name', 'slug']) &&
         isValidString(data.name, 1, 100) &&
         isValidString(data.slug, 1, 100) &&
-        isValidOptionalString(data, 'id', 100) &&
-        isValidOptionalNumber(data, 'count', 0, 100000) &&
-        isValidOptionalString(data, 'icon', 200) &&
-        isValidOptionalString(data, 'bg', 100) &&
-        isValidOptionalString(data, 'border', 100) &&
-        isValidOptionalString(data, 'iconColor', 100) &&
-        isValidOptionalString(data, 'description', 5000) &&
-        isValidOptionalString(data, 'createdAt', 100) &&
-        isValidOptionalString(data, 'created_at', 100) &&
-        isValidOptionalBool(data, 'is_custom') &&
-        isValidOptionalBool(data, 'is_deleted') &&
-        isValidOptionalString(data, 'deleted_at', 100) &&
-        isValidOptionalList(data, 'keywords', 50) &&
-        isValidOptionalList(data, 'aliases', 50);
+        isOptStr(data.get('id', null), 100) &&
+        isOptNum(data.get('count', null), 0, 100000) &&
+        isOptStr(data.get('icon', null), 200) &&
+        isOptStr(data.get('bg', null), 100) &&
+        isOptStr(data.get('border', null), 100) &&
+        isOptStr(data.get('iconColor', null), 100) &&
+        isOptStr(data.get('description', null), 5000) &&
+        isOptStr(data.get('createdAt', null), 100) &&
+        isOptStr(data.get('created_at', null), 100) &&
+        (data.get('is_custom', null) in [null, true, false]) &&
+        (data.get('is_deleted', null) in [null, true, false]) &&
+        isOptStr(data.get('deleted_at', null), 100) &&
+        isOptList(data.get('keywords', null), 50) &&
+        isOptList(data.get('aliases', null), 50);
     }
 
     function isValidResellerProfile(data) {
+      let payout = data.get('payoutDetails', null);
       return data.keys().hasAll(['userId', 'displayName', 'email']) &&
         data.keys().hasOnly([
-          'userId', 'resellerUid', 'displayName', 'email', 'phone', 'status', 'payoutMethod',
-          'payoutDetails', 'termsAccepted', 'termsAcceptedAt', 'createdAt', 'updatedAt', 'firestoreUpdatedAt'
+          'userId', 'resellerUid', 'displayName', 'email', 'phone', 'passwordHash',
+          'status', 'payoutMethod', 'payoutDetails', 'termsAccepted',
+          'termsAcceptedAt', 'createdAt', 'updatedAt', 'firestoreUpdatedAt'
         ]) &&
         isValidString(data.userId, 1, 100) &&
-        isValidOptionalString(data, 'resellerUid', 100) &&
+        isOptStr(data.get('resellerUid', null), 100) &&
         isValidString(data.displayName, 1, 100) &&
         isValidString(data.email, 5, 100) &&
         isValidEmail(data.email) &&
-        isValidOptionalString(data, 'phone', 30) &&
-        (!('status' in data) || data.status == null || data.status in ['active', 'suspended', 'pending']) &&
-        (!('payoutMethod' in data) || data.payoutMethod == null || data.payoutMethod in ['upi', 'bank']) &&
-        (!('payoutDetails' in data) || data.payoutDetails == null || isValidPayoutDetails(data.payoutDetails)) &&
-        (!('termsAccepted' in data) || data.termsAccepted == null || data.termsAccepted is bool) &&
-        isValidOptionalString(data, 'termsAcceptedAt', 100) &&
-        isValidOptionalString(data, 'createdAt', 100) &&
-        isValidOptionalString(data, 'updatedAt', 100) &&
-        (!('firestoreUpdatedAt' in data) || data.firestoreUpdatedAt is timestamp);
+        isOptStr(data.get('phone', null), 30) &&
+        isOptStr(data.get('passwordHash', null), 200) &&
+        (data.get('status', null) in [null, 'active', 'suspended', 'pending']) &&
+        (data.get('payoutMethod', null) in [null, 'upi', 'bank']) &&
+        (payout == null || isValidPayoutDetails(payout)) &&
+        (data.get('termsAccepted', null) in [null, true, false]) &&
+        isOptStr(data.get('termsAcceptedAt', null), 100) &&
+        isOptStr(data.get('createdAt', null), 100) &&
+        isOptStr(data.get('updatedAt', null), 100) &&
+        isOptTimestamp(data.get('firestoreUpdatedAt', null));
     }
 
     function areProfileImmutableFieldsUnchanged(userId) {
       return request.resource.data.userId == userId &&
         request.resource.data.userId == resource.data.userId &&
-        (!('resellerUid' in resource.data) || request.resource.data.resellerUid == resource.data.resellerUid) &&
+        (!('resellerUid' in resource.data) || resource.data.resellerUid == null || resource.data.resellerUid == '' || request.resource.data.resellerUid == resource.data.resellerUid) &&
         (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
     }
 
@@ -729,68 +632,61 @@ service cloud.firestore {
         ]) &&
         isValidString(data.slug, 1, 100) &&
         isValidString(data.resellerId, 1, 100) &&
-        isValidOptionalString(data, 'resellerUid', 100) &&
-        isValidOptionalString(data, 'resellerName', 100) &&
+        isOptStr(data.get('resellerUid', null), 100) &&
+        isOptStr(data.get('resellerName', null), 100) &&
         isValidString(data.originalProductId, 1, 100) &&
-        isValidOptionalString(data, 'originalProductSlug', 150) &&
-        // Wholesale base price must be positive (> 0)
+        isOptStr(data.get('originalProductSlug', null), 150) &&
         data.basePrice is number &&
         data.basePrice > 0 &&
         data.basePrice <= 10000000 &&
-        // Customer resale price cannot undercut platform wholesale base price
         data.resalePrice is number &&
         data.resalePrice >= data.basePrice &&
         data.resalePrice <= 10000000 &&
-        // Gross margin cannot be negative and must strictly equal resalePrice - basePrice
         data.grossMargin is number &&
         data.grossMargin >= 0 &&
         data.grossMargin <= 10000000 &&
         data.grossMargin == (data.resalePrice - data.basePrice) &&
         isValidString(data.customTitle, 1, 300) &&
-        isValidOptionalString(data, 'id', 100) &&
-        isValidOptionalString(data, 'customHeadline', 500) &&
-        isValidOptionalString(data, 'customSubtitle', 500) &&
-        isValidOptionalString(data, 'customShortDescription', 5000) &&
-        isValidOptionalString(data, 'customDescription', 20000) &&
-        isValidOptionalString(data, 'coverImage', 1000) &&
-        isValidOptionalList(data, 'benefits', 20) &&
-        isValidOptionalList(data, 'features', 20) &&
-        isValidOptionalList(data, 'galleryImages', 10) &&
-        isValidOptionalString(data, 'ctaText', 100) &&
-        (!('themePreset' in data) || data.themePreset in ['dark', 'midnight', 'neon', 'sunset', 'emerald', 'minimal']) &&
-        isValidOptionalString(data, 'promoBadge', 100) &&
-        isValidOptionalBool(data, 'whatsappButtonEnabled') &&
-        isValidOptionalString(data, 'whatsappNumber', 30) &&
-        data.status is string &&
+        isOptStr(data.get('id', null), 100) &&
+        isOptStr(data.get('customHeadline', null), 500) &&
+        isOptStr(data.get('customSubtitle', null), 500) &&
+        isOptStr(data.get('customShortDescription', null), 5000) &&
+        isOptStr(data.get('customDescription', null), 20000) &&
+        isOptStr(data.get('coverImage', null), 1000) &&
+        isOptList(data.get('benefits', null), 20) &&
+        isOptList(data.get('features', null), 20) &&
+        isOptList(data.get('galleryImages', null), 10) &&
+        isOptStr(data.get('ctaText', null), 100) &&
+        (data.get('themePreset', null) in [null, 'dark', 'midnight', 'neon', 'sunset', 'emerald', 'minimal']) &&
+        isOptStr(data.get('promoBadge', null), 100) &&
+        (data.get('whatsappButtonEnabled', null) in [null, true, false]) &&
+        isOptStr(data.get('whatsappNumber', null), 30) &&
         data.status in ['active', 'paused', 'suspended', 'archived', 'rejected'] &&
-        isValidOptionalNumber(data, 'viewsCount', 0, 10000000) &&
-        isValidOptionalNumber(data, 'uniqueVisitorsCount', 0, 10000000) &&
-        isValidOptionalNumber(data, 'ctaClicksCount', 0, 10000000) &&
-        isValidOptionalNumber(data, 'checkoutsInitiatedCount', 0, 10000000) &&
-        isValidOptionalNumber(data, 'refundsCount', 0, 10000000) &&
-        isValidOptionalNumber(data, 'salesCount', 0, 10000000) &&
-        isValidOptionalNumber(data, 'totalRevenue', 0, 100000000) &&
-        isValidOptionalNumber(data, 'totalEarned', 0, 100000000) &&
-        isValidOptionalString(data, 'createdAt', 100) &&
-        isValidOptionalString(data, 'updatedAt', 100) &&
-        (!('firestoreCreatedAt' in data) || data.firestoreCreatedAt is timestamp);
+        isOptNum(data.get('viewsCount', null), 0, 10000000) &&
+        isOptNum(data.get('uniqueVisitorsCount', null), 0, 10000000) &&
+        isOptNum(data.get('ctaClicksCount', null), 0, 10000000) &&
+        isOptNum(data.get('checkoutsInitiatedCount', null), 0, 10000000) &&
+        isOptNum(data.get('refundsCount', null), 0, 10000000) &&
+        isOptNum(data.get('salesCount', null), 0, 10000000) &&
+        isOptNum(data.get('totalRevenue', null), 0, 100000000) &&
+        isOptNum(data.get('totalEarned', null), 0, 100000000) &&
+        isOptStr(data.get('createdAt', null), 100) &&
+        isOptStr(data.get('updatedAt', null), 100) &&
+        isOptTimestamp(data.get('firestoreCreatedAt', null));
     }
 
     function areListingImmutableFieldsUnchanged() {
-      return request.resource.data.resellerId == resource.data.resellerId &&
-        request.resource.data.originalProductId == resource.data.originalProductId &&
-        request.resource.data.basePrice == resource.data.basePrice &&
-        request.resource.data.slug == resource.data.slug &&
-        (!('resellerUid' in resource.data) || request.resource.data.resellerUid == resource.data.resellerUid) &&
-        (!('originalProductSlug' in resource.data) || request.resource.data.originalProductSlug == resource.data.originalProductSlug) &&
-        (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'resellerId', 'originalProductId', 'basePrice', 'slug',
+        'resellerUid', 'originalProductSlug', 'createdAt'
+      ]);
     }
 
     function isValidWalletAccount(data) {
       return data.keys().hasAll(['resellerId', 'availableBalance', 'pendingBalance', 'totalEarned', 'totalWithdrawn']) &&
         data.keys().hasOnly(['resellerId', 'resellerUid', 'availableBalance', 'pendingBalance', 'totalEarned', 'totalWithdrawn', 'updatedAt']) &&
         isValidString(data.resellerId, 1, 100) &&
-        isValidOptionalString(data, 'resellerUid', 100) &&
+        isOptStr(data.get('resellerUid', null), 100) &&
         data.availableBalance is number &&
         data.availableBalance >= 0 &&
         data.availableBalance <= 100000000 &&
@@ -803,15 +699,14 @@ service cloud.firestore {
         data.totalWithdrawn is number &&
         data.totalWithdrawn >= 0 &&
         data.totalWithdrawn <= 100000000 &&
-        isValidOptionalString(data, 'updatedAt', 100);
+        isOptStr(data.get('updatedAt', null), 100);
     }
 
     function isValidWalletTransaction(data) {
       return data.keys().hasAll(['resellerId', 'type', 'amount', 'status', 'description']) &&
         data.keys().hasOnly(['id', 'resellerId', 'resellerUid', 'orderId', 'listingId', 'type', 'amount', 'currency', 'status', 'description', 'createdAt']) &&
         isValidString(data.resellerId, 1, 100) &&
-        isValidOptionalString(data, 'resellerUid', 100) &&
-        data.type is string &&
+        isOptStr(data.get('resellerUid', null), 100) &&
         data.type in [
           'sale_available', 'sale_pending', 'withdrawal_requested', 'withdrawal_paid',
           'withdrawal_rejected', 'refund_reversal', 'chargeback_reversal', 'admin_adjustment'
@@ -819,14 +714,29 @@ service cloud.firestore {
         data.amount is number &&
         data.amount >= -100000000 &&
         data.amount <= 100000000 &&
-        data.status is string &&
         data.status in ['completed', 'pending', 'reversed', 'failed'] &&
         isValidString(data.description, 1, 1000) &&
-        isValidOptionalString(data, 'id', 100) &&
-        isValidOptionalString(data, 'orderId', 100) &&
-        isValidOptionalString(data, 'listingId', 100) &&
-        isValidOptionalString(data, 'currency', 10) &&
-        isValidOptionalString(data, 'createdAt', 100);
+        isOptStr(data.get('id', null), 100) &&
+        isOptStr(data.get('orderId', null), 100) &&
+        isOptStr(data.get('listingId', null), 100) &&
+        isOptStr(data.get('currency', null), 10) &&
+        isOptStr(data.get('createdAt', null), 100);
+    }
+
+    function isMatchingCompletedOrder(orderData, txData) {
+      return orderData.status == 'completed' &&
+        orderData.get('reseller_id', null) == txData.resellerId &&
+        txData.amount <= orderData.get('reseller_earning', 0);
+    }
+
+    function isValidSaleWalletTransaction(txId, data) {
+      let orderId = data.get('orderId', '');
+      return data.amount > 0 &&
+        orderId is string &&
+        orderId.size() > 0 &&
+        txId == ('tx_sale_' + orderId) &&
+        exists(/databases/$(database)/documents/orders/$(orderId)) &&
+        isMatchingCompletedOrder(get(/databases/$(database)/documents/orders/$(orderId)).data, data);
     }
 
     function isValidWithdrawalRequest(data) {
@@ -839,40 +749,35 @@ service cloud.firestore {
           'unitsSoldSnapshot', 'productSummarySnapshot'
         ]) &&
         isValidString(data.resellerId, 1, 100) &&
-        (!('resellerUid' in data) || isValidString(data.resellerUid, 1, 100)) &&
-        isValidOptionalString(data, 'id', 100) &&
-        isValidOptionalString(data, 'resellerName', 100) &&
-        isValidOptionalString(data, 'resellerEmail', 100) &&
+        isOptStr(data.get('resellerUid', null), 100) &&
+        isOptStr(data.get('id', null), 100) &&
+        isOptStr(data.get('resellerName', null), 100) &&
+        isOptStr(data.get('resellerEmail', null), 100) &&
         data.amount is number &&
         data.amount >= 1 &&
         data.amount <= 10000000 &&
-        data.payoutMethod is string &&
         data.payoutMethod in ['upi', 'bank'] &&
         isValidPayoutDetails(data.payoutDetails) &&
-        data.status is string &&
         data.status in ['pending', 'pending_review', 'processing', 'approved', 'paid', 'rejected'] &&
-        isValidOptionalString(data, 'adminNotes', 1000) &&
-        isValidOptionalString(data, 'payoutReference', 200) &&
-        isValidOptionalString(data, 'processedBy', 100) &&
-        isValidOptionalString(data, 'rejectionReason', 1000) &&
-        isValidOptionalString(data, 'createdAt', 100) &&
-        isValidOptionalString(data, 'processedAt', 100) &&
-        isValidOptionalNumber(data, 'walletBalanceAfterReservation', -100000000, 100000000) &&
-        isValidOptionalNumber(data, 'pendingEarningsSnapshot', 0, 100000000) &&
-        isValidOptionalNumber(data, 'totalLifetimeEarningsSnapshot', 0, 100000000) &&
-        isValidOptionalNumber(data, 'totalWithdrawalsSnapshot', 0, 100000000) &&
-        isValidOptionalNumber(data, 'verifiedSalesCountSnapshot', 0, 100000000) &&
-        isValidOptionalNumber(data, 'unitsSoldSnapshot', 0, 100000000) &&
-        isValidOptionalMap(data, 'productSummarySnapshot');
+        isOptStr(data.get('adminNotes', null), 1000) &&
+        isOptStr(data.get('payoutReference', null), 200) &&
+        isOptStr(data.get('processedBy', null), 100) &&
+        isOptStr(data.get('rejectionReason', null), 1000) &&
+        isOptStr(data.get('createdAt', null), 100) &&
+        isOptStr(data.get('processedAt', null), 100) &&
+        isOptNum(data.get('walletBalanceAfterReservation', null), -100000000, 100000000) &&
+        isOptNum(data.get('pendingEarningsSnapshot', null), 0, 100000000) &&
+        isOptNum(data.get('totalLifetimeEarningsSnapshot', null), 0, 100000000) &&
+        isOptNum(data.get('totalWithdrawalsSnapshot', null), 0, 100000000) &&
+        isOptNum(data.get('verifiedSalesCountSnapshot', null), 0, 100000000) &&
+        isOptNum(data.get('unitsSoldSnapshot', null), 0, 100000000) &&
+        isOptMap(data.get('productSummarySnapshot', null), 50);
     }
 
     function areWithdrawalImmutableFieldsUnchanged() {
-      return request.resource.data.resellerId == resource.data.resellerId &&
-        request.resource.data.amount == resource.data.amount &&
-        request.resource.data.payoutMethod == resource.data.payoutMethod &&
-        request.resource.data.payoutDetails == resource.data.payoutDetails &&
-        (!('resellerUid' in resource.data) || request.resource.data.resellerUid == resource.data.resellerUid) &&
-        (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'resellerId', 'amount', 'payoutMethod', 'payoutDetails', 'resellerUid', 'createdAt'
+      ]);
     }
 
     function isValidPayoutMethod(data) {
@@ -882,19 +787,39 @@ service cloud.firestore {
           'accountNumber', 'ifscCode', 'bankName', 'label', 'isDefault', 'createdAt', 'updatedAt'
         ]) &&
         isValidString(data.userId, 1, 100) &&
-        isValidString(data.resellerUid, 1, 100) &&
-        data.type is string &&
+        isValidString(data.resellerUid, 0, 100) &&
         data.type in ['upi', 'bank'] &&
         isValidString(data.accountHolderName, 1, 100) &&
-        isValidOptionalString(data, 'id', 100) &&
-        isValidOptionalString(data, 'upiId', 100) &&
-        isValidOptionalString(data, 'accountNumber', 50) &&
-        isValidOptionalString(data, 'ifscCode', 30) &&
-        isValidOptionalString(data, 'bankName', 100) &&
-        isValidOptionalString(data, 'label', 100) &&
-        isValidOptionalBool(data, 'isDefault') &&
-        isValidOptionalString(data, 'createdAt', 100) &&
-        isValidOptionalString(data, 'updatedAt', 100);
+        isOptStr(data.get('id', null), 100) &&
+        isOptStr(data.get('upiId', null), 100) &&
+        isOptStr(data.get('accountNumber', null), 50) &&
+        isOptStr(data.get('ifscCode', null), 30) &&
+        isOptStr(data.get('bankName', null), 100) &&
+        isOptStr(data.get('label', null), 100) &&
+        (data.get('isDefault', null) in [null, true, false]) &&
+        isOptStr(data.get('createdAt', null), 100) &&
+        isOptStr(data.get('updatedAt', null), 100);
+    }
+
+    function isValidNotificationOutbox(data) {
+      return data is map &&
+        data.size() <= 15 &&
+        data.keys().hasAll(['status']) &&
+        data.keys().hasOnly([
+          'id', 'eventType', 'resellerUid', 'withdrawalId', 'payload',
+          'status', 'attemptCount', 'lastError', 'createdAt', 'updatedAt', 'sentAt'
+        ]) &&
+        data.status in ['pending', 'sending', 'sent', 'failed'] &&
+        isOptStr(data.get('id', null), 100) &&
+        isOptStr(data.get('eventType', null), 100) &&
+        isOptStr(data.get('resellerUid', null), 100) &&
+        isOptStr(data.get('withdrawalId', null), 100) &&
+        isOptMap(data.get('payload', null), 40) &&
+        isOptNum(data.get('attemptCount', null), 0, 1000) &&
+        isOptStr(data.get('lastError', null), 1000) &&
+        isOptStr(data.get('createdAt', null), 100) &&
+        isOptStr(data.get('updatedAt', null), 100) &&
+        isOptStr(data.get('sentAt', null), 100);
     }
 
     // ===============================================================
@@ -910,13 +835,13 @@ service cloud.firestore {
       // Newly created orders MUST start as 'pending' with zero/unrecorded earnings.
       allow create: if isValidOrderCreate(request.resource.data);
 
-      // Status updates:
-      // Immutable fields (customer, items, totalAmount, reseller_id, reseller_earning, snapshots, tokens)
-      // CANNOT be altered on existing orders.
-      allow update: if isValidOrder(request.resource.data) &&
+      // Status & telemetry updates:
+      // Terminal statuses ('cancelled', 'failed_underpaid') cannot be updated.
+      // Immutable fields (orderNumber, customer, items, totalAmount, paymentMethod, createdAt,
+      // order_token, reseller attribution, price snapshots, and reseller_earning) CANNOT be altered.
+      allow update: if !(resource.data.status in ['cancelled', 'failed_underpaid']) &&
                        areOrderImmutableFieldsUnchanged() &&
-                       // Terminal status cannot be bypassed
-                       (resource.data.status != 'cancelled' && resource.data.status != 'failed_underpaid');
+                       isValidOrderUpdate(request.resource.data);
 
       // Orders CANNOT be deleted from the client (tamper/audit protection)
       allow delete: if false;
@@ -943,7 +868,7 @@ service cloud.firestore {
       allow create, update: if settingId in [
         'general', 'branding', 'site_mode', 'meta_pixel', 'whatsapp', 'cashfree',
         'rankmath_seo', 'dnp_meta', 'mmc_analytics', 'litespeed_cache', 'reseller'
-      ] && isValidStoreSetting(request.resource.data);
+      ] && isValidStoreSetting(settingId, request.resource.data);
 
       // Settings documents cannot be deleted
       allow delete: if false;
@@ -1007,7 +932,7 @@ service cloud.firestore {
                        request.resource.data.userId == userId &&
                        (request.auth == null || request.auth.uid == userId);
 
-      // Resellers update their profile without changing userId, resellerUid, or createdAt
+      // Resellers update their profile without changing userId, resellerUid (once set), or createdAt
       allow update: if isValidResellerProfile(request.resource.data) &&
                        areProfileImmutableFieldsUnchanged(userId) &&
                        (request.auth == null || request.auth.uid == userId || isAdmin());
@@ -1024,10 +949,10 @@ service cloud.firestore {
       // Resellers create listings with strict price margin checks & 0 initial sales/earnings
       allow create: if isValidResellerListing(request.resource.data) &&
                        (request.auth == null || request.auth.uid == request.resource.data.resellerId) &&
-                       (!('salesCount' in request.resource.data) || request.resource.data.salesCount == null || request.resource.data.salesCount == 0) &&
-                       (!('totalEarned' in request.resource.data) || request.resource.data.totalEarned == null || request.resource.data.totalEarned == 0) &&
-                       (!('totalRevenue' in request.resource.data) || request.resource.data.totalRevenue == null || request.resource.data.totalRevenue == 0) &&
-                       (!('refundsCount' in request.resource.data) || request.resource.data.refundsCount == null || request.resource.data.refundsCount == 0);
+                       (request.resource.data.get('salesCount', null) in [null, 0]) &&
+                       (request.resource.data.get('totalEarned', null) in [null, 0]) &&
+                       (request.resource.data.get('totalRevenue', null) in [null, 0]) &&
+                       (request.resource.data.get('refundsCount', null) in [null, 0]);
 
       // Resellers update listings: basePrice, originalProductId, and slug are immutable.
       // Resellers cannot forge salesCount or totalEarned.
@@ -1037,15 +962,15 @@ service cloud.firestore {
                        (
                          (request.auth != null && request.auth.uid == resource.data.resellerId) ?
                            (
-                             (!('salesCount' in request.resource.data) || request.resource.data.salesCount == resource.data.salesCount) &&
-                             (!('totalEarned' in request.resource.data) || request.resource.data.totalEarned == resource.data.totalEarned) &&
-                             (!('totalRevenue' in request.resource.data) || request.resource.data.totalRevenue == resource.data.totalRevenue) &&
-                             (!('refundsCount' in request.resource.data) || request.resource.data.refundsCount == resource.data.refundsCount)
+                             request.resource.data.get('salesCount', 0) == resource.data.get('salesCount', 0) &&
+                             request.resource.data.get('totalEarned', 0) == resource.data.get('totalEarned', 0) &&
+                             request.resource.data.get('totalRevenue', 0) == resource.data.get('totalRevenue', 0) &&
+                             request.resource.data.get('refundsCount', 0) == resource.data.get('refundsCount', 0)
                            ) :
                            (
-                             (!('salesCount' in request.resource.data) || request.resource.data.salesCount >= resource.data.salesCount) &&
-                             (!('totalEarned' in request.resource.data) || request.resource.data.totalEarned >= resource.data.totalEarned) &&
-                             (!('totalRevenue' in request.resource.data) || request.resource.data.totalRevenue >= resource.data.totalRevenue)
+                             request.resource.data.get('salesCount', 0) >= resource.data.get('salesCount', 0) &&
+                             request.resource.data.get('totalEarned', 0) >= resource.data.get('totalEarned', 0) &&
+                             request.resource.data.get('totalRevenue', 0) >= resource.data.get('totalRevenue', 0)
                            )
                        );
 
@@ -1072,7 +997,7 @@ service cloud.firestore {
       // can only decrease (e.g. withdrawal request reservation) and totalEarned cannot increase from client.
       allow update: if isValidWalletAccount(request.resource.data) &&
                        request.resource.data.resellerId == resource.data.resellerId &&
-                       (!('resellerUid' in resource.data) || request.resource.data.resellerUid == resource.data.resellerUid) &&
+                       (!('resellerUid' in resource.data) || resource.data.resellerUid == null || resource.data.resellerUid == '' || request.resource.data.resellerUid == resource.data.resellerUid) &&
                        (
                          (request.auth != null && request.auth.uid == userId) ?
                            (
@@ -1105,16 +1030,7 @@ service cloud.firestore {
         (
           // Positive sale commissions MUST be backed by a verified completed order in Firestore
           (request.resource.data.type in ['sale_available', 'sale_pending']) ?
-            (
-              request.resource.data.amount > 0 &&
-              request.resource.data.orderId is string &&
-              request.resource.data.orderId.size() > 0 &&
-              txId == ('tx_sale_' + request.resource.data.orderId) &&
-              exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
-              get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == 'completed' &&
-              get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.reseller_id == request.resource.data.resellerId &&
-              request.resource.data.amount <= get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.reseller_earning
-            ) :
+            isValidSaleWalletTransaction(txId, request.resource.data) :
           // Withdrawal reservation (negative amount deduction)
           (request.resource.data.type == 'withdrawal_requested') ?
             (
@@ -1147,15 +1063,13 @@ service cloud.firestore {
       // Admin updates status to 'processing', 'approved', 'paid', or 'rejected'.
       // Resellers CANNOT mark their own withdrawal requests as 'paid' or 'approved'.
       // Marking as 'paid' requires a valid payout reference / UTR.
-      allow update: if isValidWithdrawalRequest(request.resource.data) &&
+      allow update: if !(resource.data.status in ['paid', 'rejected']) &&
                        areWithdrawalImmutableFieldsUnchanged() &&
-                       resource.data.status != 'paid' &&
-                       resource.data.status != 'rejected' &&
+                       isValidWithdrawalRequest(request.resource.data) &&
                        request.resource.data.status in ['processing', 'approved', 'paid', 'rejected'] &&
                        !(request.auth != null && request.auth.uid == resource.data.resellerId) &&
                        (request.resource.data.status != 'paid' ||
-                        ('payoutReference' in request.resource.data &&
-                         request.resource.data.payoutReference is string &&
+                        (request.resource.data.get('payoutReference', null) is string &&
                          request.resource.data.payoutReference.size() > 0)) &&
                        (request.auth == null || isAdmin());
 
@@ -1181,8 +1095,8 @@ service cloud.firestore {
       // Outbox background workers & webhook handlers read outbox events
       allow read: if true;
 
-      // Durable transaction outbox writes and state progression
-      allow create, update: if true;
+      // Durable transaction outbox writes and state progression with bounded schema
+      allow create, update: if isValidNotificationOutbox(request.resource.data);
 
       // Outbox entries cannot be deleted (audit history)
       allow delete: if false;

@@ -112,7 +112,22 @@ export default function Dashboard() {
 
   const [timeframe, setTimeframe] = React.useState<SalesTimeframe>('today');
   const [chartMode, setChartMode] = React.useState<ChartMetricMode>('revenue');
-  const [autoRefresh, setAutoRefresh] = React.useState<boolean>(true);
+  const [autoRefresh, setAutoRefresh] = React.useState<boolean>(() => {
+    try {
+      return localStorage.getItem('vz_dashboard_auto_sync') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const toggleAutoRefresh = () => {
+    setAutoRefresh((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('vz_dashboard_auto_sync', String(next));
+      } catch {}
+      return next;
+    });
+  };
   const [productScope, setProductScope] = React.useState<'period' | 'all'>('period');
   const [attrDim, setAttrDim] = React.useState<AttributionDimension>('adset');
   const [verifyingOrderId, setVerifyingOrderId] = React.useState<string | null>(null);
@@ -154,14 +169,16 @@ export default function Dashboard() {
   const { refetch: refetchSummary } = useQuery({
     queryKey: ['daily-summary'],
     queryFn: () => portalApi.getDailySummary(),
-    refetchInterval: autoRefresh ? 30000 : false,
+    refetchInterval: autoRefresh ? 120000 : false,
   });
 
   const { data: orders = [], refetch: refetchOrders, isFetching } = useQuery({
     queryKey: ['recent-orders'],
     queryFn: () => portalApi.getOrders(),
-    refetchInterval: autoRefresh ? 30000 : false,
+    refetchInterval: autoRefresh ? 120000 : false,
   });
+
+  const ordersFallbackWarning = portalApi.getOrdersFallbackWarning();
 
   const paidOrders = React.useMemo(
     () => orders.filter((o) => o.status === 'completed'),
@@ -665,24 +682,28 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {/* Backend Warning */}
-      {status !== 'connected' && (
+      {(status !== 'connected' || ordersFallbackWarning) && (
         <div
           className={`p-4 rounded-lg border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg ${
-            status === 'error'
+            status === 'error' || ordersFallbackWarning
               ? 'bg-red-50 border-red-200 text-red-700'
               : 'bg-amber-50 border-amber-200 text-amber-700'
           }`}
         >
           <div className="flex items-center gap-3">
             <AlertTriangle
-              className={`w-5 h-5 shrink-0 ${status === 'error' ? 'text-red-700' : 'text-amber-700'}`}
+              className={`w-5 h-5 shrink-0 ${status === 'error' || ordersFallbackWarning ? 'text-red-700' : 'text-amber-700'}`}
             />
             <div>
               <div className="text-xs sm:text-sm font-black text-zinc-950">
-                {status === 'error' ? 'Backend Connection Error' : 'Firebase Demo Mode Active'}
+                {ordersFallbackWarning
+                  ? 'Firestore Quota / Sync Warning'
+                  : status === 'error'
+                  ? 'Backend Connection Error'
+                  : 'Firebase Demo Mode Active'}
               </div>
               <p className="text-xs opacity-90 mt-0.5">
-                {errorMessage || 'Firestore database is not reachable right now.'}
+                {ordersFallbackWarning || errorMessage || 'Firestore database is not reachable right now.'}
               </p>
             </div>
           </div>
@@ -705,16 +726,16 @@ export default function Dashboard() {
             </span>
             <button
               type="button"
-              onClick={() => setAutoRefresh((v) => !v)}
+              onClick={toggleAutoRefresh}
               className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10.5px] font-bold uppercase tracking-wider transition-colors ${
                 autoRefresh
                   ? 'bg-zinc-100 border-zinc-200 text-zinc-700'
                   : 'bg-white border-zinc-200 text-zinc-500'
               }`}
-              title="Toggle 30-second automatic refresh"
+              title="Toggle 2-minute automatic refresh (OFF saves Firestore quota)"
             >
               <RefreshCw className={`w-3 h-3 ${isFetching && autoRefresh ? 'animate-spin' : ''}`} />
-              <span>Auto-Sync: {autoRefresh ? '30s ON' : 'OFF'}</span>
+              <span>Auto-Sync: {autoRefresh ? '2m ON' : 'OFF'}</span>
             </button>
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight">
@@ -809,6 +830,7 @@ export default function Dashboard() {
           <button
             type="button"
             onClick={() => {
+              portalApi.invalidateOrdersCache();
               refetchSummary();
               refetchOrders();
             }}

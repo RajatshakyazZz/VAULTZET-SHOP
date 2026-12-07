@@ -17,6 +17,32 @@ export interface ResolvedProductFiles {
   files: Array<{ id?: string; name: string; file_url: string }>;
 }
 
+const PRODUCTS_CACHE_TTL_MS = 120_000;
+let cachedProductDocs: Array<{ id: string; data: Record<string, any> }> | null = null;
+let cachedProductDocsAt = 0;
+let inflightProductDocsPromise: Promise<Array<{ id: string; data: Record<string, any> }>> | null = null;
+
+async function getCachedFirestoreProductDocs(): Promise<Array<{ id: string; data: Record<string, any> }>> {
+  if (!db) return [];
+  const now = Date.now();
+  if (cachedProductDocs && now - cachedProductDocsAt < PRODUCTS_CACHE_TTL_MS) {
+    return cachedProductDocs;
+  }
+  if (!inflightProductDocsPromise) {
+    inflightProductDocsPromise = getDocs(collection(db, 'products'))
+      .then((snap) => {
+        const docs = snap.docs.map((d) => ({ id: d.id, data: d.data() || {} }));
+        cachedProductDocs = docs;
+        cachedProductDocsAt = Date.now();
+        return docs;
+      })
+      .finally(() => {
+        inflightProductDocsPromise = null;
+      });
+  }
+  return inflightProductDocsPromise;
+}
+
 export function appendSheruBonusesIfNeeded(
   item: { id?: string; slug?: string; title?: string },
   files: Array<{ id?: string; name: string; file_url: string }>
@@ -126,12 +152,12 @@ export async function resolveDriveFilesForProduct(item: {
     }
   }
 
-  // 2. Search Firestore products collection by id, title or slug
+  // 2. Search cached Firestore products collection by id, title or slug
   if (db) {
     try {
-      const snap = await getDocs(collection(db, 'products'));
-      for (const d of snap.docs) {
-        const data = d.data();
+      const productDocs = await getCachedFirestoreProductDocs();
+      for (const d of productDocs) {
+        const data = d.data;
         const matchesDocId = Boolean(cleanId && (d.id === cleanId || data.id === cleanId));
         const matchesName = data.name && data.name.toLowerCase() === cleanTitle;
         const matchesSlug =

@@ -11,7 +11,7 @@ import {
 } from '@/lib/abandonedRecovery';
 
 const ALLOWED_METHODS = 'GET, POST, OPTIONS';
-const PUBLIC_SWEEP_COOLDOWN_MS = 15_000;
+const PUBLIC_SWEEP_COOLDOWN_MS = 120_000;
 let lastPublicSweepAtMs = 0;
 
 export async function OPTIONS(request: Request) {

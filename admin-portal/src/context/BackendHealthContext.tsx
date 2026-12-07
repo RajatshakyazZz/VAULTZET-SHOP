@@ -108,8 +108,11 @@ export function BackendHealthProvider({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     runHealthCheck();
-    // Auto-ping every 90 seconds
-    const interval = setInterval(runHealthCheck, 90000);
+    // Auto-ping every 5 minutes only while tab is visible to conserve Firestore Spark quota
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      runHealthCheck();
+    }, 300000);
     return () => clearInterval(interval);
   }, [runHealthCheck]);
 

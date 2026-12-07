@@ -5,6 +5,7 @@ import { getAdminAuthFailure, getAdminCorsHeaders } from '@/lib/adminAuth';
 import {
   fetchAdminOrders,
   findOrderDoc,
+  reconcilePendingOrdersWithCashfree,
   verifyOrderWithCashfree,
 } from '@/lib/adminOrderDelivery';
 import {
@@ -104,6 +105,17 @@ export async function PATCH(request: Request) {
   try {
     const body = await request.json();
     const action = String(body?.action || 'update_status');
+
+    if (action === 'reconcile_pending') {
+      const result = await reconcilePendingOrdersWithCashfree({
+        limit: Number(body?.limit || 30),
+      });
+      return NextResponse.json(result, {
+        status: result.checked === 0 && result.error ? 500 : 200,
+        headers: corsHeaders,
+      });
+    }
+
     const orderId = String(body?.orderId || '').trim();
 
     if (!orderId) {

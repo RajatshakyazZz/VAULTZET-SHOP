@@ -129,11 +129,33 @@ export function sanitizePayload<T>(input: T): T {
   return input;
 }
 
+const ORDERS_MEMORY_CACHE_MS = 25_000;
+const DELETED_IDS_CACHE_MS = 60_000;
+const ORDERS_STORAGE_FALLBACK_KEY = 'vaultzet_orders_fallback_v1';
+
 class PortalApiClient {
   private apiKey: string | null = null;
+  private ordersCache: Order[] | null = null;
+  private ordersCacheAt = 0;
+  private inflightOrdersPromise: Promise<Order[]> | null = null;
+  private deletedIdsCache: Set<string> | null = null;
+  private deletedIdsCacheAt = 0;
+  private inflightDeletedIdsPromise: Promise<Set<string>> | null = null;
+  private lastOrdersFallbackWarning: string | null = null;
 
   constructor() {
     this.apiKey = localStorage.getItem('rb_portal_api_key');
+  }
+
+  invalidateOrdersCache() {
+    this.ordersCache = null;
+    this.ordersCacheAt = 0;
+    this.deletedIdsCache = null;
+    this.deletedIdsCacheAt = 0;
+  }
+
+  getOrdersFallbackWarning(): string | null {
+    return this.lastOrdersFallbackWarning;
   }
 
   setApiKey(key: string) {
@@ -871,40 +893,56 @@ class PortalApiClient {
   // ==========================================
   // 3. ORDERS (Direct Realtime Firestore + Deleted Tombstone Sync with Telegram Bot)
   // ==========================================
-  private async getDeletedOrderIds(): Promise<Set<string>> {
-    const deletedSet = new Set<string>();
-    if (typeof window !== 'undefined') {
-      try {
-        const localDeleted = JSON.parse(localStorage.getItem('vaultzet_deleted_order_ids') || '[]');
-        if (Array.isArray(localDeleted)) {
-          localDeleted.forEach((id) => deletedSet.add(String(id)));
-        }
-      } catch {}
+  private async getDeletedOrderIds(forceRefresh = false): Promise<Set<string>> {
+    const now = Date.now();
+    if (!forceRefresh && this.deletedIdsCache && now - this.deletedIdsCacheAt < DELETED_IDS_CACHE_MS) {
+      return this.deletedIdsCache;
+    }
+    if (this.inflightDeletedIdsPromise) {
+      return this.inflightDeletedIdsPromise;
     }
 
-    if (db) {
-      try {
-        const [metaPixelSnap, dnpMetaSnap] = await Promise.all([
-          getDoc(doc(db, 'store_settings', 'meta_pixel')),
-          getDoc(doc(db, 'store_settings', 'dnp_meta')),
-        ]);
-        for (const snap of [metaPixelSnap, dnpMetaSnap]) {
-          if (snap.exists()) {
-            const data = snap.data();
-            if (data?.maintenance_message) {
-              try {
-                const parsed = JSON.parse(data.maintenance_message);
-                if (Array.isArray(parsed)) {
-                  parsed.forEach((id) => deletedSet.add(String(id)));
-                }
-              } catch {}
+    this.inflightDeletedIdsPromise = (async () => {
+      const deletedSet = new Set<string>();
+      if (typeof window !== 'undefined') {
+        try {
+          const localDeleted = JSON.parse(localStorage.getItem('vaultzet_deleted_order_ids') || '[]');
+          if (Array.isArray(localDeleted)) {
+            localDeleted.forEach((id) => deletedSet.add(String(id)));
+          }
+        } catch {}
+      }
+
+      if (db) {
+        try {
+          const [metaPixelSnap, dnpMetaSnap] = await Promise.all([
+            getDoc(doc(db, 'store_settings', 'meta_pixel')),
+            getDoc(doc(db, 'store_settings', 'dnp_meta')),
+          ]);
+          for (const snap of [metaPixelSnap, dnpMetaSnap]) {
+            if (snap.exists()) {
+              const data = snap.data();
+              if (data?.maintenance_message) {
+                try {
+                  const parsed = JSON.parse(data.maintenance_message);
+                  if (Array.isArray(parsed)) {
+                    parsed.forEach((id) => deletedSet.add(String(id)));
+                  }
+                } catch {}
+              }
             }
           }
-        }
-      } catch {}
-    }
+        } catch {}
+      }
 
-    return deletedSet;
+      this.deletedIdsCache = deletedSet;
+      this.deletedIdsCacheAt = Date.now();
+      return deletedSet;
+    })().finally(() => {
+      this.inflightDeletedIdsPromise = null;
+    });
+
+    return this.inflightDeletedIdsPromise;
   }
 
   private async markOrderIdsAsDeleted(idsToAdd: string[]): Promise<void> {
@@ -913,6 +951,8 @@ class PortalApiClient {
       if (id) currentSet.add(String(id));
     });
 
+    this.deletedIdsCache = currentSet;
+    this.deletedIdsCacheAt = Date.now();
     // Keep latest 40 IDs so JSON.stringify is always valid JSON under 990 chars
     const arr = Array.from(currentSet).slice(-40);
     const serialized = JSON.stringify(arr);
@@ -941,25 +981,55 @@ class PortalApiClient {
     }
   }
 
-  async getOrders(): Promise<Order[]> {
-    const deletedIds = await this.getDeletedOrderIds();
-
-    if (db) {
+  private loadCachedOrdersFallback(deletedIds: Set<string>): Order[] | null {
+    if (this.ordersCache && this.ordersCache.length > 0) {
+      return this.ordersCache.filter(
+        (o) => !deletedIds.has(String(o.id)) && !deletedIds.has(String(o.order_number))
+      );
+    }
+    if (typeof window !== 'undefined') {
       try {
-        const auditResentIds = new Set<string>();
-        try {
-          const auditSnap = await getDocs(
-            query(collection(db, 'admin_audit_logs'), where('action', '==', 'RESEND_ORDER_DELIVERY'))
-          );
-          auditSnap.forEach((docSnap) => {
-            const details = String(docSnap.data().details || '');
-            const m = details.match(/order=([^\s|]+)/);
-            if (m?.[1]) auditResentIds.add(m[1].trim());
-          });
-        } catch {}
+        const raw = window.localStorage.getItem(ORDERS_STORAGE_FALLBACK_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.filter(
+              (o: Order) => !deletedIds.has(String(o.id)) && !deletedIds.has(String(o.order_number))
+            );
+          }
+        }
+      } catch {}
+    }
+    return null;
+  }
 
-        const snap = await getDocs(collection(db, 'orders'));
-        if (!snap.empty) {
+  async getOrders(forceRefresh = false): Promise<Order[]> {
+    const now = Date.now();
+    if (!forceRefresh && this.ordersCache && now - this.ordersCacheAt < ORDERS_MEMORY_CACHE_MS) {
+      return this.ordersCache;
+    }
+    if (!forceRefresh && this.inflightOrdersPromise) {
+      return this.inflightOrdersPromise;
+    }
+
+    const fetchPromise = (async (): Promise<Order[]> => {
+      const deletedIds = await this.getDeletedOrderIds(forceRefresh);
+
+      if (db) {
+        try {
+          const auditResentIds = new Set<string>();
+          try {
+            const auditSnap = await getDocs(
+              query(collection(db, 'admin_audit_logs'), where('action', '==', 'RESEND_ORDER_DELIVERY'))
+            );
+            auditSnap.forEach((docSnap) => {
+              const details = String(docSnap.data().details || '');
+              const m = details.match(/order=([^\s|]+)/);
+              if (m?.[1]) auditResentIds.add(m[1].trim());
+            });
+          } catch {}
+
+          const snap = await getDocs(collection(db, 'orders'));
           const activeOrders: Order[] = [];
 
           for (const d of snap.docs) {
@@ -1114,30 +1184,62 @@ class PortalApiClient {
             (a, b) => new Date(b.date_created).getTime() - new Date(a.date_created).getTime()
           );
 
+          this.ordersCache = activeOrders;
+          this.ordersCacheAt = Date.now();
+          this.lastOrdersFallbackWarning = null;
+          if (typeof window !== 'undefined') {
+            try {
+              window.localStorage.setItem(
+                ORDERS_STORAGE_FALLBACK_KEY,
+                JSON.stringify(activeOrders.slice(0, 600))
+              );
+            } catch {}
+          }
+
           return activeOrders;
+        } catch (e: any) {
+          const rawMsg = String(e?.message || e || 'Firestore unavailable');
+          const isQuota =
+            rawMsg.toLowerCase().includes('quota') ||
+            rawMsg.toLowerCase().includes('resource_exhausted') ||
+            rawMsg.toLowerCase().includes('resource-exhausted');
+          this.lastOrdersFallbackWarning = isQuota
+            ? 'Firebase Firestore daily read quota temporarily exceeded (Spark tier). Showing last synced snapshot.'
+            : `Firestore sync error (${rawMsg}). Showing cached snapshot if available.`;
+          console.warn('Firestore orders fetch error:', e);
         }
-      } catch (e) {
-        console.warn('Firestore orders fetch error:', e);
+      }
+
+      const cachedFallback = this.loadCachedOrdersFallback(deletedIds);
+      if (cachedFallback) {
+        return cachedFallback;
+      }
+
+      return initialOrders.filter(
+        (o) => !deletedIds.has(String(o.id)) && !deletedIds.has(String(o.order_number))
+      );
+    })();
+
+    this.inflightOrdersPromise = fetchPromise;
+    try {
+      return await fetchPromise;
+    } finally {
+      if (this.inflightOrdersPromise === fetchPromise) {
+        this.inflightOrdersPromise = null;
       }
     }
-    return initialOrders.filter(
-      (o) => !deletedIds.has(String(o.id)) && !deletedIds.has(String(o.order_number))
-    );
   }
 
   async syncOrders(params?: OrderSyncParams): Promise<{ orders: Order[]; count: number }> {
-    const orders = await this.getOrders();
+    const orders = await this.getOrders(true);
     return { orders, count: orders.length };
   }
 
   async updateOrderStatus(orderId: string | number, status: Order['status']): Promise<Order> {
     const idStr = String(orderId);
+    this.invalidateOrdersCache();
     if (db) {
-      try {
-        await updateDoc(doc(db, 'orders', idStr), { status });
-      } catch (e) {
-        console.warn('Firestore order status update error:', e);
-      }
+      await updateDoc(doc(db, 'orders', idStr), { status });
     }
     await logAdminAction({
       adminEmail: 'admin@vaultzet.shop',
@@ -1187,6 +1289,7 @@ class PortalApiClient {
     if (!response.ok || !data?.success) {
       throw new Error(data?.error || `Failed to send Resend email (HTTP ${response.status})`);
     }
+    this.invalidateOrdersCache();
 
     return {
       success: true,
@@ -1408,9 +1511,52 @@ class PortalApiClient {
     }
 
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data?.success) {
+    if (!response.ok || (!data?.success && !data?.paid)) {
       throw new Error(data?.error || `Cashfree check failed (HTTP ${response.status})`);
     }
+    this.invalidateOrdersCache();
+    if (data?.updateError) {
+      throw new Error(`Paid on Cashfree (${data.orderNumber}), but Firestore update failed: ${data.updateError}`);
+    }
+    return data;
+  }
+
+  async reconcilePendingCashfree(limit = 30): Promise<{
+    success: boolean;
+    checked: number;
+    reconciledCount: number;
+    reconciledOrderNumbers: string[];
+    stillPendingCount: number;
+    updateErrors: Array<{ orderNumber: string; error: string }>;
+    error?: string;
+  }> {
+    const payload = JSON.stringify({
+      action: 'reconcile_pending',
+      limit,
+    });
+
+    let response = await fetch(`${getStoreApiBase()}/api/admin/orders`, {
+      method: 'PATCH',
+      headers: this.getAdminHeaders(),
+      body: payload,
+    });
+
+    if (response.status === 401) {
+      const refreshed = await this.ensureFreshAdminSession();
+      if (refreshed) {
+        response = await fetch(`${getStoreApiBase()}/api/admin/orders`, {
+          method: 'PATCH',
+          headers: this.getAdminHeaders(refreshed),
+          body: payload,
+        });
+      }
+    }
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data?.error || `Cashfree pending sync failed (HTTP ${response.status})`);
+    }
+    this.invalidateOrdersCache();
     return data;
   }
 
@@ -1428,22 +1574,23 @@ class PortalApiClient {
       } catch {}
 
       try {
-        const snap = await getDocs(collection(db, 'orders'));
+        const snap = await getDocs(
+          query(collection(db, 'orders'), where('orderNumber', '==', idStr))
+        );
         for (const d of snap.docs) {
           const data = d.data();
-          if (d.id === idStr || String(data.orderNumber) === idStr) {
-            idsToPurge.push(d.id);
-            if (data.orderNumber) idsToPurge.push(String(data.orderNumber));
-            try {
-              await updateDoc(doc(db, 'orders', d.id), { status: 'cancelled' });
-            } catch {}
-            try {
-              await deleteDoc(doc(db, 'orders', d.id));
-            } catch {}
-          }
+          idsToPurge.push(d.id);
+          if (data.orderNumber) idsToPurge.push(String(data.orderNumber));
+          try {
+            await updateDoc(doc(db, 'orders', d.id), { status: 'cancelled' });
+          } catch {}
+          try {
+            await deleteDoc(doc(db, 'orders', d.id));
+          } catch {}
         }
       } catch {}
     }
+    this.invalidateOrdersCache();
 
     // 2. Persist tombstone IDs in Firestore (store_settings/meta_pixel) + localStorage
     await this.markOrderIdsAsDeleted(idsToPurge);

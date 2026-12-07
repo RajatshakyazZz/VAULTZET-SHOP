@@ -461,7 +461,7 @@ export function getLocalCustomProductsSync(): BundleProduct[] {
 
 export async function fetchCustomProducts(force = false): Promise<BundleProduct[]> {
   const now = Date.now();
-  if (!force && cachedCustomProducts && now - lastFetchTime < 30000) {
+  if (!force && cachedCustomProducts && now - lastFetchTime < 120_000) {
     return cachedCustomProducts;
   }
 

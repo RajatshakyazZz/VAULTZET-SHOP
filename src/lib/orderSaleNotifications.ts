@@ -1,4 +1,4 @@
-import { doc, runTransaction, updateDoc } from 'firebase/firestore';
+import { doc, runTransaction, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { expandAndResolveOrderItems } from '@/lib/driveResolver';
 import { sendSaleSuccessTelegramAlert, type OrderAlertData } from '@/lib/telegram';
@@ -72,10 +72,14 @@ async function finalizeOutboxLock(outboxId: string, ok: boolean): Promise<void> 
   }
   if (!db) return;
   try {
-    await updateDoc(doc(db, 'notification_outbox', outboxId), {
-      status: ok ? 'sent' : 'failed',
-      updatedAt: new Date().toISOString(),
-    });
+    await setDoc(
+      doc(db, 'notification_outbox', outboxId),
+      {
+        status: ok ? 'sent' : 'failed',
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
   } catch {
     // Non-blocking
   }

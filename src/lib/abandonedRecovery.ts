@@ -1223,7 +1223,9 @@ export async function processDueAbandonedRecoveries(options?: {
     // 1. Safety-net discovery of recent pending/failed orders missed by client/after() hooks
     try {
       const lookbackFloorMs = Math.max(ROLLOUT_FLOOR_MS, nowMs - 2 * 60 * 60 * 1000);
-      const ordSnap = await getDocs(collection(firestoreDb, 'orders'));
+      const ordSnap = await getDocs(
+        query(collection(firestoreDb, 'orders'), where('status', 'in', ['pending', 'failed']))
+      );
       for (const odDoc of ordSnap.docs) {
         const od = odDoc.data() || {};
         const st = String(od.status || '').toLowerCase();

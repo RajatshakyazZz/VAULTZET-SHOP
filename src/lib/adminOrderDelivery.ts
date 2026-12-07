@@ -738,6 +738,8 @@ export async function verifyOrderWithCashfree(params: {
   cashfreeStatus?: string;
   orderAmount?: number;
   paymentsCount?: number;
+  syncedToCompleted?: boolean;
+  updateError?: string;
   error?: string;
 }> {
   const found = await findOrderDoc(params.orderId);
@@ -746,6 +748,8 @@ export async function verifyOrderWithCashfree(params: {
   try {
     const verification = await verifyCashfreePgOrder(orderNumber);
     const payments = await getCashfreePgPayments(orderNumber).catch(() => []);
+    let syncedToCompleted = false;
+    let updateError: string | undefined;
 
     if (verification.paid && params.syncIfPaid && found && db) {
       const prevStatus = String(found.data.status || 'pending').toLowerCase();
@@ -753,18 +757,28 @@ export async function verifyOrderWithCashfree(params: {
         const orderRef = doc(db as Firestore, 'orders', found.docId);
         const updateData: Record<string, any> = { status: 'completed' };
         if (found.data.reseller_id) updateData.earning_status = 'recorded';
-        await updateDoc(orderRef, updateData).catch(() => {});
-        await applyOrderCompletedSideEffects(orderNumber, found.data);
+        try {
+          await updateDoc(orderRef, updateData);
+          syncedToCompleted = true;
+          await applyOrderCompletedSideEffects(orderNumber, found.data);
+        } catch (upErr: any) {
+          updateError = upErr?.message || 'Firestore permission denied updating order';
+          console.warn(`[AdminOrders] Failed to mark ${orderNumber} completed:`, upErr);
+        }
+      } else {
+        syncedToCompleted = true;
       }
     }
 
     return {
-      success: true,
+      success: !updateError,
       paid: verification.paid,
       orderNumber,
       cashfreeStatus: verification.order_status,
       orderAmount: verification.order_amount,
       paymentsCount: Array.isArray(payments) ? payments.length : 0,
+      syncedToCompleted,
+      ...(updateError ? { updateError, error: updateError } : {}),
     };
   } catch (err: any) {
     return {
@@ -772,6 +786,129 @@ export async function verifyOrderWithCashfree(params: {
       paid: false,
       orderNumber,
       error: err?.message || 'Cashfree verification failed',
+    };
+  }
+}
+
+export async function reconcilePendingOrdersWithCashfree(options?: {
+  limit?: number;
+}): Promise<{
+  success: boolean;
+  checked: number;
+  reconciledCount: number;
+  reconciledOrderNumbers: string[];
+  stillPendingCount: number;
+  updateErrors: Array<{ orderNumber: string; error: string }>;
+  error?: string;
+}> {
+  if (!db) {
+    return {
+      success: false,
+      checked: 0,
+      reconciledCount: 0,
+      reconciledOrderNumbers: [],
+      stillPendingCount: 0,
+      updateErrors: [],
+      error: 'Firestore database not initialized',
+    };
+  }
+
+  const firestore = db as Firestore;
+  const maxCheck = Math.min(40, Math.max(1, Number(options?.limit || 30)));
+  const deletedSet = await getDeletedOrderIds(firestore);
+
+  try {
+    const snap = await getDocs(
+      query(
+        collection(firestore, 'orders'),
+        where('status', 'in', ['pending', 'processing', 'on-hold', 'failed'])
+      )
+    );
+
+    const candidates: Array<{ docId: string; orderNumber: string; data: any; tsMs: number }> = [];
+    for (const d of snap.docs) {
+      const data = d.data() || {};
+      const docId = String(d.id);
+      if (isInternalOrDeletedOrder(docId, data, deletedSet)) continue;
+      const orderNumber = String(data.orderNumber || docId);
+      const tsMs =
+        typeof data.createdAt?.toMillis === 'function'
+          ? data.createdAt.toMillis()
+          : data.timestampIso
+            ? new Date(data.timestampIso).getTime() || 0
+            : 0;
+      candidates.push({ docId, orderNumber, data, tsMs });
+    }
+
+    candidates.sort((a, b) => b.tsMs - a.tsMs);
+    const batchTarget = candidates.slice(0, maxCheck);
+
+    const reconciledOrderNumbers: string[] = [];
+    const updateErrors: Array<{ orderNumber: string; error: string }> = [];
+    let stillPendingCount = 0;
+
+    // Verify in small parallel batches of 4 to avoid Cashfree rate limits
+    for (let i = 0; i < batchTarget.length; i += 4) {
+      const chunk = batchTarget.slice(i, i + 4);
+      const results = await Promise.all(
+        chunk.map(async (entry) => {
+          try {
+            const verification = await verifyCashfreePgOrder(entry.orderNumber);
+            if (!verification.paid) {
+              return { kind: 'pending' as const, entry };
+            }
+            const updateData: Record<string, any> = { status: 'completed' };
+            if (entry.data.reseller_id) updateData.earning_status = 'recorded';
+            try {
+              await updateDoc(doc(firestore, 'orders', entry.docId), updateData);
+              await applyOrderCompletedSideEffects(entry.orderNumber, entry.data);
+              return { kind: 'reconciled' as const, entry };
+            } catch (upErr: any) {
+              return {
+                kind: 'update_error' as const,
+                entry,
+                error: upErr?.message || 'Firestore update failed',
+              };
+            }
+          } catch (cfErr: any) {
+            return {
+              kind: 'cf_error' as const,
+              entry,
+              error: cfErr?.message || 'Cashfree API check failed',
+            };
+          }
+        })
+      );
+
+      for (const r of results) {
+        if (r.kind === 'reconciled') {
+          reconciledOrderNumbers.push(r.entry.orderNumber);
+        } else if (r.kind === 'update_error') {
+          updateErrors.push({ orderNumber: r.entry.orderNumber, error: r.error });
+        } else if (r.kind === 'pending') {
+          stillPendingCount++;
+        }
+      }
+    }
+
+    return {
+      success: updateErrors.length === 0,
+      checked: batchTarget.length,
+      reconciledCount: reconciledOrderNumbers.length,
+      reconciledOrderNumbers,
+      stillPendingCount,
+      updateErrors,
+      ...(updateErrors.length > 0 ? { error: updateErrors[0].error } : {}),
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      checked: 0,
+      reconciledCount: 0,
+      reconciledOrderNumbers: [],
+      stillPendingCount: 0,
+      updateErrors: [],
+      error: err?.message || 'Failed to reconcile pending orders',
     };
   }
 }
