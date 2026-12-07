@@ -97,8 +97,6 @@ export default function Resellers() {
   const [isLoading, setIsLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
-  const [storeKeyInput, setStoreKeyInput] = useState('');
-  const [authError, setAuthError] = useState('');
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -147,23 +145,8 @@ export default function Resellers() {
     }
   };
 
-  const handleSaveStoreKey = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = storeKeyInput.trim();
-    if (!cleaned) return;
-    setAuthError('');
-    try {
-      const res = await portalApi.verifyKey(cleaned);
-      if (res.valid) {
-        setStoreKeyInput('');
-        setAuthRequired(false);
-        await loadAll();
-      } else {
-        setAuthError('Invalid storefront ADMIN_KEY. Check Vercel env vars on www.vaultzet.shop.');
-      }
-    } catch {
-      setAuthError('Could not verify key with storefront API.');
-    }
+  const handleReauthenticateWithOtp = () => {
+    window.dispatchEvent(new Event('portal:unauthorized'));
   };
 
   useEffect(() => {
@@ -352,39 +335,26 @@ export default function Resellers() {
       </div>
 
       {authRequired && (
-        <form
-          onSubmit={handleSaveStoreKey}
-          className="p-4 rounded-lg bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
+        <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <KeyRound className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <div>
               <div className="text-xs font-black text-amber-700">
-                Storefront Admin Session Required for Reseller APIs
+                Admin Session Expired — OTP Re-Verification Required
               </div>
               <p className="text-[11px] text-amber-700 mt-0.5">
-                Enter your Storefront <code className="font-mono">ADMIN_KEY</code> (or set{' '}
-                <code className="font-mono">ADMIN_KEY</code> = <code className="font-mono">VITE_ADMIN_PASSWORD</code> on Vercel).
+                Sign in again with your master password and 6-digit email OTP to manage reseller payouts.
               </p>
-              {authError && <p className="text-[11px] font-bold text-red-700 mt-1">{authError}</p>}
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <input
-              type="password"
-              value={storeKeyInput}
-              onChange={(e) => setStoreKeyInput(e.target.value)}
-              placeholder="Storefront ADMIN_KEY..."
-              className="px-3 py-2 rounded-md bg-zinc-50 border border-amber-200 text-xs font-mono text-zinc-950 outline-none"
-            />
-            <button
-              type="submit"
-              className="px-3.5 py-2 rounded-md bg-amber-600 hover:bg-amber-400 text-white font-black text-xs"
-            >
-              Verify
-            </button>
-          </div>
-        </form>
+          <button
+            type="button"
+            onClick={handleReauthenticateWithOtp}
+            className="px-4 py-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shrink-0"
+          >
+            Re-Authenticate with OTP
+          </button>
+        </div>
       )}
 
       {/* KPI Stats Strip */}

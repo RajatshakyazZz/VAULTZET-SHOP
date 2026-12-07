@@ -92,7 +92,9 @@ export default function AdminWhatsappDeliveryPage() {
   const buildHeaders = useCallback(
     (override?: string) => {
       const h: Record<string, string> = { 'Content-Type': 'application/json' };
-      const k = (override ?? adminKey).trim();
+      const storageKey =
+        typeof window !== 'undefined' ? window.localStorage.getItem(ADMIN_KEY_STORAGE) || '' : '';
+      const k = (override ?? (adminKey || storageKey)).trim();
       if (k) h['x-admin-key'] = k;
       return h;
     },
@@ -109,6 +111,9 @@ export default function AdminWhatsappDeliveryPage() {
         });
         if (res.status === 401) {
           setNeedsKeyPrompt(true);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('vaultzet:admin-unauthorized'));
+          }
           setIsLoading(false);
           return;
         }

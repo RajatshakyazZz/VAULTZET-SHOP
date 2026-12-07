@@ -898,6 +898,144 @@ export async function sendMyOrderOtpEmail(params: {
   });
 }
 
+const DEFAULT_ADMIN_OTP_RECIPIENT = 'rajatshakya566@gmail.com';
+const DEFAULT_ADMIN_OTP_SENDER = 'support@vaultzet.shop';
+
+function getAdminOtpSmtpConfig(): HostingerSmtpConfig | null {
+  const pass = (
+    process.env.ADMIN_OTP_SMTP_PASS ||
+    process.env.SMTP_PASS ||
+    process.env.HOSTINGER_SMTP_PASS ||
+    process.env.EMAIL_SMTP_PASS ||
+    process.env.HOSTINGER_MAIL_PASSWORD ||
+    ''
+  ).trim();
+  if (!pass) return null;
+
+  const user = (
+    process.env.ADMIN_OTP_SMTP_USER ||
+    process.env.SMTP_SUPPORT_USER ||
+    DEFAULT_ADMIN_OTP_SENDER
+  ).trim();
+
+  const host = (
+    process.env.SMTP_HOST ||
+    process.env.HOSTINGER_SMTP_HOST ||
+    process.env.EMAIL_SMTP_HOST ||
+    'smtp.hostinger.com'
+  ).trim();
+  const rawPort = Number(process.env.SMTP_PORT || process.env.HOSTINGER_SMTP_PORT || 465);
+  const port = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 465;
+
+  return {
+    host,
+    port,
+    secure: port === 465,
+    user,
+    backupUsers: [], // Strictly send admin OTP only from support@vaultzet.shop
+    pass,
+    from: `VaultZet Security <${user}>`,
+    replyTo: user,
+  };
+}
+
+/**
+ * Sends a 6-digit Admin Panel login OTP strictly from support@vaultzet.shop
+ * to the owner's private recovery email (never exposed on the login UI).
+ */
+export async function sendAdminLoginOtpEmail(params: {
+  otp: string;
+  expiresInMinutes?: number;
+  ipAddress?: string;
+  userAgent?: string;
+  portalOrigin?: string;
+}): Promise<EmailDeliveryResult> {
+  const smtpConfig = getAdminOtpSmtpConfig();
+  if (!smtpConfig) {
+    return {
+      success: false,
+      skipped: true,
+      error: 'Hostinger SMTP credentials not configured on server (SMTP_PASS missing).',
+    };
+  }
+
+  const recipientEmail = (
+    process.env.ADMIN_OTP_RECIPIENT_EMAIL || DEFAULT_ADMIN_OTP_RECIPIENT
+  )
+    .trim()
+    .toLowerCase();
+
+  if (!recipientEmail || !recipientEmail.includes('@')) {
+    return {
+      success: false,
+      error: 'Admin recovery recipient email is not configured properly.',
+    };
+  }
+
+  const ttlMins = Math.max(1, Math.round(params.expiresInMinutes ?? 10));
+  const requestIp = (params.ipAddress || 'Unknown').slice(0, 64);
+  const requestOrigin = (params.portalOrigin || 'Admin Portal').slice(0, 100);
+  const deviceHint = (params.userAgent || 'Browser').replace(/[<>]/g, '').slice(0, 120);
+  const requestedAtIst = new Date().toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    hour12: true,
+  });
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:24px;background-color:#090d16;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#f8fafc;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:500px;margin:0 auto;background:#111827;border:1px solid #1f2937;border-radius:16px;overflow:hidden;">
+    <tr>
+      <td style="padding:28px 24px;text-align:center;">
+        <div style="display:inline-block;padding:6px 12px;border-radius:999px;background:#7f1d1d;color:#fecaca;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">
+          VaultZet Admin Login Alert
+        </div>
+        <h1 style="margin:0 0 8px 0;font-size:21px;font-weight:800;color:#ffffff;">
+          Admin Portal Verification Code
+        </h1>
+        <p style="margin:0 0 20px 0;font-size:13px;line-height:1.55;color:#cbd5e1;">
+          Use this one-time 6-digit code to finish unlocking VaultZet Admin. Valid for <strong>${ttlMins} minutes</strong>.
+        </p>
+        <div style="margin:0 auto 20px auto;padding:18px 20px;background:#030712;border:1px dashed #ef4444;border-radius:12px;font-size:34px;font-weight:900;letter-spacing:0.3em;color:#ffffff;font-family:monospace;">
+          ${params.otp}
+        </div>
+        <div style="text-align:left;padding:14px 16px;background:#0f172a;border:1px solid #1e293b;border-radius:10px;font-size:12px;line-height:1.65;color:#94a3b8;margin-bottom:16px;">
+          <div><strong style="color:#e2e8f0;">Time (IST):</strong> ${requestedAtIst}</div>
+          <div><strong style="color:#e2e8f0;">Portal:</strong> ${requestOrigin}</div>
+          <div><strong style="color:#e2e8f0;">IP Address:</strong> ${requestIp}</div>
+          <div><strong style="color:#e2e8f0;">Device:</strong> ${deviceHint}</div>
+        </div>
+        <p style="margin:0;font-size:11px;line-height:1.5;color:#fca5a5;">
+          If you did not click <strong>Send OTP</strong>, someone already knows your admin password — change <code>ADMIN_PASSWORD</code> immediately and do not share this code.
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`.trim();
+
+  const res = await sendViaHostingerSmtp({
+    smtp: smtpConfig,
+    to: recipientEmail,
+    subject: `${params.otp} — VaultZet Admin Login OTP`,
+    html,
+    contextLabel: 'Admin Login OTP',
+  });
+
+  if (!res.success && res.error) {
+    // Scrub private recipient address if echoed by SMTP error response
+    const sanitizedError = res.error
+      .split(recipientEmail)
+      .join('[recovery-inbox]');
+    return { ...res, error: sanitizedError };
+  }
+
+  return res;
+}
+
 /**
  * Sends the automated order delivery email using Resend, Brevo, or configured SMTP.
  */

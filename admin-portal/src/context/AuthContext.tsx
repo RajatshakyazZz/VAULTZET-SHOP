@@ -13,12 +13,39 @@ export interface AdminProfile {
   source: 'portal-key' | 'firebase';
 }
 
+interface PasswordStepResult {
+  ok: boolean;
+  passwordProof?: string;
+  cooldownSeconds?: number;
+  error?: string;
+}
+
+interface SendOtpStepResult {
+  ok: boolean;
+  otpChallengeToken?: string;
+  cooldownSeconds?: number;
+  expiresAt?: string;
+  error?: string;
+}
+
+interface VerifyOtpStepResult {
+  ok: boolean;
+  error?: string;
+}
+
 interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   apiKey: string | null;
   admin: AdminProfile | null;
   loginWithPassword: (password: string) => Promise<boolean>;
+  verifyAdminPassword: (password: string) => Promise<PasswordStepResult>;
+  sendAdminOtp: (passwordProof: string) => Promise<SendOtpStepResult>;
+  verifyAdminOtp: (params: {
+    passwordProof: string;
+    otpChallengeToken: string;
+    otp: string;
+  }) => Promise<VerifyOtpStepResult>;
   loginWithApiKey: (key: string) => Promise<boolean>;
   loginWithFirebase: (email: string, pass: string) => Promise<boolean>;
   logout: () => void;
@@ -38,11 +65,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check local storage API key on mount
-    const savedKey = localStorage.getItem('rb_portal_api_key');
+    // Check local storage session token on mount — strictly require signed vz_sess token
+    const savedKey = (localStorage.getItem('rb_portal_api_key') || '').trim();
     const savedAdmin = localStorage.getItem('rb_portal_admin_profile');
 
-    if (savedKey) {
+    const hasValidSessionShape = (() => {
+      if (!savedKey || !savedKey.startsWith('vz_sess.')) return false;
+      const parts = savedKey.split('.');
+      if (parts.length !== 3) return false;
+      const expUnix = Number(parts[1]);
+      return Number.isFinite(expUnix) && expUnix > Math.floor(Date.now() / 1000) + 60;
+    })();
+
+    if (hasValidSessionShape) {
       setApiKey(savedKey);
       if (savedAdmin) {
         try {
@@ -68,42 +103,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      const needsSessionUpgrade = (() => {
-        if (savedKey === 'vaultzet_local_session') return true;
-        if (savedKey.startsWith('vz_sess.')) {
-          const parts = savedKey.split('.');
-          if (parts.length !== 3) return true;
-          const expUnix = Number(parts[1]);
-          return !Number.isFinite(expUnix) || expUnix <= Math.floor(Date.now() / 1000) + 60;
-        }
-        return false;
-      })();
-
-      if (needsSessionUpgrade) {
-        portalApi
-          .ensureFreshAdminSession()
-          .then((token) => {
-            if (token) setApiKey(token);
-          })
-          .catch(() => {});
-      } else {
-        // Verify saved session/key against live Storefront server so stale sessions auto-logout cleanly
-        fetch(`${portalApi.getStoreApiBase()}/api/admin/session`, {
-          method: 'GET',
-          headers: portalApi.getAdminHeaders(),
+      // Verify saved session against live Storefront server so pre-OTP or expired sessions auto-logout
+      fetch(`${portalApi.getStoreApiBase()}/api/admin/session`, {
+        method: 'GET',
+        headers: portalApi.getAdminHeaders(),
+      })
+        .then((res) => {
+          if (res.status === 401 || res.status === 403) {
+            logout();
+          }
         })
-          .then(async (res) => {
-            if (res.status === 401 || res.status === 403) {
-              const fresh = await portalApi.ensureFreshAdminSession().catch(() => null);
-              if (fresh) {
-                setApiKey(fresh);
-              } else {
-                logout();
-              }
-            }
-          })
-          .catch(() => {});
-      }
+        .catch(() => {});
+    } else if (savedKey) {
+      logout();
     }
 
     // Also listen to 401 unauthorized events
@@ -118,69 +130,136 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const loginWithPassword = async (pass: string): Promise<boolean> => {
-    setIsLoading(true);
+  const verifyAdminPassword = async (pass: string): Promise<PasswordStepResult> => {
     const trimmed = pass.trim();
-    const profile: AdminProfile = {
-      name: 'Vaultzet Administrator',
-      email: 'admin@vaultzet.shop',
-      role: 'SuperAdmin',
-      source: 'portal-key',
-    };
-
-    try {
-      // 1. Verify against Storefront server session endpoint first (returns signed 12h HMAC token)
-      const sessionRes = await fetch(`${portalApi.getStoreApiBase()}/api/admin/session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-vaultzet-portal': '1' },
-        body: JSON.stringify({ key: trimmed }),
-      });
-
-      if (sessionRes.ok) {
-        const data = await sessionRes.json().catch(() => ({}));
-        const token = String(data?.sessionToken || trimmed);
-        portalApi.setApiKey(token);
-        setApiKey(token);
-        setAdmin(profile);
-        localStorage.setItem('rb_portal_api_key', token);
-        localStorage.setItem('vaultzet_admin_key_cache', token);
-        localStorage.setItem('rb_portal_admin_profile', JSON.stringify(profile));
-
-        await logAdminAction({
-          adminEmail: profile.email,
-          action: 'PASSWORD_LOGIN',
-          module: 'Auth',
-          details: 'Admin authenticated with signed storefront session',
-        });
-
-        setIsLoading(false);
-        return true;
-      }
-    } catch {
-      // Fallback to build-time VITE_ADMIN_PASSWORD if storefront API is temporarily unreachable
+    if (!trimmed) {
+      return { ok: false, error: 'Please enter your master admin password.' };
     }
 
-    const configuredPassword = import.meta.env.VITE_ADMIN_PASSWORD;
-    if (configuredPassword && trimmed === String(configuredPassword).trim()) {
-      portalApi.setApiKey('vaultzet_local_session');
-      setApiKey('vaultzet_local_session');
+    try {
+      const res = await fetch(`${portalApi.getStoreApiBase()}/api/admin/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-vaultzet-portal': '1' },
+        body: JSON.stringify({ action: 'verify_password', key: trimmed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success && data?.passwordProof) {
+        return {
+          ok: true,
+          passwordProof: String(data.passwordProof),
+          cooldownSeconds: Number(data.cooldownSeconds || 0),
+        };
+      }
+      return {
+        ok: false,
+        error: data?.error || 'Invalid admin password.',
+      };
+    } catch {
+      return {
+        ok: false,
+        error: 'Could not reach authentication server. Please retry.',
+      };
+    }
+  };
+
+  const sendAdminOtp = async (passwordProof: string): Promise<SendOtpStepResult> => {
+    if (!passwordProof) {
+      return { ok: false, error: 'Please verify your password first.' };
+    }
+
+    try {
+      const res = await fetch(`${portalApi.getStoreApiBase()}/api/admin/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-vaultzet-portal': '1' },
+        body: JSON.stringify({ action: 'send_otp', passwordProof }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success && data?.otpChallengeToken) {
+        return {
+          ok: true,
+          otpChallengeToken: String(data.otpChallengeToken),
+          cooldownSeconds: Number(data.cooldownSeconds || 45),
+          expiresAt: data.expiresAt ? String(data.expiresAt) : undefined,
+        };
+      }
+      return {
+        ok: false,
+        cooldownSeconds: Number(data?.cooldownSeconds || 0),
+        error: data?.error || 'Could not dispatch OTP email.',
+      };
+    } catch {
+      return {
+        ok: false,
+        error: 'Network error while sending OTP email.',
+      };
+    }
+  };
+
+  const verifyAdminOtp = async (params: {
+    passwordProof: string;
+    otpChallengeToken: string;
+    otp: string;
+  }): Promise<VerifyOtpStepResult> => {
+    const cleanOtp = String(params.otp || '').replace(/\D/g, '');
+    if (cleanOtp.length !== 6) {
+      return { ok: false, error: 'Please enter the exact 6-digit OTP.' };
+    }
+
+    setIsLoading(true);
+    try {
+      const res = await fetch(`${portalApi.getStoreApiBase()}/api/admin/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-vaultzet-portal': '1' },
+        body: JSON.stringify({
+          action: 'verify_otp',
+          passwordProof: params.passwordProof,
+          otpChallengeToken: params.otpChallengeToken,
+          otp: cleanOtp,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success || !data?.sessionToken) {
+        return {
+          ok: false,
+          error: data?.error || 'Invalid or expired 6-digit OTP.',
+        };
+      }
+
+      const token = String(data.sessionToken);
+      const profile: AdminProfile = {
+        name: 'Vaultzet Administrator',
+        email: 'admin@vaultzet.shop',
+        role: 'SuperAdmin',
+        source: 'portal-key',
+      };
+
+      portalApi.setApiKey(token);
+      setApiKey(token);
       setAdmin(profile);
-      localStorage.setItem('rb_portal_api_key', 'vaultzet_local_session');
-      localStorage.setItem('vaultzet_admin_key_cache', trimmed);
+      localStorage.setItem('rb_portal_api_key', token);
+      localStorage.setItem('vaultzet_admin_key_cache', token);
       localStorage.setItem('rb_portal_admin_profile', JSON.stringify(profile));
 
       await logAdminAction({
         adminEmail: profile.email,
-        action: 'PASSWORD_LOGIN',
+        action: 'OTP_LOGIN',
         module: 'Auth',
-        details: 'Admin authenticated with master password',
+        details: 'Admin authenticated with password and 6-digit email OTP',
       });
 
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: 'Could not verify OTP with server. Please retry.',
+      };
+    } finally {
       setIsLoading(false);
-      return true;
     }
+  };
 
-    setIsLoading(false);
+  const loginWithPassword = async (_pass: string): Promise<boolean> => {
+    // Password-only bypass disabled: 6-digit email OTP verification is mandatory.
     return false;
   };
 
@@ -283,11 +362,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
-        isAuthenticated: !!apiKey && !!admin,
+        isAuthenticated: !!apiKey && apiKey.startsWith('vz_sess.') && !!admin,
         isLoading,
         apiKey,
         admin,
         loginWithPassword,
+        verifyAdminPassword,
+        sendAdminOtp,
+        verifyAdminOtp,
         loginWithApiKey,
         loginWithFirebase,
         logout,

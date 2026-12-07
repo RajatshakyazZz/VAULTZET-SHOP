@@ -77,24 +77,18 @@ function getAuthHeadersWithoutContentType(): Record<string, string> {
   if (typeof window !== 'undefined') {
     const cached = (window.localStorage.getItem('vaultzet_admin_key_cache') || '').trim();
     const portalKey = (window.localStorage.getItem('rb_portal_api_key') || '').trim();
-    const envPass = String((import.meta as any).env?.VITE_ADMIN_PASSWORD || '').trim();
 
     const isUsable = (val: string) => {
-      if (!val || val === 'vaultzet_local_session' || val === 'vaultzet_admin_token') return false;
-      if (val.startsWith('vz_sess.')) {
-        const expUnix = Number(val.split('.')[1]);
-        return Number.isFinite(expUnix) && expUnix > Math.floor(Date.now() / 1000) + 30;
-      }
-      return true;
+      if (!val || !val.startsWith('vz_sess.')) return false;
+      const expUnix = Number(val.split('.')[1]);
+      return Number.isFinite(expUnix) && expUnix > Math.floor(Date.now() / 1000) + 30;
     };
 
     const resolved = isUsable(cached)
       ? cached
       : isUsable(portalKey)
         ? portalKey
-        : portalKey && envPass
-          ? envPass
-          : '';
+        : '';
     if (resolved) {
       headers['x-admin-key'] = resolved;
     }

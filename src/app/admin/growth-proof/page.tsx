@@ -110,7 +110,9 @@ export default function AdminGrowthProofPage() {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
       };
-      const effectiveKey = (extraKey ?? adminKey).trim();
+      const storageKey =
+        typeof window !== 'undefined' ? window.localStorage.getItem(ADMIN_KEY_STORAGE) || '' : '';
+      const effectiveKey = (extraKey ?? (adminKey || storageKey)).trim();
       if (effectiveKey) {
         headers['x-admin-key'] = effectiveKey;
       }
@@ -133,9 +135,12 @@ export default function AdminGrowthProofPage() {
         );
         if (res.status === 401) {
           setNeedsKeyPrompt(true);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('vaultzet:admin-unauthorized'));
+          }
           setStatusMessage({
             type: 'error',
-            text: 'Admin authorization needed. Enter your ADMIN_API_KEY to continue.',
+            text: 'Admin session expired. Please re-authenticate with password and OTP.',
           });
           return;
         }

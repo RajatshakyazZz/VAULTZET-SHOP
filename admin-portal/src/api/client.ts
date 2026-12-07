@@ -187,27 +187,22 @@ class PortalApiClient {
         ? (window.localStorage.getItem('vaultzet_admin_key_cache') || '').trim()
         : '';
     const cachedCandidate =
-      rawCached && !isExpiredSessionToken(rawCached) ? rawCached : '';
+      rawCached.startsWith('vz_sess.') && !isExpiredSessionToken(rawCached) ? rawCached : '';
 
     const rawApiKey =
-      this.apiKey &&
-      this.apiKey !== 'vaultzet_local_session' &&
-      this.apiKey !== 'vaultzet_admin_token'
+      this.apiKey && this.apiKey.startsWith('vz_sess.')
         ? this.apiKey.trim()
         : '';
     const apiKeyCandidate =
       rawApiKey && !isExpiredSessionToken(rawApiKey) ? rawApiKey : '';
 
-    const hasActiveSession = Boolean(
-      this.apiKey ||
-        (typeof window !== 'undefined' && window.localStorage.getItem('rb_portal_api_key'))
-    );
-    const envPasswordCandidate = hasActiveSession
-      ? String(import.meta.env.VITE_ADMIN_PASSWORD || '').trim()
-      : '';
+    const extraTrimmed = extraKey?.trim() || '';
+    const extraCandidate =
+      extraTrimmed.startsWith('vz_sess.') && !isExpiredSessionToken(extraTrimmed)
+        ? extraTrimmed
+        : '';
 
-    const resolvedKey =
-      extraKey?.trim() || cachedCandidate || apiKeyCandidate || envPasswordCandidate;
+    const resolvedKey = extraCandidate || cachedCandidate || apiKeyCandidate;
 
     if (resolvedKey) {
       headers['x-admin-key'] = resolvedKey;
@@ -216,46 +211,25 @@ class PortalApiClient {
   }
 
   async ensureFreshAdminSession(preferredKey?: string): Promise<string | null> {
-    const hasActiveSession = Boolean(
-      preferredKey?.trim() ||
-        this.apiKey ||
-        (typeof window !== 'undefined' && window.localStorage.getItem('rb_portal_api_key'))
-    );
-    if (!hasActiveSession) return null;
-
     const rawCached =
       typeof window !== 'undefined'
         ? (window.localStorage.getItem('vaultzet_admin_key_cache') || '').trim()
         : '';
-    const cachedRawSecret =
-      rawCached && !rawCached.startsWith('vz_sess.') ? rawCached : '';
-
-    const candidate =
-      preferredKey?.trim() ||
-      cachedRawSecret ||
-      String(import.meta.env.VITE_ADMIN_PASSWORD || '').trim();
-
+    const candidate = [preferredKey?.trim() || '', rawCached, this.apiKey?.trim() || ''].find(
+      (tok) => tok.startsWith('vz_sess.') && !isExpiredSessionToken(tok)
+    );
     if (!candidate) return null;
 
     try {
       const res = await fetch(`${getStoreApiBase()}/api/admin/session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-vaultzet-portal': '1' },
-        body: JSON.stringify({ key: candidate }),
+        method: 'GET',
+        headers: { 'x-admin-key': candidate, 'x-vaultzet-portal': '1' },
       });
       if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        const token = String(data?.sessionToken || '').trim();
-        if (token) {
-          this.setApiKey(token);
-          if (typeof window !== 'undefined') {
-            window.localStorage.setItem('vaultzet_admin_key_cache', token);
-          }
-          return token;
-        }
+        return candidate;
       }
     } catch {
-      // ignore network errors during silent refresh
+      // ignore network errors during silent check
     }
     return null;
   }
@@ -265,20 +239,19 @@ class PortalApiClient {
   // ==========================================
   async verifyKey(key: string): Promise<{ valid: boolean; user?: string; role?: string }> {
     const cleaned = String(key || '').trim();
-    if (!cleaned) return { valid: false };
+    if (!cleaned || !cleaned.startsWith('vz_sess.') || isExpiredSessionToken(cleaned)) {
+      return { valid: false };
+    }
 
     try {
       const res = await fetch(`${getStoreApiBase()}/api/admin/session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-vaultzet-portal': '1' },
-        body: JSON.stringify({ key: cleaned }),
+        method: 'GET',
+        headers: { 'x-admin-key': cleaned, 'x-vaultzet-portal': '1' },
       });
       if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        const token = String(data?.sessionToken || cleaned);
-        this.setApiKey(token);
+        this.setApiKey(cleaned);
         if (typeof window !== 'undefined') {
-          window.localStorage.setItem('vaultzet_admin_key_cache', token);
+          window.localStorage.setItem('vaultzet_admin_key_cache', cleaned);
         }
         return { valid: true, user: 'Vaultzet Administrator', role: 'SuperAdmin' };
       }

@@ -158,7 +158,9 @@ export default function AdminOrdersResendPage() {
   const buildHeaders = useCallback(
     (keyOverride?: string): Record<string, string> => {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      const k = (keyOverride ?? adminKey).trim();
+      const storageKey =
+        typeof window !== 'undefined' ? window.localStorage.getItem(ADMIN_KEY_STORAGE) || '' : '';
+      const k = (keyOverride ?? (adminKey || storageKey)).trim();
       if (k) headers['x-admin-key'] = k;
       return headers;
     },
@@ -182,6 +184,9 @@ export default function AdminOrdersResendPage() {
 
         if (res.status === 401) {
           setNeedsKeyPrompt(true);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('vaultzet:admin-unauthorized'));
+          }
           setIsLoading(false);
           return;
         }
