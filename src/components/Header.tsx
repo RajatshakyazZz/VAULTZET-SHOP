@@ -9,6 +9,13 @@ import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { getAllCatalogBundles, getLocalCustomProductsSync, fetchCustomProducts } from '@/lib/customProducts';
 import { filterBundlesByQuery } from '@/lib/search';
+import { didLastCustomProductsFetchFail } from '@/lib/customProducts';
+import { normalizeSearchQuery } from '@/lib/searchInsightsShared';
+import {
+  sendSearchClickNonBlocking,
+  sendSearchEventNonBlocking,
+  setSearchHandoff,
+} from '@/lib/searchInsightsClient';
 import { BundleProduct } from '@/types';
 
 export default function Header() {
@@ -45,6 +52,10 @@ export default function Header() {
   const desktopSearchRef = useRef<HTMLDivElement>(null);
   const searchQueryRef = useRef(searchQuery);
   searchQueryRef.current = searchQuery;
+  const searchSeqRef = useRef(0);
+  const settledTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeHeaderSearchRef = useRef<{ normQuery: string; eventId: string } | null>(null);
+  const [catalogStatus, setCatalogStatus] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle');
 
   // Catalog bundles for instant header autocomplete
   const [catalogBundles, setCatalogBundles] = useState<BundleProduct[]>(() => {
@@ -56,13 +67,21 @@ export default function Header() {
   const ensureLiveCatalog = () => {
     if (catalogLoadedRef.current) return;
     catalogLoadedRef.current = true;
+    setCatalogStatus('loading');
     fetchCustomProducts()
       .then((res) => {
+        if (didLastCustomProductsFetchFail()) {
+          setCatalogStatus('failed');
+          return;
+        }
         if (res && res.length > 0) {
           setCatalogBundles(getAllCatalogBundles(res, BUNDLE_PRODUCTS));
         }
+        setCatalogStatus('ready');
       })
-      .catch(() => {});
+      .catch(() => {
+        setCatalogStatus('failed');
+      });
   };
 
   // Instant matching results for live autocomplete dropdown
@@ -107,23 +126,133 @@ export default function Header() {
     return () => window.removeEventListener('vaultzet:search', handleVaultzetSearch);
   }, []);
 
+  // Record settled live header search only after idle pause once catalog sync is ready
+  useEffect(() => {
+    if (settledTimerRef.current) {
+      clearTimeout(settledTimerRef.current);
+      settledTimerRef.current = null;
+    }
+
+    const isSearchOpen = isDropdownOpen || isMobileSearchOpen;
+    const normQuery = normalizeSearchQuery(searchQuery);
+    if (!isSearchOpen || !normQuery) return;
+    if (catalogStatus !== 'ready') return;
+    if (typeof window !== 'undefined' && (window as any).__vzSimulateSearchFailure) return;
+
+    const seq = ++searchSeqRef.current;
+    const count = searchResults.length;
+
+    settledTimerRef.current = setTimeout(() => {
+      if (searchSeqRef.current !== seq) return;
+      if (normalizeSearchQuery(searchQueryRef.current) !== normQuery) return;
+      if (activeHeaderSearchRef.current?.normQuery === normQuery) return;
+
+      const res = sendSearchEventNonBlocking({
+        query: normQuery,
+        resultCount: count,
+        surface: 'header',
+        trigger: 'settled',
+      });
+      if (res.sent && res.eventId) {
+        activeHeaderSearchRef.current = { normQuery, eventId: res.eventId };
+      }
+    }, 1200);
+
+    return () => {
+      if (settledTimerRef.current) {
+        clearTimeout(settledTimerRef.current);
+        settledTimerRef.current = null;
+      }
+    };
+  }, [isDropdownOpen, isMobileSearchOpen, searchQuery, searchResults.length, catalogStatus]);
+
   // Real-time live search on every keystroke to power instant dropdown
   const handleSearchChange = (val: string) => {
+    searchSeqRef.current += 1;
+    if (settledTimerRef.current) {
+      clearTimeout(settledTimerRef.current);
+      settledTimerRef.current = null;
+    }
+    const nextNorm = normalizeSearchQuery(val);
+    if (activeHeaderSearchRef.current && activeHeaderSearchRef.current.normQuery !== nextNorm) {
+      activeHeaderSearchRef.current = null;
+    }
     ensureLiveCatalog();
     setSearchQuery(val);
     setIsDropdownOpen(Boolean(val.trim()));
   };
 
   const handleClearSearch = () => {
+    searchSeqRef.current += 1;
+    if (settledTimerRef.current) {
+      clearTimeout(settledTimerRef.current);
+      settledTimerRef.current = null;
+    }
+    activeHeaderSearchRef.current = null;
     setSearchQuery('');
     setIsDropdownOpen(false);
   };
 
+  const handleHeaderSuggestionClick = (bundle: BundleProduct) => {
+    setIsDropdownOpen(false);
+    setIsMobileSearchOpen(false);
+    if (settledTimerRef.current) {
+      clearTimeout(settledTimerRef.current);
+      settledTimerRef.current = null;
+    }
+    if (catalogStatus === 'failed') return;
+    if (typeof window !== 'undefined' && (window as any).__vzSimulateSearchFailure) return;
+
+    const normQuery = normalizeSearchQuery(searchQueryRef.current);
+    if (!normQuery) return;
+
+    let eventId =
+      activeHeaderSearchRef.current?.normQuery === normQuery
+        ? activeHeaderSearchRef.current.eventId
+        : null;
+
+    if (!eventId) {
+      const res = sendSearchEventNonBlocking({
+        query: normQuery,
+        resultCount: searchResults.length,
+        surface: 'header',
+        trigger: 'suggestion',
+      });
+      if (res.sent && res.eventId) {
+        eventId = res.eventId;
+        activeHeaderSearchRef.current = { normQuery, eventId };
+      }
+    }
+
+    if (eventId) {
+      sendSearchClickNonBlocking({
+        searchEventId: eventId,
+        productId: bundle.id,
+        productSlug: bundle.slug,
+      });
+    }
+  };
+
   const handleViewAllResults = () => {
+    if (settledTimerRef.current) {
+      clearTimeout(settledTimerRef.current);
+      settledTimerRef.current = null;
+    }
     setIsDropdownOpen(false);
     setIsMobileSearchOpen(false);
     setIsMobileMenuOpen(false);
     const q = searchQuery.trim();
+    const normQuery = normalizeSearchQuery(q);
+    if (normQuery) {
+      const activeMatch = activeHeaderSearchRef.current?.normQuery === normQuery;
+      setSearchHandoff({
+        normQuery,
+        eventId: activeMatch ? activeHeaderSearchRef.current!.eventId : null,
+        alreadyLogged: activeMatch,
+        explicitSubmit: true,
+        ts: Date.now(),
+      });
+    }
     if (typeof window !== 'undefined') {
       window.location.href = q ? `/shop?s=${encodeURIComponent(q)}` : '/shop';
     }
@@ -261,7 +390,7 @@ export default function Header() {
                         key={bundle.id}
                         href={`/product/${bundle.slug}`}
                         prefetch={false}
-                        onClick={() => setIsDropdownOpen(false)}
+                        onClick={() => handleHeaderSuggestionClick(bundle)}
                         className="flex items-center gap-3 p-2 rounded-md hover:bg-red-50/70 transition-colors group"
                       >
                         <img
@@ -431,10 +560,7 @@ export default function Header() {
                       key={bundle.id}
                       href={`/product/${bundle.slug}`}
                       prefetch={false}
-                      onClick={() => {
-                        setIsMobileSearchOpen(false);
-                        setIsDropdownOpen(false);
-                      }}
+                      onClick={() => handleHeaderSuggestionClick(bundle)}
                       className="flex items-center gap-2.5 p-2 rounded-md active:bg-red-50 transition-colors"
                     >
                       <img

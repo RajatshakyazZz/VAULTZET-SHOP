@@ -26,6 +26,7 @@ import Themes from './pages/Themes';
 import Connector from './pages/Connector';
 import SettingsIntegrations from './pages/SettingsIntegrations';
 import AuditLogs from './pages/AuditLogs';
+import SearchInsights from './pages/SearchInsights';
 import Resellers from './pages/Resellers';
 import EbookLanding from './pages/EbookLanding';
 import KidsSheetLanding from './pages/KidsSheetLanding';
@@ -56,6 +57,8 @@ export default function App() {
                   <Route path="/" element={<AdminLayout />}>
                     <Route index element={<Dashboard />} />
                     <Route path="audit-logs" element={<AuditLogs />} />
+                    <Route path="search-insights" element={<SearchInsights />} />
+                    <Route path="analytics/search-insights" element={<SearchInsights />} />
                     <Route path="products" element={<Products />} />
                     <Route path="orders" element={<Orders />} />
                     <Route path="customers" element={<Customers />} />

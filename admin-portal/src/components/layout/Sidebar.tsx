@@ -20,6 +20,12 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       ],
     },
     {
+      group: 'ANALYTICS',
+      items: [
+        { name: 'Search Insights', href: '/search-insights' },
+      ],
+    },
+    {
       group: 'COMMERCE',
       items: [
         { name: 'Products & Files', href: '/products' },

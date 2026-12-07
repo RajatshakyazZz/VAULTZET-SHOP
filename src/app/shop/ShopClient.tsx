@@ -20,8 +20,19 @@ import {
 } from 'lucide-react';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { useCart } from '@/context/CartContext';
-import { fetchCustomProducts, getAllCatalogBundles, getLocalCustomProductsSync } from '@/lib/customProducts';
+import { fetchCustomProducts, getAllCatalogBundles, getLocalCustomProductsSync, didLastCustomProductsFetchFail } from '@/lib/customProducts';
 import { filterBundlesByQuery } from '@/lib/search';
+import { normalizeSearchQuery } from '@/lib/searchInsightsShared';
+import {
+  consumeExplicitShopSearch,
+  consumeSearchHandoff,
+  getLastShopTrackedSearch,
+  markExplicitShopSearch,
+  sendSearchClickNonBlocking,
+  sendSearchEventNonBlocking,
+  setLastShopTrackedSearch,
+  setSearchHandoff,
+} from '@/lib/searchInsightsClient';
 import { track } from '@/lib/analytics';
 import { optimizeImageUrl } from '@/lib/imageOptimized';
 import { getCardResolutionBadge } from '@/lib/productResolution';
@@ -86,6 +97,13 @@ export default function ShopClient({
   const [currentPage, setCurrentPage] = useState(Math.max(1, initialPage));
 
   const shopSearchRef = useRef<HTMLDivElement>(null);
+  const searchTermRef = useRef(searchTerm);
+  searchTermRef.current = searchTerm;
+  const isTypingRef = useRef(false);
+  const shopSeqRef = useRef(0);
+  const settledTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeSearchEventRef = useRef<{ normQuery: string; eventId: string } | null>(null);
+  const [catalogSyncState, setCatalogSyncState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const { addToCart, buyNow } = useCart();
 
   const handleParamsSync = React.useCallback(
@@ -94,6 +112,7 @@ export default function ShopClient({
       page: number;
       sort: 'popular' | 'price-low' | 'price-high' | 'reels';
     }) => {
+      isTypingRef.current = false;
       setSearchTerm(next.query);
       setCurrentPage(next.page);
       setSortBy(next.sort);
@@ -143,11 +162,18 @@ export default function ShopClient({
     }
     fetchCustomProducts()
       .then((res) => {
+        if (didLastCustomProductsFetchFail()) {
+          setCatalogSyncState('failed');
+          return;
+        }
         if (res && res.length > 0) {
           setAllBundles(getAllCatalogBundles(res, BUNDLE_PRODUCTS));
         }
+        setCatalogSyncState('ready');
       })
-      .catch(() => {});
+      .catch(() => {
+        setCatalogSyncState('failed');
+      });
   }, []);
 
   const searchResults = useMemo(() => {
@@ -187,7 +213,153 @@ export default function ShopClient({
     }
   }, [safePage, searchTerm, sortBy]);
 
+  const recordActiveShopSearch = React.useCallback(
+    (normQuery: string, resultCount: number, trigger: 'submit' | 'suggestion' | 'settled'): string | null => {
+      const res = sendSearchEventNonBlocking({
+        query: normQuery,
+        resultCount,
+        surface: 'shop',
+        trigger,
+      });
+      if (res.sent && res.eventId) {
+        activeSearchEventRef.current = { normQuery, eventId: res.eventId };
+        setLastShopTrackedSearch({ normQuery, eventId: res.eventId, ts: Date.now() });
+        return res.eventId;
+      }
+      return null;
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (settledTimerRef.current) {
+      clearTimeout(settledTimerRef.current);
+      settledTimerRef.current = null;
+    }
+
+    if (catalogSyncState === 'loading') return;
+    if (
+      catalogSyncState === 'failed' ||
+      (typeof window !== 'undefined' && (window as any).__vzSimulateSearchFailure)
+    ) {
+      return;
+    }
+
+    const normQuery = normalizeSearchQuery(searchTerm);
+    if (!normQuery) {
+      activeSearchEventRef.current = null;
+      return;
+    }
+
+    const totalEligible = filteredBundles.length;
+
+    if (isTypingRef.current) {
+      const seq = ++shopSeqRef.current;
+      settledTimerRef.current = setTimeout(() => {
+        if (shopSeqRef.current !== seq) return;
+        if (normalizeSearchQuery(searchTermRef.current) !== normQuery) return;
+        if (activeSearchEventRef.current?.normQuery === normQuery) return;
+        recordActiveShopSearch(normQuery, totalEligible, 'settled');
+      }, 1200);
+
+      return () => {
+        if (settledTimerRef.current) {
+          clearTimeout(settledTimerRef.current);
+          settledTimerRef.current = null;
+        }
+      };
+    }
+
+    // Pagination beyond page 1 reuses active eventId for click attribution without inflating search counts
+    if (safePage > 1) {
+      const prev = getLastShopTrackedSearch();
+      if (prev && prev.normQuery === normQuery) {
+        activeSearchEventRef.current = { normQuery, eventId: prev.eventId };
+      }
+      return;
+    }
+
+    const handoff = consumeSearchHandoff(normQuery);
+    if (handoff) {
+      if (handoff.alreadyLogged && handoff.eventId) {
+        activeSearchEventRef.current = { normQuery, eventId: handoff.eventId };
+        setLastShopTrackedSearch({ normQuery, eventId: handoff.eventId, ts: Date.now() });
+        return;
+      }
+      if (handoff.explicitSubmit) {
+        recordActiveShopSearch(normQuery, totalEligible, 'submit');
+        return;
+      }
+    }
+
+    if (consumeExplicitShopSearch(normQuery)) {
+      recordActiveShopSearch(normQuery, totalEligible, 'submit');
+      return;
+    }
+
+    const lastTracked = getLastShopTrackedSearch();
+    if (lastTracked && lastTracked.normQuery === normQuery) {
+      activeSearchEventRef.current = { normQuery, eventId: lastTracked.eventId };
+      return;
+    }
+
+    recordActiveShopSearch(normQuery, totalEligible, 'submit');
+  }, [searchTerm, safePage, filteredBundles.length, catalogSyncState, recordActiveShopSearch]);
+
+  const handleShopResultClick = React.useCallback(
+    (bundle: BundleProduct, triggerSource: 'suggestion' | 'grid') => {
+      if (
+        catalogSyncState === 'failed' ||
+        (typeof window !== 'undefined' && (window as any).__vzSimulateSearchFailure)
+      ) {
+        return;
+      }
+      const normQuery = normalizeSearchQuery(searchTermRef.current);
+      if (!normQuery) return;
+
+      let eventId =
+        activeSearchEventRef.current?.normQuery === normQuery
+          ? activeSearchEventRef.current.eventId
+          : null;
+
+      if (!eventId) {
+        const last = getLastShopTrackedSearch();
+        if (last && last.normQuery === normQuery) {
+          eventId = last.eventId;
+          activeSearchEventRef.current = { normQuery, eventId };
+        }
+      }
+
+      if (!eventId) {
+        eventId = recordActiveShopSearch(
+          normQuery,
+          filteredBundles.length,
+          triggerSource === 'suggestion' ? 'suggestion' : 'submit'
+        );
+      }
+
+      if (eventId) {
+        sendSearchClickNonBlocking({
+          searchEventId: eventId,
+          productId: bundle.id,
+          productSlug: bundle.slug,
+        });
+      }
+    },
+    [catalogSyncState, filteredBundles.length, recordActiveShopSearch]
+  );
+
   const handleSearchChange = (val: string) => {
+    shopSeqRef.current += 1;
+    if (settledTimerRef.current) {
+      clearTimeout(settledTimerRef.current);
+      settledTimerRef.current = null;
+    }
+    isTypingRef.current = true;
+    const nextNorm = normalizeSearchQuery(val);
+    if (activeSearchEventRef.current && activeSearchEventRef.current.normQuery !== nextNorm) {
+      activeSearchEventRef.current = null;
+    }
     setSearchTerm(val);
     setCurrentPage(1);
     setIsDropdownOpen(Boolean(val.trim()));
@@ -195,10 +367,29 @@ export default function ShopClient({
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (settledTimerRef.current) {
+      clearTimeout(settledTimerRef.current);
+      settledTimerRef.current = null;
+    }
+    isTypingRef.current = false;
     setIsDropdownOpen(false);
     const q = searchTerm.trim();
+    const normQuery = normalizeSearchQuery(q);
     if (q) {
       track('search', { search_term: q });
+    }
+    if (normQuery) {
+      if (activeSearchEventRef.current?.normQuery === normQuery) {
+        setSearchHandoff({
+          normQuery,
+          eventId: activeSearchEventRef.current.eventId,
+          alreadyLogged: true,
+          explicitSubmit: true,
+          ts: Date.now(),
+        });
+      } else {
+        markExplicitShopSearch(normQuery);
+      }
     }
     if (typeof window !== 'undefined') {
       window.location.href = q ? `/shop?s=${encodeURIComponent(q)}` : '/shop';
@@ -206,6 +397,9 @@ export default function ShopClient({
   };
 
   const handleClearSearch = () => {
+    isTypingRef.current = false;
+    activeSearchEventRef.current = null;
+    setLastShopTrackedSearch(null);
     setSearchTerm('');
     setIsDropdownOpen(false);
     if (typeof window !== 'undefined') {
@@ -214,7 +408,12 @@ export default function ShopClient({
   };
 
   const handlePopularTagClick = (tagQuery: string) => {
+    isTypingRef.current = false;
     setIsDropdownOpen(false);
+    const normQuery = normalizeSearchQuery(tagQuery);
+    if (normQuery) {
+      markExplicitShopSearch(normQuery);
+    }
     if (typeof window !== 'undefined') {
       window.location.href = `/shop?s=${encodeURIComponent(tagQuery)}`;
     }
@@ -375,7 +574,10 @@ export default function ShopClient({
                   <Link
                     key={bundle.id}
                     href={`/product/${bundle.slug}`}
-                    onClick={() => setIsDropdownOpen(false)}
+                    onClick={() => {
+                      setIsDropdownOpen(false);
+                      handleShopResultClick(bundle, 'suggestion');
+                    }}
                     className="flex items-center gap-3 p-2 sm:p-2.5 rounded-xl hover:bg-red-50/70 transition-colors group"
                   >
                     <img
@@ -534,7 +736,8 @@ export default function ShopClient({
                 <Link
                   href={`/product/${bundle.slug}`}
                   prefetch={false}
-                  onClick={() =>
+                  onClick={() => {
+                    handleShopResultClick(bundle, 'grid');
                     track('select_item', {
                       item_list_name: searchTerm ? `Search: ${searchTerm}` : 'Shop All Bundles',
                       items: [
@@ -545,8 +748,8 @@ export default function ShopClient({
                           price: Number(bundle.personalPrice || 49),
                         },
                       ],
-                    })
-                  }
+                    });
+                  }}
                   className="relative aspect-[4/3] overflow-hidden bg-zinc-950 block border-b border-zinc-200"
                 >
                   <img
@@ -582,7 +785,8 @@ export default function ShopClient({
                     <Link
                       href={`/product/${bundle.slug}`}
                       prefetch={false}
-                      onClick={() =>
+                      onClick={() => {
+                        handleShopResultClick(bundle, 'grid');
                         track('select_item', {
                           item_list_name: searchTerm ? `Search: ${searchTerm}` : 'Shop All Bundles',
                           items: [
@@ -593,8 +797,8 @@ export default function ShopClient({
                               price: Number(bundle.personalPrice || 49),
                             },
                           ],
-                        })
-                      }
+                        });
+                      }}
                     >
                       <h2 className="font-display font-bold text-xs sm:text-[14.5px] text-zinc-950 hover:text-red-600 transition-colors line-clamp-2 leading-snug min-h-[32px] sm:min-h-[40px]">
                         {bundle.title}
@@ -640,7 +844,10 @@ export default function ShopClient({
 
                       <button
                         type="button"
-                        onClick={() => buyNow(bundle, 'personal')}
+                        onClick={() => {
+                          handleShopResultClick(bundle, 'grid');
+                          buyNow(bundle, 'personal');
+                        }}
                         className="flex-1 vz-btn-red py-2 sm:py-2.5 px-2 sm:px-4 text-[11px] sm:text-xs flex items-center justify-center cursor-pointer"
                       >
                         Buy Now

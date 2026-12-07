@@ -1452,6 +1452,72 @@ class PortalApiClient {
     return data;
   }
 
+  // ==========================================
+  // SEARCH INSIGHTS (Admin Analytics)
+  // ==========================================
+  async getSearchInsights(params: {
+    preset: '7d' | '30d' | 'custom';
+    startDate?: string;
+    endDate?: string;
+    tab: 'top' | 'no_results' | 'no_clicks';
+    q?: string;
+    sortBy?: string;
+    sortDir?: 'asc' | 'desc';
+    page?: number;
+    pageSize?: number;
+  }): Promise<any> {
+    const qs = new URLSearchParams({
+      preset: params.preset,
+      tab: params.tab,
+      page: String(params.page || 1),
+      pageSize: String(params.pageSize || 20),
+    });
+    if (params.preset === 'custom' && params.startDate && params.endDate) {
+      qs.set('startDate', params.startDate);
+      qs.set('endDate', params.endDate);
+    }
+    if (params.q && params.q.trim()) qs.set('q', params.q.trim());
+    if (params.sortBy) qs.set('sortBy', params.sortBy);
+    if (params.sortDir) qs.set('sortDir', params.sortDir);
+
+    const response = await fetch(`${getStoreApiBase()}/api/admin/search-insights?${qs.toString()}`, {
+      method: 'GET',
+      headers: this.getAdminHeaders(),
+      cache: 'no-store',
+    });
+
+    if (response.status === 401 && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('portal:unauthorized'));
+    }
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.error || `Failed to load Search Insights (HTTP ${response.status})`);
+    }
+    return data;
+  }
+
+  async updateSearchInsightTag(params: {
+    term: string;
+    tag: 'new_bundle_idea' | 'needs_better_keywords' | 'ignore' | null;
+  }): Promise<{ success: boolean; term: string; tag: string | null; updatedAt: string }> {
+    const response = await fetch(`${getStoreApiBase()}/api/admin/search-insights`, {
+      method: 'PATCH',
+      headers: this.getAdminHeaders(),
+      body: JSON.stringify(params),
+    });
+
+    if (response.status === 401 && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('portal:unauthorized'));
+    }
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.error || `Failed to update search tag (HTTP ${response.status})`);
+    }
+    return data;
+  }
+
   async verifyOrderCashfree(
     orderId: string | number,
     syncIfPaid = true

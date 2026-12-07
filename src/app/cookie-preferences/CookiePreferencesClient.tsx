@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Cookie, ShieldCheck, Check, RotateCcw } from 'lucide-react';
+import { clearPermittedSearchSession } from '@/lib/searchInsightsClient';
 
 const STORAGE_KEY = 'vaultzet_cookie_consent_v1';
 const TIMESTAMP_KEY = 'vaultzet_cookie_consent_date';
@@ -27,6 +28,9 @@ export default function CookiePreferencesClient() {
       const val = analyticsAllowed ? 'all' : 'essential';
       localStorage.setItem(STORAGE_KEY, val);
       localStorage.setItem(TIMESTAMP_KEY, new Date().toISOString());
+      if (!analyticsAllowed) {
+        clearPermittedSearchSession();
+      }
 
       if (typeof window !== 'undefined' && (window as any).gtag) {
         const status = analyticsAllowed ? 'granted' : 'denied';
@@ -46,6 +50,7 @@ export default function CookiePreferencesClient() {
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(TIMESTAMP_KEY);
+      clearPermittedSearchSession();
       setAnalyticsAllowed(true);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);

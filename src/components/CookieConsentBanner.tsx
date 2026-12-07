@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Cookie, ShieldCheck, X, Check, Settings2, ExternalLink } from 'lucide-react';
+import { clearPermittedSearchSession } from '@/lib/searchInsightsClient';
 
 const STORAGE_KEY = 'vaultzet_cookie_consent_v1';
 const TIMESTAMP_KEY = 'vaultzet_cookie_consent_date';
@@ -100,6 +101,7 @@ export default function CookieConsentBanner() {
       localStorage.setItem(STORAGE_KEY, 'essential');
       localStorage.setItem(TIMESTAMP_KEY, new Date().toISOString());
     } catch {}
+    clearPermittedSearchSession();
     updateConsentMode(false);
     setAnalyticsAllowed(false);
     setIsOpen(false);
@@ -111,6 +113,9 @@ export default function CookieConsentBanner() {
       localStorage.setItem(STORAGE_KEY, analyticsAllowed ? 'all' : 'essential');
       localStorage.setItem(TIMESTAMP_KEY, new Date().toISOString());
     } catch {}
+    if (!analyticsAllowed) {
+      clearPermittedSearchSession();
+    }
     updateConsentMode(analyticsAllowed);
     setIsOpen(false);
     setShowPreferences(false);

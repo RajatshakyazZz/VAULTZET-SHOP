@@ -266,6 +266,11 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
 let cachedCustomProducts: BundleProduct[] | null = null;
 let cachedDeletedSlugs = new Set<string>();
 let lastFetchTime = 0;
+let lastCustomProductsFetchFailed = false;
+
+export function didLastCustomProductsFetchFail(): boolean {
+  return lastCustomProductsFetchFailed;
+}
 
 export function isDummyProduct(p: Partial<BundleProduct> | null | undefined): boolean {
   if (!p) return true;
@@ -480,6 +485,7 @@ export async function fetchCustomProducts(force = false): Promise<BundleProduct[
 
   if (db) {
     try {
+      lastCustomProductsFetchFailed = false;
       const snap = await getDocs(collection(db, 'products'));
       const rawTrashedKeys = new Set<string>();
       snap.docs.forEach((d) => {
@@ -547,6 +553,7 @@ export async function fetchCustomProducts(force = false): Promise<BundleProduct[
         }
       });
     } catch (e) {
+      lastCustomProductsFetchFailed = true;
       console.warn('Error fetching custom products from Firestore:', e);
     }
   }
