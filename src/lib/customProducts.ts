@@ -238,7 +238,9 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
         ? data.preview_video_enabled
         : typeof data.previewVideoEnabled === 'boolean'
         ? data.previewVideoEnabled
-        : true,
+        : typeof baseProd?.previewVideoEnabled === 'boolean'
+        ? baseProd.previewVideoEnabled
+        : isGta6ProductRecord({ id: rawId, slug, title: name }),
     stockRemaining: Number(data.stock_remaining != null ? data.stock_remaining : data.stockRemaining != null ? data.stockRemaining : baseProd?.stockRemaining || 73),
     stockTotal: Number(data.stock_total != null ? data.stock_total : data.stockTotal != null ? data.stockTotal : baseProd?.stockTotal || 100),
     tags,

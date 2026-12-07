@@ -34,6 +34,11 @@ import { useToast } from '../context/ToastContext';
 import DataTable, { Column } from '../components/common/DataTable';
 import ProductMediaFields from '../components/common/ProductMediaFields';
 
+function isGta6AdminProduct(prod: Partial<Product>): boolean {
+  const joined = `${prod.id || ''} ${prod.slug || ''} ${prod.name || ''}`.toLowerCase();
+  return joined.includes('gta-6') || joined.includes('gta6') || joined.includes('gta 6');
+}
+
 export default function Products() {
   const queryClient = useQueryClient();
   const { success, error } = useToast();
@@ -80,7 +85,7 @@ export default function Products() {
     resolution: '1080P Full HD (9:16)',
     featured_image: '',
     preview_video_url: '',
-    preview_video_enabled: true,
+    preview_video_enabled: false,
     gallery_images_text: '',
     short_description: '',
     description: '',
@@ -147,7 +152,7 @@ export default function Products() {
     resolution: '1080P Full HD',
     featured_image: '',
     preview_video_url: '',
-    preview_video_enabled: true,
+    preview_video_enabled: false,
     gallery_images_text: '',
     short_description: '',
     description: '',
@@ -199,7 +204,7 @@ export default function Products() {
         resolution: '1080P Full HD (9:16)',
         featured_image: '',
         preview_video_url: '',
-        preview_video_enabled: true,
+        preview_video_enabled: false,
         gallery_images_text: '',
         short_description: '',
         description: '',
@@ -341,7 +346,10 @@ export default function Products() {
       preview_video_url: Array.isArray(prod.preview_video_urls) && prod.preview_video_urls.length > 0
         ? prod.preview_video_urls.join('\n')
         : (prod.preview_video_url || ''),
-      preview_video_enabled: typeof prod.preview_video_enabled === 'boolean' ? prod.preview_video_enabled : true,
+      preview_video_enabled:
+        typeof prod.preview_video_enabled === 'boolean'
+          ? prod.preview_video_enabled
+          : isGta6AdminProduct(prod),
       gallery_images_text: (prod.gallery_images || []).join('\n'),
       short_description: prod.short_description || '',
       description: prod.description || '',

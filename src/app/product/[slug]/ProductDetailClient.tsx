@@ -406,7 +406,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
               </div>
             )}
 
-            {p.previewVideoEnabled !== false &&
+            {(isGta6Page ? p.previewVideoEnabled !== false : p.previewVideoEnabled === true) &&
               extractProductVideoPreviews(p.previewVideoUrl, p.previewVideoUrls).length > 0 && (
                 <a
                   href="#product-video-previews"
@@ -611,7 +611,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
           title={p.title}
           previewVideoUrl={p.previewVideoUrl}
           previewVideoUrls={p.previewVideoUrls}
-          enabled={p.previewVideoEnabled !== false}
+          enabled={isGta6Page ? p.previewVideoEnabled !== false : p.previewVideoEnabled === true}
           posterImage={optimizeImageUrl(currentImage, 768)}
           price={activePrice}
           resolution={getSpecResolutionLabel(p.resolution)}

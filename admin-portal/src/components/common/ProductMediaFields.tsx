@@ -363,15 +363,15 @@ export default function ProductMediaFields({
               <button
                 type="button"
                 role="switch"
-                aria-checked={previewVideoEnabled !== false}
-                onClick={() => onChangePreviewVideoEnabled(previewVideoEnabled === false)}
+                aria-checked={previewVideoEnabled === true}
+                onClick={() => onChangePreviewVideoEnabled(previewVideoEnabled !== true)}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
-                  previewVideoEnabled !== false
+                  previewVideoEnabled === true
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                     : 'bg-zinc-200/80 text-zinc-700 border-zinc-300 hover:bg-zinc-200'
                 }`}
               >
-                {previewVideoEnabled !== false ? (
+                {previewVideoEnabled === true ? (
                   <>
                     <Eye className="w-3.5 h-3.5" />
                     <span>Preview Enabled</span>
