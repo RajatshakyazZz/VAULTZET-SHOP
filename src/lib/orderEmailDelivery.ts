@@ -419,7 +419,7 @@ export function getHostingerSmtpConfig(): HostingerSmtpConfig | null {
   const rawBackups = (
     process.env.SMTP_BACKUP_USERS ||
     process.env.SMTP_FALLBACK_USERS ||
-    (user.toLowerCase() === 'orders@vaultzet.shop' ? 'support@vaultzet.shop' : '')
+    ''
   ).trim();
 
   const backupUsers = rawBackups
@@ -447,7 +447,7 @@ export function getHostingerSmtpConfig(): HostingerSmtpConfig | null {
     configuredFrom && configuredFrom.toLowerCase().includes(user.toLowerCase())
       ? configuredFrom
       : `VaultZet <${user}>`;
-  const replyTo = (process.env.SMTP_REPLY_TO || 'support@vaultzet.shop').trim();
+  const replyTo = (process.env.SMTP_REPLY_TO || user).trim();
 
   return {
     host,
