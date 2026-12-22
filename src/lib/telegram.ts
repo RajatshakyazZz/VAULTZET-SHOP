@@ -1,0 +1,1100 @@
+// Telegram Instant Alert & Command Center Bot for Vaultzet Store
+// Locked exclusively to Owner Chat ID: 5950203511
+
+import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { BUNDLE_PRODUCTS } from '@/data/bundles';
+import { expandAndResolveOrderItems } from '@/lib/driveResolver';
+import { resolveMetaAttributionNames } from '@/lib/metaAttributionResolver';
+
+export const TELEGRAM_BOT_TOKEN =
+  process.env.TELEGRAM_BOT_TOKEN || '8995964034:AAHo5Sy8ziH00VzNvY8G33oAAc2m9ZT77jQ';
+export const OWNER_CHAT_ID = '5950203511';
+export const AUTHORIZED_TELEGRAM_ADMINS: string[] = ['5950203511', '6206169480'];
+
+export type TelegramInlineButton =
+  | { text: string; url: string }
+  | { text: string; callback_data: string };
+
+function escapeHtml(text: string): string {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+export function getIstTimestamp(): string {
+  try {
+    return new Date().toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+  } catch {
+    return new Date().toISOString();
+  }
+}
+
+function getIstDateKey(dateInput?: string | number | Date): string {
+  try {
+    const d = dateInput ? new Date(dateInput) : new Date();
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // YYYY-MM-DD in IST
+  } catch {
+    return '';
+  }
+}
+
+export function buildWhatsAppFollowUpUrl(phone: string, message: string): string {
+  let digits = String(phone || '').replace(/[^0-9]/g, '');
+  if (digits.length === 10) {
+    digits = `91${digits}`;
+  } else if (digits.startsWith('0') && digits.length === 11) {
+    digits = `91${digits.slice(1)}`;
+  }
+  if (!digits || digits.length < 10) {
+    return `https://wa.me/?text=${encodeURIComponent(message)}`;
+  }
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+export async function sendTelegramMessage(
+  htmlText: string,
+  inlineButtons?: Array<Array<TelegramInlineButton>>,
+  targetChatId?: string,
+  replyMarkup?: any
+): Promise<boolean> {
+  // Support both authorized admins: 5950203511 and 6206169480
+  const targets = targetChatId ? [String(targetChatId)] : AUTHORIZED_TELEGRAM_ADMINS;
+  const validTargets = targets.filter((id) => AUTHORIZED_TELEGRAM_ADMINS.includes(id));
+  if (validTargets.length === 0) {
+    return false;
+  }
+
+  const results = await Promise.allSettled(
+    validTargets.map(async (chatId) => {
+      try {
+        const endpoint = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+        const payload: Record<string, any> = {
+          chat_id: chatId,
+          text: htmlText,
+          parse_mode: 'HTML',
+          disable_web_page_preview: true,
+        };
+
+        if (inlineButtons && inlineButtons.length > 0) {
+          payload.reply_markup = {
+            inline_keyboard: inlineButtons,
+          };
+        } else if (replyMarkup) {
+          payload.reply_markup = replyMarkup;
+        }
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (res.ok) {
+          return true;
+        } else {
+          const errText = await res.text();
+          console.warn(`Telegram API error for chat ${chatId}:`, errText);
+          return false;
+        }
+      } catch (err) {
+        console.warn(`Failed to dispatch Telegram alert to ${chatId}:`, err);
+        return false;
+      }
+    })
+  );
+
+  const successCount = results.filter((r) => r.status === 'fulfilled' && r.value === true).length;
+  return successCount > 0;
+}
+
+export async function editTelegramMessage(
+  chatId: string,
+  messageId: number | string,
+  htmlText: string,
+  inlineButtons?: Array<Array<TelegramInlineButton>>
+): Promise<boolean> {
+  if (!AUTHORIZED_TELEGRAM_ADMINS.includes(String(chatId))) {
+    return false;
+  }
+
+  try {
+    const endpoint = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/editMessageText`;
+    const payload: Record<string, any> = {
+      chat_id: chatId,
+      message_id: messageId,
+      text: htmlText,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+    };
+
+    if (inlineButtons && inlineButtons.length > 0) {
+      payload.reply_markup = {
+        inline_keyboard: inlineButtons,
+      };
+    }
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      // If message is not modified, treat as success
+      if (errText.includes('message is not modified')) {
+        return true;
+      }
+      console.warn('editMessageText failed, falling back to sendMessage:', errText);
+      return await sendTelegramMessage(htmlText, inlineButtons, chatId);
+    }
+
+    return true;
+  } catch (err) {
+    console.warn('editTelegramMessage exception, falling back:', err);
+    return await sendTelegramMessage(htmlText, inlineButtons, chatId);
+  }
+}
+
+export async function answerTelegramCallback(
+  callbackQueryId: string,
+  text?: string,
+  showAlert: boolean = false
+): Promise<boolean> {
+  if (!callbackQueryId) return false;
+  try {
+    const endpoint = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/answerCallbackQuery`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        callback_query_id: callbackQueryId,
+        text: text || undefined,
+        show_alert: showAlert,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export interface OrderAlertData {
+  orderNumber: string;
+  customer: {
+    fullName?: string;
+    email?: string;
+    phone?: string;
+  };
+  items?: Array<{
+    id?: string;
+    slug?: string;
+    title: string;
+    license?: string;
+    price: number;
+    googleDriveLink?: string;
+    files?: Array<{ id?: string; name?: string; file_url?: string; url?: string }>;
+  }>;
+  orderBump?: {
+    id?: string;
+    slug?: string;
+    title: string;
+    price: number;
+    discountPrice?: number;
+  } | null;
+  orderBumps?: Array<{
+    id?: string;
+    slug?: string;
+    title: string;
+    price?: number;
+    discountPrice?: number;
+  }> | null;
+  totalAmount: number;
+  paymentStatus?: string;
+  paymentMethod?: string;
+  reason?: string;
+  metaAttribution?: any;
+  resellerSlug?: string;
+}
+
+export function formatTrafficAttributionHtml(metaAttribution?: any, resellerSlug?: string): string {
+  if (resellerSlug) {
+    return `📍 <b>Traffic Source (Kahan Se Aayi):</b>\n   • <b>Channel:</b> 👥 <b>Reseller Store</b> (<code>@${escapeHtml(resellerSlug)}</code>)\n   • <b>Status:</b> Reseller Listing Sale`;
+  }
+
+  const meta = (metaAttribution && typeof metaAttribution === 'object') ? metaAttribution : {};
+  const rawUrl = String(meta.eventSourceUrl || '').trim();
+  const rawReferrer = String(meta.referrer || '').trim();
+  const fbc = String(meta.fbc || '').trim();
+
+  let urlObj: URL | null = null;
+  try {
+    if (rawUrl) {
+      urlObj = new URL(rawUrl, 'https://www.vaultzet.shop');
+    }
+  } catch {}
+
+  const utmSource = String(meta.utmSource || urlObj?.searchParams.get('utm_source') || '').toLowerCase().trim();
+  const utmCampaign = String(
+    meta.resolvedCampaignName ||
+      meta.utmCampaign ||
+      urlObj?.searchParams.get('utm_campaign') ||
+      meta.campaignId ||
+      urlObj?.searchParams.get('campaign_id') ||
+      ''
+  ).trim();
+  const utmAdset = String(
+    meta.resolvedAdsetName ||
+      meta.utmTerm ||
+      urlObj?.searchParams.get('utm_term') ||
+      meta.adsetId ||
+      urlObj?.searchParams.get('adset_id') ||
+      ''
+  ).trim();
+  const utmAd = String(
+    meta.resolvedAdName ||
+      meta.utmContent ||
+      urlObj?.searchParams.get('utm_content') ||
+      meta.adId ||
+      urlObj?.searchParams.get('ad_id') ||
+      ''
+  ).trim();
+  const utmMedium = String(
+    meta.placement || meta.utmMedium || urlObj?.searchParams.get('placement') || urlObj?.searchParams.get('utm_medium') || ''
+  ).trim();
+  const utmMediumLower = utmMedium.toLowerCase();
+
+  let channel = '🌐 Direct Website / Bio Link';
+  let badge = 'Direct Visit';
+  const details: string[] = [];
+
+  const lowerUrl = rawUrl.toLowerCase();
+  const lowerRef = rawReferrer.toLowerCase();
+
+  const formatFieldWithOptionalId = (displayVal: string, rawVal?: string) => {
+    const cleanRaw = String(rawVal || '').trim();
+    if (/^\d{10,}$/.test(cleanRaw) && displayVal !== cleanRaw) {
+      return `${escapeHtml(displayVal)} <code>(${escapeHtml(cleanRaw)})</code>`;
+    }
+    if (/^\d{10,}$/.test(displayVal)) {
+      return `<code>${escapeHtml(displayVal)}</code>`;
+    }
+    return escapeHtml(displayVal);
+  };
+
+  if (utmSource.includes('chatgpt') || lowerUrl.includes('chatgpt.com') || lowerRef.includes('chatgpt')) {
+    channel = '🤖 <b>ChatGPT AI Search</b> (100% Free Organic Viral Sale!)';
+    badge = 'Organic AI Recommendation';
+  } else if (
+    fbc ||
+    lowerUrl.includes('fbclid') ||
+    utmSource.includes('meta') ||
+    utmSource.includes('facebook') ||
+    utmSource.includes('instagram') ||
+    utmSource === 'ig' ||
+    utmSource === 'fb' ||
+    utmMediumLower === 'paid_social' ||
+    lowerUrl.includes('paid_social')
+  ) {
+    const platformLabel =
+      utmSource === 'ig' || utmSource === 'instagram'
+        ? 'Instagram'
+        : utmSource === 'fb' || utmSource === 'facebook'
+          ? 'Facebook'
+          : utmSource === 'msg' || utmSource === 'messenger'
+            ? 'Messenger'
+            : utmSource === 'an' || utmSource === 'audience_network'
+              ? 'Audience Network'
+              : 'Instagram / Facebook';
+    channel = `🎯 <b>Meta Ads</b> (${platformLabel} Paid Social)`;
+    badge = fbc ? '✅ Meta Click ID (fbc) Captured' : '⚠️ Ad Traffic (CAPI Matched)';
+    if (utmCampaign) {
+      details.push(`• <b>Campaign:</b> ${formatFieldWithOptionalId(utmCampaign, meta.utmCampaign || meta.campaignId)}`);
+    }
+    if (utmAdset) {
+      details.push(`• <b>Ad Set:</b> ${formatFieldWithOptionalId(utmAdset, meta.utmTerm || meta.adsetId)}`);
+    }
+    if (utmAd) {
+      details.push(`• <b>Ad:</b> ${formatFieldWithOptionalId(utmAd, meta.utmContent || meta.adId)}`);
+    }
+    if (utmMedium && utmMediumLower !== 'paid_social' && utmMediumLower !== 'cpc') {
+      details.push(`• <b>Placement:</b> ${escapeHtml(utmMedium.replace(/_/g, ' '))}`);
+    }
+  } else if (utmSource.includes('google') || lowerRef.includes('google.') || lowerUrl.includes('google')) {
+    channel = '🔍 <b>Google Organic Search</b> (Free SEO Sale)';
+    badge = 'Organic Search';
+  } else if (utmSource.includes('youtube') || lowerRef.includes('youtube') || lowerRef.includes('youtu.be')) {
+    channel = '▶️ <b>YouTube Organic</b>';
+    badge = 'Organic Video Link';
+  } else if (rawUrl.includes('/product/')) {
+    channel = '📱 <b>Direct Product Link / Social Share</b>';
+    badge = 'Direct Product Traffic';
+  }
+
+  let resolvedBlogUrl = String(meta.blogUrl || '').trim();
+  if (!resolvedBlogUrl && meta.blogSlug) {
+    const cleanBlogSlug = String(meta.blogSlug).trim().replace(/^\/+|\/+$/g, '');
+    if (cleanBlogSlug) {
+      resolvedBlogUrl = `https://www.vaultzet.shop/blog/${cleanBlogSlug}`;
+    }
+  }
+  if (!resolvedBlogUrl && lowerUrl.includes('/blog/')) {
+    resolvedBlogUrl = rawUrl;
+  }
+  if (resolvedBlogUrl) {
+    try {
+      const blogParsed = new URL(resolvedBlogUrl, 'https://www.vaultzet.shop');
+      if (blogParsed.pathname.startsWith('/blog/') && blogParsed.pathname.length > '/blog/'.length) {
+        resolvedBlogUrl = `https://www.vaultzet.shop${blogParsed.pathname}`;
+      }
+    } catch {}
+
+    const isGoogleSearch =
+      utmSource.includes('google') || lowerRef.includes('google.') || lowerUrl.includes('google');
+    const isChatGpt =
+      utmSource.includes('chatgpt') || lowerUrl.includes('chatgpt.com') || lowerRef.includes('chatgpt');
+    const isYoutube =
+      utmSource.includes('youtube') || lowerRef.includes('youtube') || lowerRef.includes('youtu.be');
+    const isMetaAds = Boolean(
+      fbc ||
+        lowerUrl.includes('fbclid') ||
+        utmSource.includes('meta') ||
+        utmSource.includes('facebook') ||
+        utmSource.includes('instagram') ||
+        utmSource === 'ig' ||
+        utmSource === 'fb' ||
+        utmMediumLower === 'paid_social' ||
+        lowerUrl.includes('paid_social')
+    );
+
+    if (isGoogleSearch) {
+      channel = '🔍📝 <b>Google SEO → Blog Article Sale</b> (Free Organic!)';
+      badge = 'Organic Blog SEO';
+    } else if (!isChatGpt && !isMetaAds && !isYoutube) {
+      channel = '📝 <b>Blog Article Sale</b> (Organic / Blog CTA)';
+      badge = 'Blog URL Conversion';
+    }
+
+    details.push(
+      `• <b>📝 Blog URL:</b> <a href="${escapeHtml(resolvedBlogUrl)}">${escapeHtml(resolvedBlogUrl)}</a>`
+    );
+  }
+
+  let html = `📍 <b>Traffic Source (Kahan Se Aayi):</b>\n   • <b>Channel:</b> ${channel}\n   • <b>Tracking Status:</b> <code>${escapeHtml(badge)}</code>`;
+  if (details.length > 0) {
+    html += `\n   ${details.join('\n   ')}`;
+  }
+  if (rawUrl) {
+    const cleanDisplayUrl = rawUrl.length > 60 ? rawUrl.substring(0, 57) + '...' : rawUrl;
+    html += `\n   • <b>Landing URL:</b> <code>${escapeHtml(cleanDisplayUrl)}</code>`;
+  }
+  return html;
+}
+
+function resolveDriveLinkForItem(item: {
+  id?: string;
+  slug?: string;
+  title?: string;
+  googleDriveLink?: string;
+  files?: Array<{ file_url?: string; url?: string }>;
+}): string {
+  const firstFileUrl =
+    Array.isArray(item.files) && item.files.length > 0
+      ? String(item.files[0]?.file_url || item.files[0]?.url || '').trim()
+      : '';
+  if (firstFileUrl && /^https?:\/\//i.test(firstFileUrl) && !firstFileUrl.includes('/my-order')) {
+    return firstFileUrl;
+  }
+  if (
+    item.googleDriveLink &&
+    /^https?:\/\//i.test(item.googleDriveLink) &&
+    !item.googleDriveLink.includes('/my-order')
+  ) {
+    return item.googleDriveLink;
+  }
+  const cleanSlug = String(item.slug || '').toLowerCase();
+  const matched = BUNDLE_PRODUCTS.find(
+    (b) =>
+      (item.id && b.id === item.id) ||
+      (cleanSlug && b.slug.toLowerCase() === cleanSlug) ||
+      (item.title && b.title.toLowerCase() === item.title.toLowerCase())
+  );
+  return (
+    matched?.files?.[0]?.file_url ||
+    matched?.googleDriveLink ||
+    'https://www.vaultzet.shop/my-order'
+  );
+}
+
+/**
+ * 1. Alert for Checkout Initiated OR Payment Abandoned / Incomplete
+ *    Includes:
+ *    - 1-Click Standard WhatsApp Follow-Up Button
+ *    - 1-Click "Offer 20% Discount on WhatsApp" Recovery Button
+ */
+export async function sendAbandonedOrPendingTelegramAlert(
+  data: OrderAlertData,
+  mode: 'checkout_initiated' | 'payment_abandoned' = 'payment_abandoned'
+): Promise<boolean> {
+  const customerName = data.customer?.fullName?.trim() || 'Valued Customer';
+  const customerEmail = data.customer?.email?.trim() || 'N/A';
+  const customerPhone = data.customer?.phone?.trim() || 'N/A';
+  const items = data.items || [];
+  const totalAmount = Number(data.totalAmount || 49);
+  const discountedAmount = Math.max(19, Math.round(totalAmount * 0.8));
+  const discountSaved = Math.max(10, totalAmount - discountedAmount);
+
+  const productNamesList =
+    items.map((i) => i.title).join(', ') +
+    (data.orderBump ? ` + ${data.orderBump.title}` : '');
+
+  const itemsFormatted =
+    items.length > 0
+      ? items
+          .map(
+            (it, idx) =>
+              `   ${idx + 1}. <b>${escapeHtml(it.title)}</b> (${escapeHtml(
+                it.license || 'personal'
+              )}) — ₹${it.price}`
+          )
+          .join('\n')
+      : '   • Viral Reels Bundle';
+
+  const bumpLine = data.orderBump
+    ? `\n🎁 <b>Bonus Bump:</b> ${escapeHtml(data.orderBump.title)} (+₹${data.orderBump.price})`
+    : '';
+
+  const reasonLine = data.reason
+    ? `\n📝 <b>Note:</b> ${escapeHtml(data.reason)}`
+    : '';
+
+  const header =
+    mode === 'payment_abandoned'
+      ? `⚠️🚨 <b>PAYMENT ABANDONED / INCOMPLETE!</b> 🚨⚠️\n━━━━━━━━━━━━━━━━━━━━━━`
+      : `🛒🔔 <b>NEW CHECKOUT STARTED (PENDING)!</b> 🔔🛒\n━━━━━━━━━━━━━━━━━━━━━━`;
+
+  const statusBadge =
+    mode === 'payment_abandoned'
+      ? `❌ <b>ABANDONED / NOT PAID (${escapeHtml(data.paymentStatus || 'INCOMPLETE')})</b>`
+      : `⏳ <b>AWAITING PAYMENT (Checkout Opened)</b>`;
+
+  const enrichedMeta = await resolveMetaAttributionNames(data.metaAttribution);
+  const attributionBlock = formatTrafficAttributionHtml(enrichedMeta, data.resellerSlug);
+
+  const text = `${header}
+
+🆔 <b>Order ID:</b> <code>${escapeHtml(data.orderNumber)}</code>
+📌 <b>Status:</b> ${statusBadge}
+💰 <b>Cart Value:</b> <b>₹${totalAmount}.00</b> (20% Off Recovery: <b>₹${discountedAmount}</b>)
+
+${attributionBlock}
+
+👤 <b>Customer Details:</b>
+   • <b>Name:</b> ${escapeHtml(customerName)}
+   • <b>Phone / WhatsApp:</b> <code>${escapeHtml(customerPhone)}</code>
+   • <b>Email:</b> <code>${escapeHtml(customerEmail)}</code>
+
+📦 <b>Selected Products:</b>
+${itemsFormatted}${bumpLine}${reasonLine}
+
+🕒 <b>Time (IST):</b> ${escapeHtml(getIstTimestamp())}
+━━━━━━━━━━━━━━━━━━━━━━
+👇 <i>Tap below to follow up or send an instant 20% discount offer on WhatsApp:</i>`;
+
+  const followUpMsg = `Hi ${customerName}! 👋\n\nWe noticed you were checking out on *Vaultzet Store* (Order #${data.orderNumber}), but your payment of *₹${totalAmount}* was not completed.\n\n📦 *Your Selected Bundle(s):*\n• ${productNamesList || 'Viral Reels Bundle'}\n\n✨ Complete your order now to get *100% Instant Google Drive Download Access*:\n👉 https://www.vaultzet.shop/checkout\n\nReply here if you need any help with UPI or payment! 🚀`;
+
+  const discountOfferMsg = `Hi ${customerName}! 🎁 *Special 15-Minute Offer from Vaultzet Store!*\n\nComplete your order (#${data.orderNumber}) for *${productNamesList || 'Viral Reels Bundle'}* in the next 15 minutes and get an *EXTRA 20% DISCOUNT (Save ₹${discountSaved}!)* 🔥\n\n💰 *Special Price for You:* Just *₹${discountedAmount}* (instead of ₹${totalAmount})\n📂 *Delivery:* 100% Instant Google Drive Link\n\n👉 Complete your order now:\nhttps://www.vaultzet.shop/checkout\n\nOr reply *YES* here to get a direct ₹${discountedAmount} UPI payment link right now! ⚡`;
+
+  const waFollowUpUrl = buildWhatsAppFollowUpUrl(customerPhone, followUpMsg);
+  const waDiscountUrl = buildWhatsAppFollowUpUrl(customerPhone, discountOfferMsg);
+
+  return sendTelegramMessage(text, [
+    [{ text: `💬 Follow Up on WhatsApp (${customerPhone})`, url: waFollowUpUrl }],
+    [{ text: `🎁 Offer 20% Discount (₹${discountedAmount}) on WhatsApp`, url: waDiscountUrl }],
+    [
+      { text: '📊 Today Stats', callback_data: 'cmd_today' },
+      { text: '⏳ All Pending Leads', callback_data: 'cmd_pending' },
+    ],
+  ]);
+}
+
+/**
+ * 2. Alert for Confirmed Sale / Successful Payment
+ *    Includes:
+ *    - 1-Click "Send Google Drive Link on WhatsApp" Button with exact bundle Drive URLs
+ *    - 1-Click "Send Thank You & Order Summary on WhatsApp" Button
+ */
+export interface FormattedSaleTelegramMessage {
+  text: string;
+  buttons: Array<Array<TelegramInlineButton>>;
+  itemsWithLinks: Array<{
+    id?: string;
+    slug?: string;
+    title: string;
+    license: string;
+    price: number;
+    resolvedDriveLink: string;
+    files: Array<{ id?: string; name: string; file_url: string }>;
+  }>;
+}
+
+/**
+ * Resolves any missing Drive links (including single-file items and attached bumps)
+ * and builds the Telegram sale confirmation payload + Open bundle buttons.
+ */
+export async function buildSaleSuccessTelegramPayload(
+  data: OrderAlertData
+): Promise<FormattedSaleTelegramMessage> {
+  const customerName = data.customer?.fullName?.trim() || 'Customer';
+  const customerEmail = data.customer?.email?.trim() || 'N/A';
+  const customerPhone = data.customer?.phone?.trim() || 'N/A';
+  const rawItems = data.items || [];
+
+  const expandedResolved =
+    rawItems.length > 0
+      ? await expandAndResolveOrderItems(rawItems, data.orderBump, data.orderBumps)
+      : [];
+
+  const itemsWithLinks =
+    expandedResolved.length > 0
+      ? expandedResolved.map((it) => {
+          const validFiles = (Array.isArray(it.files) ? it.files : [])
+            .filter((f) => typeof (f.file_url || (f as any).url) === 'string' && /^https?:\/\//i.test(String(f.file_url || (f as any).url)))
+            .map((f, idx) => ({
+              id: f.id,
+              name: f.name || (idx === 0 ? `${it.title} Folder` : `Part ${idx + 1}`),
+              file_url: String(f.file_url || (f as any).url),
+            }));
+          const resolvedDriveLink = resolveDriveLinkForItem({
+            ...it,
+            files: validFiles,
+          });
+          const filesList =
+            validFiles.length > 0
+              ? validFiles
+              : [{ name: it.title || 'Google Drive Access', file_url: resolvedDriveLink }];
+          return {
+            id: it.id,
+            slug: it.slug,
+            title: it.title,
+            license: it.license || 'personal',
+            price: Number(it.price || 0),
+            resolvedDriveLink,
+            files: filesList,
+          };
+        })
+      : [
+          {
+            title: 'Viral Reels Bundle',
+            license: 'personal',
+            price: data.totalAmount,
+            resolvedDriveLink: 'https://www.vaultzet.shop/my-order',
+            files: [{ name: 'Viral Reels Bundle Access', file_url: 'https://www.vaultzet.shop/my-order' }],
+          },
+        ];
+
+  const productNamesList = itemsWithLinks.map((i) => i.title).join(', ');
+
+  const itemsFormatted = itemsWithLinks
+    .map((it, idx) => {
+      const header = `   ${idx + 1}. <b>${escapeHtml(it.title)}</b> [${escapeHtml(
+        (it.license || 'personal').toUpperCase()
+      )}] — ₹${it.price}`;
+
+      if (it.files && it.files.length > 1) {
+        const subFiles = it.files
+          .map(
+            (f, fIdx) =>
+              `      📂 <b>${escapeHtml(f.name || `Part ${fIdx + 1}`)}:</b> <a href="${escapeHtml(
+                f.file_url || it.resolvedDriveLink
+              )}">Open Google Drive</a>`
+          )
+          .join('\n');
+        return `${header}\n${subFiles}`;
+      } else {
+        const singleFileUrl = it.files?.[0]?.file_url || it.resolvedDriveLink;
+        return `${header}\n      📂 <a href="${escapeHtml(singleFileUrl)}">Open Google Drive Folder</a>`;
+      }
+    })
+    .join('\n');
+
+  const bumpLine = data.orderBump
+    ? `\n🎁 <b>Order Bump Included:</b> ${escapeHtml(data.orderBump.title)} (+₹${data.orderBump.price})`
+    : '';
+
+  const enrichedMeta = await resolveMetaAttributionNames(data.metaAttribution);
+  const attributionBlock = formatTrafficAttributionHtml(enrichedMeta, data.resellerSlug);
+
+  const text = `🎉💰 <b>NEW SALE CONFIRMED — VAULTZET!</b> 🚀🔥
+━━━━━━━━━━━━━━━━━━━━━━
+
+🆔 <b>Order ID:</b> <code>${escapeHtml(data.orderNumber)}</code>
+✅ <b>Payment Status:</b> <b>PAID &amp; VERIFIED</b>
+💵 <b>Total Paid:</b> <b>₹${data.totalAmount}.00</b>
+💳 <b>Gateway:</b> ${escapeHtml(data.paymentMethod || 'Cashfree UPI / Card')}
+
+${attributionBlock}
+
+👤 <b>Buyer Information:</b>
+   • <b>Name:</b> ${escapeHtml(customerName)}
+   • <b>Phone / WhatsApp:</b> <code>${escapeHtml(customerPhone)}</code>
+   • <b>Email:</b> <code>${escapeHtml(customerEmail)}</code>
+
+📦 <b>Purchased Bundles &amp; Drive Links:</b>
+${itemsFormatted}${bumpLine}
+
+🕒 <b>Time (IST):</b> ${escapeHtml(getIstTimestamp())}
+━━━━━━━━━━━━━━━━━━━━━━
+👇 <i>Tap below to open bundle folders or send the buyer their direct Google Drive link on WhatsApp in 1 click!</i>`;
+
+  const driveLinksText = itemsWithLinks
+    .map((it, idx) => {
+      if (it.files && it.files.length > 1) {
+        const subLinks = it.files
+          .map(
+            (f, fIdx) =>
+              `   • ${f.name || `Part ${fIdx + 1}`}: ${f.file_url || it.resolvedDriveLink}`
+          )
+          .join('\n');
+        return `${idx + 1}. *${it.title}* (${it.files.length} Files):\n${subLinks}`;
+      }
+      const singleFileUrl = it.files?.[0]?.file_url || it.resolvedDriveLink;
+      return `${idx + 1}. *${it.title}*\n📂 Drive Link: ${singleFileUrl}`;
+    })
+    .join('\n\n');
+
+  const driveDeliveryMsg = `Hi ${customerName}! 🎉\n\nThank you for your purchase on *Vaultzet Store*! Your payment of *₹${data.totalAmount}.00* (Order #${data.orderNumber}) is confirmed. ✅\n\n📂 *Here is your Instant Google Drive Download Access:*\n\n${driveLinksText}\n\n🔑 You can also access all your orders anytime at:\n👉 https://www.vaultzet.shop/my-order (Email: ${customerEmail})\n\nEnjoy your reels & grow fast! Reply here if you need any assistance. 🚀`;
+
+  const thankYouMsg = `Hi ${customerName}! 🎉\n\nThank you for your order (#${data.orderNumber}) of *${productNamesList || 'Viral Reels Bundle'}* on *Vaultzet Store*!\n\nLet me know if you were able to open your Google Drive folder smoothly. Happy creating! 🚀`;
+
+  const waDriveUrl = buildWhatsAppFollowUpUrl(customerPhone, driveDeliveryMsg);
+  const waThankYouUrl = buildWhatsAppFollowUpUrl(customerPhone, thankYouMsg);
+
+  const openBundleButtons: Array<Array<TelegramInlineButton>> = itemsWithLinks
+    .filter((it) => {
+      const targetUrl = it.files?.[0]?.file_url || it.resolvedDriveLink;
+      return /^https?:\/\//i.test(targetUrl) && !targetUrl.includes('/my-order');
+    })
+    .map((it, idx, arr) => {
+      const targetUrl = it.files?.[0]?.file_url || it.resolvedDriveLink;
+      const shortTitle = String(it.title || 'Bundle').split('–')[0].trim().slice(0, 26);
+      const label = arr.length > 1 ? `📂 Open bundle ${idx + 1}: ${shortTitle}` : '📂 Open bundle';
+      return [{ text: label, url: targetUrl }];
+    });
+
+  const buttons: Array<Array<TelegramInlineButton>> = [
+    ...openBundleButtons,
+    [{ text: `📂 Send Drive Link on WhatsApp (${customerPhone})`, url: waDriveUrl }],
+    [{ text: `💬 Send Thank-You Check-In on WhatsApp`, url: waThankYouUrl }],
+    [
+      { text: '📊 Today Revenue (/today)', callback_data: 'cmd_today' },
+      { text: '📦 Recent Orders (/orders)', callback_data: 'cmd_orders' },
+    ],
+  ];
+
+  return { text, buttons, itemsWithLinks };
+}
+
+export async function sendSaleSuccessTelegramAlert(data: OrderAlertData): Promise<boolean> {
+  const { text, buttons } = await buildSaleSuccessTelegramPayload(data);
+  return sendTelegramMessage(text, buttons);
+}
+
+/**
+ * 3. Alert for Live High-Intent Visitor / Lead on Checkout Page
+ *    Triggered as soon as buyer enters their phone number on /checkout
+ */
+export async function sendLeadCapturedTelegramAlert(data: OrderAlertData): Promise<boolean> {
+  const customerName = data.customer?.fullName?.trim() || 'Checkout Visitor';
+  const customerEmail = data.customer?.email?.trim() || 'Typing...';
+  const customerPhone = data.customer?.phone?.trim() || 'N/A';
+  const items = data.items || [];
+  const totalAmount = Number(data.totalAmount || 49);
+  const discountedAmount = Math.max(19, Math.round(totalAmount * 0.8));
+
+  const productNamesList =
+    items.map((i) => i.title).join(', ') +
+    (data.orderBump ? ` + ${data.orderBump.title}` : '');
+
+  const itemsFormatted =
+    items.length > 0
+      ? items
+          .map((it, idx) => `   ${idx + 1}. <b>${escapeHtml(it.title)}</b> — ₹${it.price}`)
+          .join('\n')
+      : '   • Viral Reels Bundle';
+
+  const enrichedMeta = await resolveMetaAttributionNames(data.metaAttribution);
+  const attributionBlock = formatTrafficAttributionHtml(enrichedMeta, data.resellerSlug);
+
+  const text = `🔥👀 <b>LIVE HIGH-INTENT BUYER ON CHECKOUT!</b> 👀🔥
+━━━━━━━━━━━━━━━━━━━━━━
+<i>A customer just entered their WhatsApp number on the checkout page!</i>
+
+${attributionBlock}
+
+👤 <b>Lead Details:</b>
+   • <b>Name:</b> ${escapeHtml(customerName)}
+   • <b>WhatsApp / Phone:</b> <code>${escapeHtml(customerPhone)}</code>
+   • <b>Email:</b> <code>${escapeHtml(customerEmail)}</code>
+
+🛍️ <b>Cart Items (₹${totalAmount}.00):</b>
+${itemsFormatted}
+
+🕒 <b>Time (IST):</b> ${escapeHtml(getIstTimestamp())}
+━━━━━━━━━━━━━━━━━━━━━━
+👇 <i>If they don't complete payment in 2 minutes, tap below to close the sale on WhatsApp:</i>`;
+
+  const helpMsg = `Hi ${customerName}! 👋\n\nI saw you are checking out *${productNamesList || 'our Viral Reels Bundle'}* (₹${totalAmount}) on *Vaultzet Store*.\n\nDo you need any help with UPI payment or have any questions about the Google Drive download link? Just reply here! 🚀`;
+
+  const discountMsg = `Hi ${customerName}! 🎁 *Special Live Offer from Vaultzet Store!*\n\nComplete your checkout for *${productNamesList || 'Viral Reels Bundle'}* in the next 15 minutes and get *20% OFF* — pay just *₹${discountedAmount}* instead of ₹${totalAmount}!\n\n👉 Checkout now: https://www.vaultzet.shop/checkout\nOr reply *YES* here for a direct ₹${discountedAmount} UPI link! ⚡`;
+
+  return sendTelegramMessage(text, [
+    [{ text: `💬 Message Lead on WhatsApp (${customerPhone})`, url: buildWhatsAppFollowUpUrl(customerPhone, helpMsg) }],
+    [{ text: `🎁 Offer 20% Off (₹${discountedAmount}) on WhatsApp`, url: buildWhatsAppFollowUpUrl(customerPhone, discountMsg) }],
+  ]);
+}
+
+/**
+ * 4. Alert for New Product Added
+ */
+export async function sendProductAddedTelegramAlert(product: {
+  id?: string;
+  name: string;
+  slug?: string;
+  price: number;
+  regular_price?: number;
+  categories?: string[];
+  reel_count?: number;
+  resolution?: string;
+  googleDriveLink?: string;
+}): Promise<boolean> {
+  const slug = product.slug || '';
+  const productUrl = slug ? `https://www.vaultzet.shop/product/${slug}` : 'https://www.vaultzet.shop/shop';
+  const categoryStr = (product.categories || ['Viral Reels']).join(', ');
+
+  const text = `🚀📦 <b>NEW PRODUCT UPLOADED TO STORE!</b> ✨🔥
+━━━━━━━━━━━━━━━━━━━━━━
+
+🏷️ <b>Bundle Name:</b> <b>${escapeHtml(product.name)}</b>
+📂 <b>Category:</b> ${escapeHtml(categoryStr)}
+💰 <b>Sale Price:</b> <b>₹${product.price}.00</b> (MRP: ₹${product.regular_price || product.price * 5}.00)
+🎬 <b>Reels Count:</b> ${product.reel_count || 1000}+ Reels (${escapeHtml(product.resolution || '1080P HD')})
+☁️ <b>Google Drive Delivery:</b> ${product.googleDriveLink ? '✅ Configured &amp; Active' : '✅ Ready'}
+
+🕒 <b>Uploaded At (IST):</b> ${escapeHtml(getIstTimestamp())}
+━━━━━━━━━━━━━━━━━━━━━━`;
+
+  return sendTelegramMessage(text, [
+    [{ text: '🔗 View New Bundle on Vaultzet Store', url: productUrl }],
+    [{ text: '📊 Check Today Stats (/today)', callback_data: 'cmd_today' }],
+  ]);
+}
+
+/**
+ * 5. Fetch Live Firestore Orders (excluding deleted/cancelled tombstones) for Bot Commands & Night Summary
+ *    100% synced with Admin Panel (store_settings/meta_pixel + status === 'cancelled')
+ */
+export async function fetchActiveFirestoreOrders(): Promise<any[]> {
+  if (!db) return [];
+  try {
+    const deletedSet = new Set<string>();
+    try {
+      const [metaPixelSnap, dnpMetaSnap] = await Promise.all([
+        getDoc(doc(db, 'store_settings', 'meta_pixel')),
+        getDoc(doc(db, 'store_settings', 'dnp_meta')),
+      ]);
+
+      for (const snap of [metaPixelSnap, dnpMetaSnap]) {
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data?.maintenance_message) {
+            try {
+              const parsed = JSON.parse(data.maintenance_message);
+              if (Array.isArray(parsed)) {
+                parsed.forEach((id: any) => deletedSet.add(String(id)));
+              }
+            } catch {}
+          }
+          if (Array.isArray(data?.deleted_order_ids)) {
+            data.deleted_order_ids.forEach((id: any) => deletedSet.add(String(id)));
+          }
+        }
+      }
+    } catch {}
+
+    const snap = await getDocs(collection(db, 'orders'));
+    const orders: any[] = [];
+
+    snap.docs.forEach((docSnap) => {
+      const d = docSnap.data();
+      const docId = String(docSnap.id);
+      const orderNum = String(d.orderNumber || docSnap.id);
+      const status = String(d.status || 'pending').toLowerCase();
+
+      // Exclude internal database sync records, test orders, and cancelled/deleted orders
+      // so Telegram Bot and Admin Panel show 100% clean, verified customer sales data
+      if (
+        status === 'cancelled' ||
+        deletedSet.has(docId) ||
+        deletedSet.has(orderNum) ||
+        orderNum.startsWith('VZ-TEST') ||
+        orderNum.startsWith('VZ-SYNC') ||
+        orderNum.startsWith('VZ-DEL') ||
+        orderNum.startsWith('VZ-LISTING') ||
+        docId.includes('TEST') ||
+        String(d.paymentMethod || '').startsWith('system_sync') ||
+        String(d.customer?.email || '').toLowerCase().includes('test') ||
+        String(d.customer?.fullName || '').toLowerCase().includes('test') ||
+        String(d.customer?.email || '').toLowerCase().includes('sync@')
+      ) {
+        return;
+      }
+
+      orders.push({
+        id: docId,
+        orderNumber: orderNum,
+        customer: d.customer || {},
+        items: Array.isArray(d.items) ? d.items : [],
+        orderBump: d.orderBump || null,
+        totalAmount: Number(d.totalAmount || 0),
+        status,
+        paymentMethod: d.paymentMethod || 'Cashfree',
+        timestampIso: d.timestampIso || new Date().toISOString(),
+      });
+    });
+
+    orders.sort(
+      (a, b) => new Date(b.timestampIso).getTime() - new Date(a.timestampIso).getTime()
+    );
+    return orders;
+  } catch (err) {
+    console.warn('Error fetching orders for Telegram bot:', err);
+    return [];
+  }
+}
+
+export function getCommandCenterButtons(): Array<Array<TelegramInlineButton>> {
+  return [
+    [
+      { text: '📊 Today Report (/today)', callback_data: 'cmd_today' },
+      { text: '✅ Paid Orders (/orders)', callback_data: 'cmd_orders' },
+    ],
+    [
+      { text: '⏳ Abandoned Leads (/pending)', callback_data: 'cmd_pending' },
+      { text: '🌙 Night Summary (/summary)', callback_data: 'cmd_summary' },
+    ],
+    [{ text: '🛍️ Open Vaultzet Store', url: 'https://www.vaultzet.shop' }],
+  ];
+}
+
+function isPendingOrAbandonedStatus(status: string): boolean {
+  return status === 'pending' || status === 'processing' || status === 'failed';
+}
+
+/**
+ * 6. Interactive Command & Night Summary Generator
+ *    Modes: 'today' | 'orders' | 'pending' | 'night_summary' | 'help'
+ */
+export async function sendStoreCommandReport(
+  mode: 'today' | 'orders' | 'pending' | 'night_summary' | 'help'
+): Promise<boolean> {
+  if (mode === 'help') {
+    const helpText = `🤖 <b>VAULTZET STORE COMMAND CENTER</b> ⚡
+━━━━━━━━━━━━━━━━━━━━━━
+Welcome <b>Rajat Shakya</b>! Use these commands anytime to manage your store directly from Telegram:
+
+📊 <b>/today</b> — Live Store Report (Synced 100% with Admin Panel)
+✅ <b>/orders</b> — Paid orders + 1-click Google Drive WhatsApp buttons
+⏳ <b>/pending</b> — Abandoned / Pending checkouts + 1-click 20% discount recovery
+🌙 <b>/summary</b> — Full Daily Night Report + All-Time store performance
+❓ <b>/help</b> — Show this command menu
+
+<i>💡 Or simply tap any quick-action button below:</i>`;
+
+    return sendTelegramMessage(helpText, getCommandCenterButtons());
+  }
+
+  const orders = await fetchActiveFirestoreOrders();
+  const todayKey = getIstDateKey();
+
+  const paidOrders = orders.filter((o) => o.status === 'completed');
+  const pendingOrders = orders.filter((o) => isPendingOrAbandonedStatus(o.status));
+  const verifiedCustomers = new Set(
+    paidOrders.map((o) => o.customer?.email).filter(Boolean)
+  ).size;
+
+  const todayOrders = orders.filter((o) => getIstDateKey(o.timestampIso) === todayKey);
+  const todayPaid = todayOrders.filter((o) => o.status === 'completed');
+  const todayPending = todayOrders.filter((o) => isPendingOrAbandonedStatus(o.status));
+
+  const todayRevenue = todayPaid.reduce((acc, o) => acc + Number(o.totalAmount || 0), 0);
+  const allTimeRevenue = paidOrders.reduce((acc, o) => acc + Number(o.totalAmount || 0), 0);
+
+  // Compute Top Selling Bundle (strictly from paid orders, matching Admin Panel)
+  const bundleCounts = new Map<string, { count: number; revenue: number }>();
+  paidOrders.forEach((o) => {
+    (o.items || []).forEach((it: any) => {
+      const title = it.title || it.name || 'Viral Reels Bundle';
+      const cur = bundleCounts.get(title) || { count: 0, revenue: 0 };
+      cur.count += 1;
+      cur.revenue += Number(it.price || o.totalAmount || 0);
+      bundleCounts.set(title, cur);
+    });
+  });
+
+  let topBundleText = 'No bundle sales recorded yet';
+  if (bundleCounts.size > 0) {
+    const sorted = Array.from(bundleCounts.entries()).sort((a, b) => b[1].revenue - a[1].revenue);
+    const [topName, stats] = sorted[0];
+    topBundleText = `${escapeHtml(topName)} (${stats.count} sold — ₹${stats.revenue})`;
+  }
+
+  if (mode === 'today') {
+    const convRate =
+      orders.length > 0
+        ? `${Math.round((paidOrders.length / orders.length) * 100)}%`
+        : '0%';
+
+    const text = `📊⚡ <b>LIVE STORE REPORT (${escapeHtml(todayKey)})</b> ⚡📊
+<i>(100% Synced with Admin Panel)</i>
+━━━━━━━━━━━━━━━━━━━━━━
+
+💰 <b>Net Revenue:</b> <b>₹${allTimeRevenue}.00</b> <i>(Today: ₹${todayRevenue}.00)</i>
+✅ <b>Total Paid Orders:</b> <b>${paidOrders.length}</b> <i>(Today: ${todayPaid.length})</i>
+👥 <b>Active Customers:</b> <b>${verifiedCustomers}</b>
+⏳ <b>Pending / Abandoned:</b> <b>${pendingOrders.length}</b> <i>(Today: ${todayPending.length})</i>
+📈 <b>Conversion Rate:</b> <b>${convRate}</b>
+
+🏆 <b>Top Selling Bundle:</b>
+   • ${topBundleText}
+
+🕒 <b>Updated (IST):</b> ${escapeHtml(getIstTimestamp())}
+━━━━━━━━━━━━━━━━━━━━━━`;
+
+    return sendTelegramMessage(text, getCommandCenterButtons());
+  }
+
+  if (mode === 'orders') {
+    const recentPaid = paidOrders.slice(0, 5);
+    const listText =
+      recentPaid.length > 0
+        ? recentPaid
+            .map((o, i) => {
+              const name = o.customer?.fullName || 'Customer';
+              const phone = o.customer?.phone || 'N/A';
+              const bundle = o.items?.[0]?.title || 'Viral Reels Bundle';
+              return `${i + 1}. <b>#${escapeHtml(o.orderNumber)}</b> — <b>₹${o.totalAmount}</b>\n   👤 ${escapeHtml(name)} (<code>${escapeHtml(phone)}</code>)\n   📦 ${escapeHtml(bundle)}`;
+            })
+            .join('\n\n')
+        : '<i>No completed orders found yet.</i>';
+
+    const buttons: Array<Array<TelegramInlineButton>> = [];
+    recentPaid.slice(0, 3).forEach((o) => {
+      const phone = o.customer?.phone || '';
+      const name = o.customer?.fullName || 'Customer';
+      const firstItem = o.items?.[0] || { title: 'Viral Reels Bundle' };
+      const driveLink = resolveDriveLinkForItem(firstItem);
+      const msg = `Hi ${name}! 🎉 Here is your Google Drive download link for Order #${o.orderNumber} (*${firstItem.title}*):\n📂 ${driveLink}\n\nThank you for shopping at Vaultzet Store! 🚀`;
+      buttons.push([
+        {
+          text: `📂 Send Drive Link: #${o.orderNumber} (${name})`,
+          url: buildWhatsAppFollowUpUrl(phone, msg),
+        },
+      ]);
+    });
+
+    buttons.push(...getCommandCenterButtons());
+
+    const text = `✅📦 <b>RECENT PAID ORDERS (Total: ${paidOrders.length})</b> 📦✅
+━━━━━━━━━━━━━━━━━━━━━━
+💵 <b>Net Revenue:</b> <b>₹${allTimeRevenue}.00</b>
+
+${listText}
+
+━━━━━━━━━━━━━━━━━━━━━━
+👇 <i>Tap any order button below to send its Google Drive link on WhatsApp:</i>`;
+
+    return sendTelegramMessage(text, buttons);
+  }
+
+  if (mode === 'pending') {
+    const recentPending = pendingOrders.slice(0, 5);
+    const listText =
+      recentPending.length > 0
+        ? recentPending
+            .map((o, i) => {
+              const name = o.customer?.fullName || 'Customer';
+              const phone = o.customer?.phone || 'N/A';
+              const bundle = o.items?.[0]?.title || 'Viral Reels Bundle';
+              const disc = Math.max(19, Math.round(Number(o.totalAmount || 49) * 0.8));
+              const statusTag = o.status === 'failed' ? 'ABANDONED' : 'PENDING';
+              return `${i + 1}. <b>#${escapeHtml(o.orderNumber)}</b> [${statusTag}] — <b>₹${o.totalAmount}</b> (20% Off: ₹${disc})\n   👤 ${escapeHtml(name)} (<code>${escapeHtml(phone)}</code>)\n   📦 ${escapeHtml(bundle)}`;
+            })
+            .join('\n\n')
+        : '🎉 <i>Zero abandoned checkouts right now!</i>';
+
+    const buttons: Array<Array<TelegramInlineButton>> = [];
+    recentPending.slice(0, 3).forEach((o) => {
+      const phone = o.customer?.phone || '';
+      const name = o.customer?.fullName || 'Customer';
+      const bundle = o.items?.[0]?.title || 'Viral Reels Bundle';
+      const total = Number(o.totalAmount || 49);
+      const disc = Math.max(19, Math.round(total * 0.8));
+      const msg = `Hi ${name}! 🎁 Complete your Vaultzet Store order (#${o.orderNumber}) for *${bundle}* in the next 15 mins and get *20% OFF* — pay just *₹${disc}* instead of ₹${total}!\n\n👉 https://www.vaultzet.shop/checkout\nReply *YES* for a direct ₹${disc} UPI link! 🚀`;
+      buttons.push([
+        {
+          text: `🎁 Recover #${o.orderNumber} (${name} • Offer ₹${disc})`,
+          url: buildWhatsAppFollowUpUrl(phone, msg),
+        },
+      ]);
+    });
+
+    buttons.push(...getCommandCenterButtons());
+
+    const text = `⏳🚨 <b>ABANDONED / PENDING CHECKOUTS (${pendingOrders.length})</b> 🚨⏳
+━━━━━━━━━━━━━━━━━━━━━━
+
+${listText}
+
+━━━━━━━━━━━━━━━━━━━━━━
+👇 <i>Tap any lead below to send an instant 20% discount recovery offer on WhatsApp:</i>`;
+
+    return sendTelegramMessage(text, buttons);
+  }
+
+  // mode === 'night_summary'
+  const potentialAbandonedValue = pendingOrders.reduce(
+    (acc, o) => acc + Number(o.totalAmount || 0),
+    0
+  );
+
+  const text = `🌙📊 <b>DAILY STORE SUMMARY — VAULTZET</b> 📊🌙
+<i>(100% Synced with Admin Panel)</i>
+━━━━━━━━━━━━━━━━━━━━━━
+📅 <b>Date (IST):</b> ${escapeHtml(todayKey)}
+
+🔥 <b>TODAY'S PERFORMANCE:</b>
+   • 💰 <b>Today's Revenue:</b> <b>₹${todayRevenue}.00</b>
+   • ✅ <b>Completed Sales Today:</b> <b>${todayPaid.length} Orders</b>
+   • ⏳ <b>Abandoned / Pending Today:</b> <b>${todayPending.length} Leads</b>
+
+🏦 <b>ADMIN PANEL TOTALS:</b>
+   • 💎 <b>Net Revenue:</b> <b>₹${allTimeRevenue}.00</b>
+   • 📦 <b>Total Paid Orders:</b> <b>${paidOrders.length}</b>
+   • 👥 <b>Active Customers:</b> <b>${verifiedCustomers}</b>
+   • ⏳ <b>Pending / Abandoned:</b> <b>${pendingOrders.length}</b> (₹${potentialAbandonedValue} recoverable)
+   • 🏆 <b>Top Bundle:</b> ${topBundleText}
+
+🕒 <b>Generated At:</b> ${escapeHtml(getIstTimestamp())}
+━━━━━━━━━━━━━━━━━━━━━━
+<i>Tap ⏳ Abandoned Leads below to follow up with pending buyers on WhatsApp!</i> 🚀`;
+
+  return sendTelegramMessage(text, getCommandCenterButtons());
+}

@@ -1,0 +1,167 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Vaultzet Admin — editorial design system (matches vaultzet.shop storefront)
+   Pure white surfaces, jet ink text, a single red accent, 40px graph grid.
+   ========================================================================== */
+
+@layer base {
+  :root {
+    --background: 60 9% 99%;
+    --foreground: 240 6% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 240 6% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 6% 10%;
+
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 10%;
+
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
+
+    --accent: 240 5% 96%;
+    --accent-foreground: 240 6% 10%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 240 6% 90%;
+    --input: 240 6% 90%;
+    --ring: 0 72% 51%;
+
+    --radius: 0.5rem;
+
+    --vz-bg: #fcfcfb;
+    --vz-ink: #18181b;
+    --vz-red: #dc2626;
+    --vz-line: #e4e4e7;
+    --vz-grid-line: rgba(24, 24, 27, 0.05);
+  }
+
+  html {
+    background-color: var(--vz-bg);
+  }
+
+  body {
+    font-family: 'DM Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--vz-ink);
+    background-color: var(--vz-bg);
+    background-image:
+      linear-gradient(var(--vz-grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--vz-grid-line) 1px, transparent 1px);
+    background-size: 40px 40px;
+    background-attachment: fixed;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Space Grotesk', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  input,
+  select,
+  textarea {
+    color: var(--vz-ink);
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--vz-red);
+    outline-offset: 2px;
+  }
+}
+
+/* Prevent iOS Safari auto-zoom on form inputs on mobile screens */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Quiet scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 8px;
+  border: 2px solid #fcfcfb;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
+
+/* Legacy panel utility — now a plain white editorial card */
+.glass-panel {
+  background: #ffffff;
+  border: 1px solid var(--vz-line);
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+}
+
+.glass-panel-hover:hover {
+  border-color: #d4d4d8;
+  box-shadow: 0 6px 18px rgba(24, 24, 27, 0.06);
+}
+
+/* Editorial helpers */
+.vz-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--vz-red);
+}
+
+.vz-label {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  color: #71717a;
+}
+
+/* Recharts on light surfaces */
+.recharts-cartesian-grid line {
+  stroke: #ececee;
+}
+
+.recharts-text {
+  fill: #71717a;
+}
+
+.recharts-default-tooltip {
+  border-radius: 6px !important;
+  border: 1px solid #e4e4e7 !important;
+  box-shadow: 0 8px 24px rgba(24, 24, 27, 0.08) !important;
+}
