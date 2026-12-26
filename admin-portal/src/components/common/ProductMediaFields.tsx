@@ -70,11 +70,16 @@ export default function ProductMediaFields({
 
   useEffect(() => {
     let active = true;
-    checkHostingerStorageStatus().then((st) => {
-      if (active) setStorageStatus(st);
-    });
+    const refresh = () => {
+      checkHostingerStorageStatus().then((st) => {
+        if (active) setStorageStatus(st);
+      });
+    };
+    refresh();
+    window.addEventListener('storage:updated', refresh);
     return () => {
       active = false;
+      window.removeEventListener('storage:updated', refresh);
     };
   }, []);
 
@@ -303,31 +308,36 @@ export default function ProductMediaFields({
             Stored permanently on Hostinger NVMe Fast Storage (never auto-deleted unless you delete the product).
           </p>
           {storageStatus && (
-            <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                storageStatus.authError
-                  ? 'bg-red-50 text-red-700 border-red-200'
-                  : storageStatus.connected
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-amber-50 text-amber-800 border-amber-200'
-              }`}
-            >
-              <HardDrive className="w-3 h-3" />
-              <span>
-                {storageStatus.authError
-                  ? 'Session Expired — Re-login Required'
-                  : storageStatus.connected
-                    ? `Hostinger Connected (${storageStatus.host || 'NVMe'})`
-                    : storageStatus.configured
-                      ? 'Hostinger Endpoint Unreachable'
-                      : 'Hostinger Storage Setup Pending'}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border bg-zinc-100 text-zinc-700 border-zinc-200">
+                {((storageStatus.usedBytes || 0) / (1024 * 1024)).toFixed(1)} MB / 5 GB used
               </span>
-            </span>
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                  storageStatus.authError
+                    ? 'bg-red-50 text-red-700 border-red-200'
+                    : storageStatus.connected
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                }`}
+              >
+                <HardDrive className="w-3 h-3" />
+                <span>
+                  {storageStatus.authError
+                    ? 'Session Expired — Re-login Required'
+                    : storageStatus.connected
+                      ? `Hostinger Connected (${storageStatus.host || 'NVMe'})`
+                      : storageStatus.configured
+                        ? 'Hostinger Endpoint Unreachable'
+                        : 'Hostinger Storage Setup Pending'}
+                </span>
+              </span>
+            </div>
           )}
         </div>
       </div>
 
-      {/* 2. Product Page Video / GIF Preview (Hostinger Upload <= 50 MB + Enable/Disable Toggle) */}
+      {/* 2. Product Page Video / GIF Preview (Hostinger Upload <= 100 MB + Enable/Disable Toggle) */}
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -351,10 +361,10 @@ export default function ProductMediaFields({
           <div>
             <p className="text-xs font-bold text-zinc-800 flex items-center gap-1.5">
               <Video className="w-3.5 h-3.5 text-red-700" />
-              <span>Product Page Video / GIF Preview (Max 50 MB)</span>
+              <span>Product Page Video / GIF Preview (Max 100 MB)</span>
             </p>
             <p className="text-[10px] text-zinc-500 mt-0.5">
-              ONLY Video (MP4, WebM, MOV, M4V, OGV) or GIF • Stored permanently on Hostinger (never auto-deleted).
+              ONLY Video (MP4, WebM, MOV, M4V, OGV) or GIF • Max 10 MB image / 100 MB video • 5 GB store quota.
             </p>
           </div>
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCashfreeCredentials } from '@/lib/cashfree';
-import { getAdminCorsHeaders } from '@/lib/adminAuth';
+import { getAdminAuthFailure, getAdminCorsHeaders } from '@/lib/adminAuth';
 
 export async function OPTIONS(request: Request) {
   return new Response(null, {
@@ -11,6 +11,13 @@ export async function OPTIONS(request: Request) {
 
 export async function GET(request: Request) {
   const corsHeaders = getAdminCorsHeaders(request, 'GET, OPTIONS');
+  const authFailure = getAdminAuthFailure(request);
+  if (authFailure) {
+    return NextResponse.json(
+      { success: false, configured: false, error: authFailure.error },
+      { status: authFailure.status, headers: corsHeaders }
+    );
+  }
   try {
     const creds = await getCashfreeCredentials();
 

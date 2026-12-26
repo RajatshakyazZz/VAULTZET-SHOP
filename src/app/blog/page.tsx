@@ -2,7 +2,10 @@ import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { BLOG_POSTS, getAllBlogCategories } from '@/data/blogPosts';
+import { listCustomBlogPosts } from '@/lib/growthSuiteStore';
 import { BookOpen, Clock, Calendar, ArrowRight, Sparkles, TrendingUp, ShieldCheck } from 'lucide-react';
+
+export const revalidate = 120;
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop';
 
@@ -48,9 +51,38 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BlogIndexPage() {
-  const featuredPost = BLOG_POSTS.find((p) => p.featured) || BLOG_POSTS[0];
-  const regularPosts = BLOG_POSTS.filter((p) => p.id !== featuredPost.id);
+export default async function BlogIndexPage() {
+  const customPostsRaw = await listCustomBlogPosts().catch(() => []);
+  const customPostsMapped = customPostsRaw
+    .filter((cp) => cp.published !== false && cp.slug && cp.title)
+    .map((cp) => ({
+      id: cp.id,
+      slug: cp.slug,
+      title: cp.title,
+      seoTitle: cp.title,
+      excerpt: cp.excerpt || '',
+      metaDescription: cp.excerpt || '',
+      coverImage: cp.coverImage || '/og-banner.webp',
+      category: cp.category || 'Growth Guides',
+      tags: Array.isArray(cp.tags) ? cp.tags : [],
+      publishedAt: cp.createdAt || new Date().toISOString(),
+      updatedAt: cp.updatedAt || cp.createdAt || new Date().toISOString(),
+      readTime: '5 min read',
+      featured: false,
+      author: {
+        name: cp.authorName || 'Vaultzet Editorial',
+        role: 'Creator Team',
+        avatar: cp.authorAvatar || '/logo.webp',
+      },
+      contentHtml: cp.contentHtml || '',
+      sections: [],
+      faqs: [],
+      relatedBundleSlugs: [],
+    })) as any[];
+
+  const mergedPosts = [...customPostsMapped, ...BLOG_POSTS];
+  const featuredPost = mergedPosts.find((p) => p.featured) || mergedPosts[0];
+  const regularPosts = mergedPosts.filter((p) => p.id !== featuredPost.id);
   const categories = getAllBlogCategories();
 
   const blogSchema = {

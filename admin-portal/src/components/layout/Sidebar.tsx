@@ -41,6 +41,14 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       ],
     },
     {
+      group: 'PRO SELLER SUITE',
+      items: [
+        { name: 'Pinned VIP Banner', href: '/pinned-bundle' },
+        { name: 'Order Bump Offers', href: '/order-bumps' },
+        { name: 'Growth & Seller Hub (17)', href: '/growth-hub' },
+      ],
+    },
+    {
       group: 'MARKETING',
       items: [
         { name: 'Meta Pixel & CAPI', href: '/meta-pixel' },

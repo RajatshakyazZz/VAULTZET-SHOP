@@ -1,5 +1,8 @@
 import React from 'react';
 import { Metadata } from 'next';
+import { getLegalFaqContent } from '@/lib/growthSuiteStore';
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'Refund & Cancellation Policy',
@@ -9,7 +12,21 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RefundPolicyPage() {
+export default async function RefundPolicyPage() {
+  const cms = await getLegalFaqContent().catch(() => null);
+  const overrideText = (cms?.refundOverride || '').trim();
+  if (overrideText) {
+    return (
+      <div className="py-12 sm:py-20 bg-transparent">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <h1 className="text-3xl sm:text-4xl font-black text-slate-950">Refund & Cancellation Policy</h1>
+          <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-sm text-sm text-slate-700 font-medium leading-relaxed whitespace-pre-line">
+            {overrideText}
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="py-12 sm:py-20 bg-transparent">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">

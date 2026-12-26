@@ -84,16 +84,76 @@ export function appendSheruBonusesIfNeeded(
   return result;
 }
 
-export async function resolveDriveFilesForProduct(item: {
-  id?: string;
-  slug?: string;
-  title?: string;
-}): Promise<ResolvedProductFiles> {
+export async function resolveDriveFilesForProduct(
+  item: {
+    id?: string;
+    slug?: string;
+    title?: string;
+    planId?: string;
+  },
+  visitedKeys: Set<string> = new Set()
+): Promise<ResolvedProductFiles> {
   const cleanId = String(item.id || '').trim();
   const cleanSlug = String(item.slug || '').trim().toLowerCase();
   const cleanTitle = String(item.title || '').trim().toLowerCase();
+  const cleanPlanId = String(item.planId || '').trim().toLowerCase();
 
-  // 0. Dedicated Kids Sheet Bump Offer resolution (delivered strictly when bump was purchased)
+  const guardKey = `${cleanId.toLowerCase()}|${cleanSlug}`;
+  if (guardKey !== '|' && visitedKeys.has(guardKey)) {
+    return { primaryLink: '', files: [] };
+  }
+  const nextVisited = new Set(visitedKeys);
+  if (guardKey !== '|') nextVisited.add(guardKey);
+
+  // 0a. Server-only private custom order bump Drive link & linked product resolver
+  if (typeof window === 'undefined' && (cleanId || cleanSlug)) {
+    try {
+      const { getOrderBumpPrivateLinks, getPublicGrowthOffers } = await import('@/lib/growthSuiteStore');
+      const privateLinks = await getOrderBumpPrivateLinks();
+      const matchedPrivateUrl =
+        (cleanId && privateLinks[cleanId]) ||
+        (cleanSlug &&
+          Object.entries(privateLinks).find(([k]) => k.toLowerCase() === cleanSlug)?.[1]) ||
+        (cleanId &&
+          Object.entries(privateLinks).find(([k]) => k.toLowerCase() === cleanId.toLowerCase())?.[1]) ||
+        '';
+
+      if (matchedPrivateUrl && /^https?:\/\//i.test(matchedPrivateUrl)) {
+        return {
+          primaryLink: matchedPrivateUrl,
+          files: [
+            {
+              id: cleanId || cleanSlug || 'custom-bump',
+              name: `${item.title || 'Bonus Offer'} (Google Drive)`,
+              file_url: matchedPrivateUrl,
+            },
+          ],
+        };
+      }
+
+      const offers = await getPublicGrowthOffers();
+      const matchingRule = (offers.bumpRules || []).find(
+        (r) =>
+          (cleanId && r.id.toLowerCase() === cleanId.toLowerCase()) ||
+          (cleanSlug && r.id.toLowerCase() === cleanSlug)
+      );
+      if (matchingRule?.linkedProductSlug) {
+        const linkedKey = matchingRule.linkedProductSlug.trim().toLowerCase();
+        if (linkedKey && linkedKey !== cleanSlug && linkedKey !== cleanId.toLowerCase()) {
+          return resolveDriveFilesForProduct(
+            {
+              id: matchingRule.linkedProductSlug,
+              slug: matchingRule.linkedProductSlug,
+              title: matchingRule.title || item.title,
+            },
+            nextVisited
+          );
+        }
+      }
+    } catch {}
+  }
+
+  // 0b. Dedicated Kids Sheet Bump Offer resolution (delivered strictly when bump was purchased)
   if (cleanId === KIDS_SHEET_BUMP_PRODUCT_ID || cleanSlug === KIDS_SHEET_BUMP_PRODUCT_ID) {
     const kidsCfg = await fetchKidsSheetLandingConfig();
     const bumpUrl = (kidsCfg.bumpDriveUrl || kidsCfg.primaryDriveUrl || '').trim();
@@ -118,6 +178,27 @@ export async function resolveDriveFilesForProduct(item: {
       const snap = await getDoc(doc(db, 'products', docLookupKey));
       if (snap.exists()) {
         const data = snap.data();
+        // Check course multi-tier plan drive_link_override first
+        if (cleanPlanId && Array.isArray(data.pricing_plans)) {
+          const matchedPlan = data.pricing_plans.find(
+            (pl: any) =>
+              String(pl?.id || '').trim().toLowerCase() === cleanPlanId ||
+              String(pl?.name || '').trim().toLowerCase() === cleanPlanId
+          );
+          const planDrive = String(matchedPlan?.drive_link_override || '').trim();
+          if (planDrive && /^https?:\/\//i.test(planDrive)) {
+            return {
+              primaryLink: planDrive,
+              files: [
+                {
+                  id: `${docLookupKey}-${cleanPlanId}`,
+                  name: `${item.title || data.name || 'Course'} — ${matchedPlan?.name || 'Plan Access'}`,
+                  file_url: planDrive,
+                },
+              ],
+            };
+          }
+        }
         const filesList: any[] = Array.isArray(data.files) && data.files.length > 0
           ? data.files
               .filter((f: any) => f && (f.file_url || f.url))
@@ -283,6 +364,10 @@ export async function expandAndResolveOrderItems(
     title: string;
     license: string;
     price: number;
+    thumbnail: string;
+    resolution: string;
+    format: string;
+    isFreeBonus: boolean;
     googleDriveLink: string;
     files: Array<{ id?: string; name: string; file_url: string }>;
   }>
@@ -313,13 +398,55 @@ export async function expandAndResolveOrderItems(
         slug: bumpSlug,
         title: bumpTitle,
         license: 'personal',
-        price: Number(b.discountPrice || b.price || 0),
+        price: Number(b.discountPrice || b.offerPrice || b.price || 0),
+        thumbnail: b.thumbnail || '',
       });
     }
   }
 
+  let productDocs: Array<{ id: string; data: Record<string, any> }> = [];
+  if (db) {
+    try {
+      productDocs = await getCachedFirestoreProductDocs();
+    } catch {}
+  }
+
   return Promise.all(
     baseItems.map(async (it: any) => {
+      const cleanId = String(it.id || '').trim().toLowerCase();
+      const cleanSlug = String(it.slug || '').trim().toLowerCase();
+      const cleanTitle = String(it.title || '').trim().toLowerCase();
+
+      const staticMatch = BUNDLE_PRODUCTS.find(
+        (b) =>
+          (cleanId && b.id.toLowerCase() === cleanId) ||
+          (cleanSlug && b.slug.toLowerCase() === cleanSlug) ||
+          (cleanTitle && b.title.toLowerCase() === cleanTitle)
+      );
+      const dbMatch = productDocs.find(
+        (d) =>
+          (cleanId && (d.id.toLowerCase() === cleanId || String(d.data.id || '').toLowerCase() === cleanId)) ||
+          (cleanSlug && String(d.data.slug || '').toLowerCase() === cleanSlug) ||
+          (cleanTitle && String(d.data.name || '').toLowerCase() === cleanTitle)
+      )?.data;
+
+      const resolvedThumbnail =
+        String(it.thumbnail || '').trim() ||
+        String(staticMatch?.thumbnail || '').trim() ||
+        String(dbMatch?.featured_image || '').trim() ||
+        '/og-banner.webp';
+      const resolvedResolution =
+        String(it.resolution || '').trim() ||
+        String(dbMatch?.resolution || '').trim() ||
+        String(staticMatch?.resolution || '').trim() ||
+        '1080P Full HD';
+      const resolvedFormat =
+        String(it.format || '').trim() ||
+        String(dbMatch?.format || '').trim() ||
+        String(staticMatch?.format || '').trim() ||
+        'MP4';
+      const isFreeBonus = Boolean(it.isFreeBonus);
+
       const existingFiles: Array<{ id?: string; name: string; file_url: string }> = Array.isArray(it.files)
         ? it.files
             .filter((f: any) => f && /^https?:\/\//i.test(String(f.file_url || f.url || '')))
@@ -344,6 +471,10 @@ export async function expandAndResolveOrderItems(
           title: String(it.title || 'Viral Reels Bundle'),
           license: String(it.license || 'personal'),
           price: Number(it.price || 0),
+          thumbnail: resolvedThumbnail,
+          resolution: resolvedResolution,
+          format: resolvedFormat,
+          isFreeBonus,
           googleDriveLink: existingDirect || existingFiles[0].file_url,
           files: existingFiles,
         };
@@ -353,6 +484,7 @@ export async function expandAndResolveOrderItems(
         id: it.id,
         slug: it.slug,
         title: it.title,
+        planId: it.planId,
       });
 
       const mergedFiles =
@@ -370,6 +502,10 @@ export async function expandAndResolveOrderItems(
         title: String(it.title || 'Viral Reels Bundle'),
         license: String(it.license || 'personal'),
         price: Number(it.price || 0),
+        thumbnail: resolvedThumbnail,
+        resolution: resolvedResolution,
+        format: resolvedFormat,
+        isFreeBonus,
         googleDriveLink: primaryUrl,
         files:
           mergedFiles.length > 0

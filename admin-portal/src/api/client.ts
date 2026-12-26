@@ -2863,6 +2863,7 @@ class PortalApiClient {
     }
     const res = await fetch(`${getStoreApiBase()}/api/payment/cashfree/diagnostics`, {
       method: 'GET',
+      headers: this.getAdminHeaders(),
       cache: 'no-store',
     });
     if (!res.ok) {

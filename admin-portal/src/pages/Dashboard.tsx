@@ -37,6 +37,7 @@ import { portalApi } from '../api/client';
 import { Order } from '../api/types';
 import StatCard from '../components/common/StatCard';
 import { formatCurrency } from '../lib/utils';
+import StorageUsageCard from '../components/common/StorageUsageCard';
 import { useBackendHealth } from '../context/BackendHealthContext';
 import { useToast } from '../context/ToastContext';
 import { useCurrency } from '../context/CurrencyContext';
@@ -681,6 +682,9 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
+      {/* Live Media Storage Quota Card (5 GB hard cap) */}
+      <StorageUsageCard />
+
       {/* Backend Warning */}
       {(status !== 'connected' || ordersFallbackWarning) && (
         <div

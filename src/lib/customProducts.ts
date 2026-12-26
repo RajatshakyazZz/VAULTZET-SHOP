@@ -290,7 +290,34 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
     googleDriveLink: '', // Never expose real drive link in public client state
     features,
     faqs,
-    files,
+    // Strip private Drive/Mega download URLs from public storefront product payloads
+    files: Array.isArray(files)
+      ? files
+          .filter((f: any) => f && typeof f === 'object')
+          .map((f: any) => ({
+            id: f.id,
+            name: String(f.name || 'Included File'),
+            file_url: '',
+          }))
+      : [],
+    productType: data.product_type || data.productType || 'reels_bundle',
+    unitLabel: data.unit_label || data.unitLabel || '',
+    formatLabel: data.format_label || data.formatLabel || '',
+    specBadge: data.spec_badge || data.specBadge || '',
+    deliveryLabel: data.delivery_label || data.deliveryLabel || '',
+    pricingPlans: Array.isArray(data.pricing_plans)
+      ? data.pricing_plans
+          .filter((pl: any) => pl && pl.name && Number(pl.price) >= 0)
+          .map((pl: any) => ({
+            id: String(pl.id || pl.name),
+            name: String(pl.name),
+            price: Number(pl.price),
+            regular_price: pl.regular_price != null ? Number(pl.regular_price) : undefined,
+            badge: pl.badge ? String(pl.badge) : undefined,
+            description: pl.description ? String(pl.description) : undefined,
+            features: Array.isArray(pl.features) ? pl.features.map(String) : undefined,
+          }))
+      : [],
     categories: rawCats,
     categorySlugs,
     createdAt: data.created_at || data.createdAt || baseProd?.createdAt,

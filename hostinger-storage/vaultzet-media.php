@@ -40,8 +40,65 @@ header('X-Content-Type-Options: nosniff');
 // Allow direct secret override OR Hostinger environment variable
 $CONFIGURED_SECRET = getenv('VAULTZET_MEDIA_SECRET') ?: 'REPLACE_WITH_YOUR_SECRET_TOKEN';
 $UPLOAD_ROOT_DIR   = __DIR__ . '/uploads';
-$MAX_IMAGE_BYTES   = 25 * 1024 * 1024; // 25 MB max per image
-$MAX_VIDEO_BYTES   = 50 * 1024 * 1024; // 50 MB max per preview video or GIF
+$STORE_QUOTA_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB total store quota (5,368,709,120 bytes)
+$MAX_IMAGE_BYTES   = 10 * 1024 * 1024;       // 10 MB max per image
+$MAX_VIDEO_BYTES   = 100 * 1024 * 1024;      // 100 MB max per preview video or GIF
+
+function getStoreStorageStats(string $uploadRootDir, int $quotaBytes): array {
+    $usedBytes = 0;
+    $imageBytes = 0;
+    $imageCount = 0;
+    $videoBytes = 0;
+    $videoCount = 0;
+    $fileCount = 0;
+
+    $imageExts = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'svg', 'bmp'];
+    $videoExts = ['mp4', 'webm', 'mov', 'm4v', 'ogv', 'ogg', 'gif'];
+
+    if (is_dir($uploadRootDir)) {
+        $realRoot = realpath($uploadRootDir);
+        if ($realRoot !== false) {
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($realRoot, FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($iterator as $fileInfo) {
+                if (!$fileInfo->isFile()) continue;
+                $pathName = str_replace('\\', '/', $fileInfo->getPathname());
+                // Skip temporary chunk directory
+                if (strpos($pathName, '/.chunks/') !== false || basename(dirname($pathName)) === '.chunks') {
+                    continue;
+                }
+                $size = (int)$fileInfo->getSize();
+                $ext = strtolower(pathinfo($pathName, PATHINFO_EXTENSION));
+                $usedBytes += $size;
+                $fileCount += 1;
+                if (in_array($ext, $videoExts, true)) {
+                    $videoBytes += $size;
+                    $videoCount += 1;
+                } else {
+                    $imageBytes += $size;
+                    $imageCount += 1;
+                }
+            }
+        }
+    }
+
+    $remainingBytes = max(0, $quotaBytes - $usedBytes);
+    $usedPercent = $quotaBytes > 0 ? round(($usedBytes / $quotaBytes) * 100, 2) : 0;
+
+    return [
+        'usedBytes' => $usedBytes,
+        'quotaBytes' => $quotaBytes,
+        'remainingBytes' => $remainingBytes,
+        'usedPercent' => $usedPercent,
+        'imageBytes' => $imageBytes,
+        'imageCount' => $imageCount,
+        'videoBytes' => $videoBytes,
+        'videoCount' => $videoCount,
+        'fileCount' => $fileCount,
+        'limitReached' => $usedBytes >= $quotaBytes,
+    ];
+}
 
 function jsonResponse(int $status, array $payload): void {
     http_response_code($status);
@@ -152,16 +209,17 @@ if (!is_dir($UPLOAD_ROOT_DIR) && !@mkdir($UPLOAD_ROOT_DIR, 0755, true)) {
 // 2. Health check (GET ?action=health)
 if ($method === 'GET' && ($action === 'health' || $action === '')) {
     $freeBytes = @disk_free_space(__DIR__);
-    jsonResponse(200, [
+    $stats = getStoreStorageStats($UPLOAD_ROOT_DIR, $STORE_QUOTA_BYTES);
+    jsonResponse(200, array_merge([
         'ok' => true,
         'status' => 'connected',
         'phpVersion' => PHP_VERSION,
         'uploadsWritable' => is_writable($UPLOAD_ROOT_DIR),
         'freeSpaceMb' => $freeBytes !== false ? round($freeBytes / (1024 * 1024), 1) : null,
-        'maxImageMb' => 25,
-        'maxVideoMb' => 50,
+        'maxImageMb' => 10,
+        'maxVideoMb' => 100,
         'baseUrl' => getBasePublicUrl(),
-    ]);
+    ], $stats));
 }
 
 if ($method !== 'POST') {
@@ -278,9 +336,15 @@ function validateAndPersistMediaFile(
     };
 
     $maxAllowedBytes = $kind === 'video' ? $maxVideoBytes : $maxImageBytes;
-    $maxAllowedMb = $kind === 'video' ? 50 : 25;
+    $maxAllowedMb = $kind === 'video' ? 100 : 10;
     if ($sizeBytes <= 0 || $sizeBytes > $maxAllowedBytes) {
         $fail(413, ($kind === 'video' ? 'Video/GIF' : 'Image') . ' must be between 1 byte and ' . $maxAllowedMb . ' MB.');
+    }
+
+    global $STORE_QUOTA_BYTES;
+    $stats = getStoreStorageStats($uploadRootDir, $STORE_QUOTA_BYTES);
+    if (($stats['usedBytes'] + $sizeBytes) > $STORE_QUOTA_BYTES) {
+        $fail(507, 'Store storage quota exceeded (5 GB max). Delete unused files before uploading.');
     }
 
     if ($sourcePath === '' || !is_file($sourcePath)) {
@@ -392,14 +456,23 @@ if ($action === 'chunk-upload') {
     $totalChunks = (int)($_POST['totalChunks'] ?? 0);
     $totalSize = (int)($_POST['totalSize'] ?? 0);
 
-    if ($totalChunks < 1 || $totalChunks > 64 || $chunkIndex < 0 || $chunkIndex >= $totalChunks) {
+    if ($totalChunks < 1 || $totalChunks > 128 || $chunkIndex < 0 || $chunkIndex >= $totalChunks) {
         jsonResponse(400, ['ok' => false, 'error' => 'Invalid chunk index or chunk count.']);
     }
     if ($totalSize <= 0 || $totalSize > $maxAllowedBytes) {
         jsonResponse(413, [
             'ok' => false,
-            'error' => ($kind === 'video' ? 'Video/GIF' : 'Image') . ' exceeds maximum allowed upload limit.',
+            'error' => ($kind === 'video' ? 'Video/GIF exceeds 100 MB' : 'Image exceeds 10 MB') . ' maximum allowed upload limit.',
         ]);
+    }
+    if ($chunkIndex === 0) {
+        $stats = getStoreStorageStats($UPLOAD_ROOT_DIR, $STORE_QUOTA_BYTES);
+        if (($stats['usedBytes'] + $totalSize) > $STORE_QUOTA_BYTES) {
+            jsonResponse(507, [
+                'ok' => false,
+                'error' => 'Store storage quota exceeded (5 GB max). Delete unused media to free space.',
+            ]);
+        }
     }
     if (empty($_FILES['chunk']) || !is_array($_FILES['chunk'])) {
         jsonResponse(400, ['ok' => false, 'error' => 'Missing chunk binary payload.']);
@@ -449,7 +522,7 @@ if ($action === 'chunk-finalize') {
         jsonResponse(400, ['ok' => false, 'error' => 'Invalid chunk upload ID.']);
     }
     $totalChunks = (int)($_POST['totalChunks'] ?? 0);
-    if ($totalChunks < 1 || $totalChunks > 64) {
+    if ($totalChunks < 1 || $totalChunks > 128) {
         jsonResponse(400, ['ok' => false, 'error' => 'Invalid totalChunks count.']);
     }
 
@@ -532,7 +605,7 @@ $file = $_FILES['file'];
 if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
     $errCode = (int)($file['error'] ?? -1);
     if ($errCode === UPLOAD_ERR_INI_SIZE || $errCode === UPLOAD_ERR_FORM_SIZE) {
-        jsonResponse(413, ['ok' => false, 'error' => 'File exceeds Hostinger PHP upload limit. Ensure .user.ini sets upload_max_filesize=64M and post_max_size=64M.']);
+        jsonResponse(413, ['ok' => false, 'error' => 'File exceeds Hostinger PHP upload limit. Ensure .user.ini sets upload_max_filesize=110M and post_max_size=120M.']);
     }
     jsonResponse(400, ['ok' => false, 'error' => 'Upload error code: ' . $errCode]);
 }

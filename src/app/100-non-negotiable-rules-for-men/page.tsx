@@ -4,7 +4,7 @@ import EbookLandingClient from '@/app/ebook/EbookLandingClient';
 
 export const revalidate = 300;
 
-export const EBOOK_CANONICAL_PATH = '/100-non-negotiable-rules-for-men';
+const EBOOK_CANONICAL_PATH = '/100-non-negotiable-rules-for-men';
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = await fetchEbookLandingConfig();

@@ -1,6 +1,7 @@
-const MAX_IMAGE_INPUT_BYTES = 25 * 1024 * 1024; // 25 MB max per image
+const MAX_IMAGE_INPUT_BYTES = 10 * 1024 * 1024; // 10 MB max per image
 const AUTO_OPTIMIZE_THRESHOLD_BYTES = 300 * 1024; // Compress images > 300 KB into fast WebP (~100 KB)
-const MAX_VIDEO_PREVIEW_BYTES = 50 * 1024 * 1024; // 50 MB max per preview video or GIF
+const MAX_VIDEO_PREVIEW_BYTES = 100 * 1024 * 1024; // 100 MB max per preview video or GIF
+export const STORE_QUOTA_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB total store quota
 const CHUNK_THRESHOLD_BYTES = 3 * 1024 * 1024; // Files > 3 MB use parallel chunked upload
 const CHUNK_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB chunks saturate uplink and avoid CDN buffering stalls
 const CHUNK_CONCURRENCY = 4;
@@ -38,10 +39,26 @@ export interface HostingerStorageStatus {
   authError?: boolean;
   host?: string;
   freeSpaceMb?: number | null;
+  usedBytes?: number;
+  quotaBytes?: number;
+  remainingBytes?: number;
+  usedPercent?: number;
+  imageBytes?: number;
+  imageCount?: number;
+  videoBytes?: number;
+  videoCount?: number;
+  fileCount?: number;
+  limitReached?: boolean;
   maxImageMb?: number;
   maxVideoMb?: number;
   message?: string;
   error?: string;
+}
+
+function emitStorageUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('storage:updated'));
+  }
 }
 
 interface CachedUploadToken {
@@ -197,7 +214,7 @@ export function validatePreviewVideoFile(file: File): string | null {
   if (file.size <= 0) return `"${file.name}" is empty.`;
   if (file.size > MAX_VIDEO_PREVIEW_BYTES) {
     const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-    return `"${file.name}" is ${sizeMb} MB — maximum allowed video/GIF preview size is 50 MB.`;
+    return `"${file.name}" is ${sizeMb} MB — maximum allowed video/GIF preview size is 100 MB.`;
   }
 
   const mime = (file.type || '').toLowerCase();
@@ -280,31 +297,27 @@ function postFormDataWithProgress(params: {
 async function getSignedUploadToken(
   kind: 'image' | 'video',
   folder: string,
+  fileSize: number,
   authHeaders: Record<string, string>
 ): Promise<CachedUploadToken | null> {
-  const cacheKey = `${kind}:${folder}`;
-  const nowSec = Math.floor(Date.now() / 1000);
-  const existing = uploadTokenCache.get(cacheKey);
-  if (existing && existing.uploadExp > nowSec + 90) {
-    return existing;
-  }
-
   const apiBase = getStoreApiBaseUrl();
   const tokenRes = await fetch(
     `${apiBase}/api/admin/media?action=upload-token&kind=${encodeURIComponent(
       kind
-    )}&folder=${encodeURIComponent(folder)}`,
+    )}&folder=${encodeURIComponent(folder)}&fileSize=${encodeURIComponent(String(fileSize || 0))}`,
     {
       method: 'GET',
       headers: authHeaders,
     }
   );
 
-  if (tokenRes.status === 401 || tokenRes.status === 403) {
+  if (tokenRes.status === 401 || tokenRes.status === 403 || tokenRes.status === 413 || tokenRes.status === 507) {
     const errJson = await tokenRes.json().catch(() => null);
-    notifyUnauthorizedIfNeeded(tokenRes.status);
+    if (tokenRes.status === 401 || tokenRes.status === 403) {
+      notifyUnauthorizedIfNeeded(tokenRes.status);
+    }
     throw new Error(
-      errJson?.error || 'Unauthorized admin request. Please re-login to the admin portal.'
+      errJson?.error || `Upload rejected by server quota/auth check (HTTP ${tokenRes.status}).`
     );
   }
 
@@ -318,7 +331,7 @@ async function getSignedUploadToken(
       folder: String(tokenJson.folder || folder),
       kind: tokenJson.kind === 'video' ? 'video' : 'image',
     };
-    uploadTokenCache.set(cacheKey, entry);
+    uploadTokenCache.set(`${kind}:${folder}`, entry);
     return entry;
   }
 
@@ -499,7 +512,7 @@ async function uploadMediaWithSignedDirectOrProxy(params: {
 
   // 1. Direct upload to Hostinger PHP NVMe (chunked in parallel when > 3 MB)
   try {
-    const token = await getSignedUploadToken(params.kind, params.folder, authHeaders);
+    const token = await getSignedUploadToken(params.kind, params.folder, totalBytes, authHeaders);
     if (token) {
       if (params.kind === 'video' && totalBytes > CHUNK_THRESHOLD_BYTES) {
         try {
@@ -568,7 +581,10 @@ async function uploadMediaWithSignedDirectOrProxy(params: {
     const msg = String(preErr?.message || '');
     if (
       msg.includes('Unauthorized') ||
-      msg.includes('50 MB') ||
+      msg.includes('100 MB') ||
+      msg.includes('10 MB') ||
+      msg.includes('5 GB') ||
+      msg.includes('quota') ||
       msg.includes('exceeds') ||
       msg.includes('Only Video') ||
       msg.includes('failed binary') ||
@@ -658,8 +674,18 @@ export async function checkHostingerStorageStatus(): Promise<HostingerStorageSta
       connected: Boolean(json.connected),
       host: json.host,
       freeSpaceMb: json.freeSpaceMb ?? null,
-      maxImageMb: json.maxImageMb ?? 25,
-      maxVideoMb: json.maxVideoMb ?? 50,
+      usedBytes: json.usedBytes ?? 0,
+      quotaBytes: json.quotaBytes ?? STORE_QUOTA_BYTES,
+      remainingBytes: json.remainingBytes ?? STORE_QUOTA_BYTES,
+      usedPercent: json.usedPercent ?? 0,
+      imageBytes: json.imageBytes ?? 0,
+      imageCount: json.imageCount ?? 0,
+      videoBytes: json.videoBytes ?? 0,
+      videoCount: json.videoCount ?? 0,
+      fileCount: json.fileCount ?? 0,
+      limitReached: Boolean(json.limitReached),
+      maxImageMb: json.maxImageMb ?? 10,
+      maxVideoMb: json.maxVideoMb ?? 100,
       message: json.message,
       error: json.error,
     };
@@ -691,23 +717,25 @@ export async function uploadImageToHostinger(
     throw new Error(`"${file.name}" is not a valid image file.`);
   }
   if (file.size > MAX_IMAGE_INPUT_BYTES) {
-    throw new Error(`"${file.name}" exceeds 25 MB maximum upload limit.`);
+    throw new Error(`"${file.name}" exceeds 10 MB maximum upload limit.`);
   }
 
   const preparedFile = await optimizeOversizedImage(file);
   if (preparedFile.size > MAX_IMAGE_INPUT_BYTES) {
     throw new Error(
-      `"${file.name}" is ${(preparedFile.size / (1024 * 1024)).toFixed(1)} MB (max 25 MB per image).`
+      `"${file.name}" is ${(preparedFile.size / (1024 * 1024)).toFixed(1)} MB (max 10 MB per image).`
     );
   }
 
-  return uploadMediaWithSignedDirectOrProxy({
+  const uploaded = await uploadMediaWithSignedDirectOrProxy({
     file: preparedFile,
     kind: 'image',
     folder: options?.folder || 'products',
     nameHint: options?.nameHint || (file.name || 'bundle').replace(/\.[^/.]+$/, ''),
     onProgress: options?.onProgress ? (info) => options.onProgress?.(info.percent) : undefined,
   });
+  emitStorageUpdated();
+  return uploaded;
 }
 
 /**
@@ -727,13 +755,15 @@ export async function uploadPreviewVideoToHostinger(
     throw new Error(validationError);
   }
 
-  return uploadMediaWithSignedDirectOrProxy({
+  const uploaded = await uploadMediaWithSignedDirectOrProxy({
     file,
     kind: 'video',
     folder: options?.folder || 'product-videos',
     nameHint: options?.nameHint || (file.name || 'preview').replace(/\.[^/.]+$/, ''),
     onProgress: options?.onProgress,
   });
+  emitStorageUpdated();
+  return uploaded;
 }
 
 /**
@@ -793,6 +823,7 @@ export async function deleteProductMediaFromHostinger(params: {
         urls: uniqueUrls,
       }),
     });
+    emitStorageUpdated();
   } catch (err) {
     console.warn('[HostingerMedia] Cleanup after product deletion skipped:', err);
   }

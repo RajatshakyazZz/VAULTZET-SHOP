@@ -1,12 +1,20 @@
 import crypto from 'crypto';
 
-const ORDER_SECRET = process.env.ORDER_TOKEN_SECRET || process.env.CASHFREE_SECRET_KEY || 'vaultzet_order_secure_secret_2026';
+function getOrderSecret(): string {
+  const configured = (process.env.ORDER_TOKEN_SECRET || process.env.CASHFREE_SECRET_KEY || '').trim();
+  if (configured) return configured;
+  const g = globalThis as typeof globalThis & { __vzOrderEphemeralSecret?: string };
+  if (!g.__vzOrderEphemeralSecret) {
+    g.__vzOrderEphemeralSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return g.__vzOrderEphemeralSecret;
+}
 
 /**
  * Generates an unguessable, tamper-proof cryptographic token for an order.
  */
 export function generateOrderToken(orderNumber: string): string {
-  const hmac = crypto.createHmac('sha256', ORDER_SECRET);
+  const hmac = crypto.createHmac('sha256', getOrderSecret());
   hmac.update(`order_token_${orderNumber}`);
   return hmac.digest('hex').slice(0, 32);
 }
@@ -38,7 +46,7 @@ export function createOrderOtpChallenge(email: string, code: string): string {
   const expiresAt = Date.now() + OTP_TTL_MS;
   const payload = `${normalizedEmail}|${expiresAt}`;
   const sig = crypto
-    .createHmac('sha256', ORDER_SECRET)
+    .createHmac('sha256', getOrderSecret())
     .update(`otp:${payload}:${cleanCode}`)
     .digest('hex');
   return `${Buffer.from(payload).toString('base64url')}.${sig}`;
@@ -90,7 +98,7 @@ export function verifyOrderOtpChallenge(
   }
 
   const expectedSig = crypto
-    .createHmac('sha256', ORDER_SECRET)
+    .createHmac('sha256', getOrderSecret())
     .update(`otp:${decoded}:${cleanCode}`)
     .digest('hex');
 

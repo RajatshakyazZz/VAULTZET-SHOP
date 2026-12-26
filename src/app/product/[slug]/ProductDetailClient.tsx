@@ -386,10 +386,10 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
 
               <div className="absolute top-3 left-3 flex items-center gap-1.5">
                 <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-950/80 text-white backdrop-blur-md border border-white/15">
-                  {getSpecResolutionLabel(p.resolution)}
+                  {p.specBadge || getSpecResolutionLabel(p.resolution)}
                 </span>
                 <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-950/80 text-white backdrop-blur-md border border-white/15">
-                  9:16 Vertical
+                  {p.formatLabel || '9:16 Vertical'}
                 </span>
               </div>
 
@@ -515,11 +515,11 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-200/70 text-[11px] font-semibold text-slate-700">
                   <div className="flex items-center gap-1 truncate">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span className="truncate">{p.reelCount || 1000}+ Clips</span>
+                    <span className="truncate">{p.unitLabel || `${p.reelCount || 1000}+ Clips`}</span>
                   </div>
                   <div className="flex items-center gap-1 truncate">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span className="truncate">No Watermark</span>
+                    <span className="truncate">{p.deliveryLabel || 'No Watermark'}</span>
                   </div>
                   <div className="flex items-center gap-1 truncate">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -529,6 +529,44 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                   </div>
                 </div>
               </div>
+
+              {/* Multi-Tier Course Pricing Plans (when productType === 'course') */}
+              {p.productType === 'course' && Array.isArray(p.pricingPlans) && p.pricingPlans.length > 0 && (
+                <div className="rounded-2xl border border-zinc-200 bg-white p-3.5 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-zinc-500">
+                    Choose Your Course Plan
+                  </div>
+                  <div className="grid grid-cols-1 gap-2">
+                    {p.pricingPlans.map((pl) => (
+                      <Link
+                        key={pl.id}
+                        href={`/checkout?product=${encodeURIComponent(p.slug)}&plan=${encodeURIComponent(pl.id)}&mode=buynow`}
+                        className="p-3 rounded-xl border border-zinc-200 hover:border-red-500 bg-zinc-50 hover:bg-red-50/40 transition-colors flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-black text-zinc-950">{pl.name}</span>
+                            {pl.badge && (
+                              <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase">
+                                {pl.badge}
+                              </span>
+                            )}
+                          </div>
+                          {pl.description && (
+                            <p className="text-[11px] text-zinc-600 truncate mt-0.5">{pl.description}</p>
+                          )}
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-sm font-black text-red-600">₹{pl.price}</div>
+                          {pl.regular_price && pl.regular_price > pl.price && (
+                            <div className="text-[10px] text-zinc-400 line-through">₹{pl.regular_price}</div>
+                          )}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Sheru Slim Notice */}
               {isSheruPage && (

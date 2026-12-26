@@ -765,7 +765,31 @@ function applyMetaAdvancedMatching(targetPixelId: string, customer?: Record<stri
  * at the active Pixel ID via trackSingle/trackSingleCustom.
  */
 function bridgeToMetaPixel(event: AnalyticsEventName, payload: Record<string, any>): void {
-  const targetPixelId = resolveTargetMetaPixelId(payload);
+  if (typeof window === 'undefined') return;
+  const dynamicCfg = (window as any).__vzDynamicTracking;
+  if (dynamicCfg) {
+    if (dynamicCfg.metaPixelEnabled === false) return;
+    const ev = event as string;
+    const toggles = dynamicCfg.events || {};
+    if (ev === 'page_view' && toggles.pageviews === false) return;
+    if (ev === 'view_item' && toggles.viewContent === false) return;
+    if (ev === 'add_to_cart' && toggles.addToCart === false) return;
+    if (ev === 'begin_checkout' && toggles.initiateCheckout === false) return;
+    if (ev === 'purchase' && toggles.purchase === false) return;
+  } else {
+    // Queue early browser events until dynamic tracking config loads (fallback timer flushes at 1500ms)
+    const w = window as any;
+    w.__vzPendingMetaEvents = w.__vzPendingMetaEvents || [];
+    if (w.__vzPendingMetaEvents.length < 25) {
+      w.__vzPendingMetaEvents.push(() => bridgeToMetaPixel(event, payload));
+    }
+    return;
+  }
+
+  const targetPixelId =
+    (dynamicCfg?.metaPixelId && !isKidsSheetBrowserContext(payload) && !payload?.metaPixelId
+      ? String(dynamicCfg.metaPixelId).replace(/\D/g, '')
+      : '') || resolveTargetMetaPixelId(payload);
   if (!targetPixelId) return;
   if (!ensureMetaPixelInitialized(targetPixelId) || typeof window.fbq !== 'function') return;
 

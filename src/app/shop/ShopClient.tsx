@@ -591,7 +591,7 @@ export default function ShopClient({
                       </h4>
                       <div className="flex items-center gap-2 mt-0.5 sm:mt-1">
                         <span className="text-[10px] font-bold text-red-800 bg-red-50 border border-red-200/60 px-2 py-0.5 rounded-md">
-                          {bundle.reelCount}+ Reels
+                          {bundle.unitLabel || `${bundle.reelCount}+ Reels`}
                         </span>
                         <span className="text-xs sm:text-sm font-black text-slate-950">
                           ₹{bundle.personalPrice || 49}
@@ -776,7 +776,7 @@ export default function ShopClient({
 
                   <span className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 px-1.5 py-0.5 sm:px-2 rounded text-[9px] sm:text-[10px] font-bold bg-zinc-950/90 text-white border border-white/15 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    <span>{getCardResolutionBadge(bundle.resolution)}</span>
+                    <span>{bundle.specBadge || getCardResolutionBadge(bundle.resolution)}</span>
                   </span>
                 </Link>
 
@@ -807,7 +807,7 @@ export default function ShopClient({
 
                     <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap">
                       <span className="px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-bold bg-red-50 text-red-700 border border-red-200/70">
-                        {bundle.reelCount}+ Reels
+                        {bundle.unitLabel || `${bundle.reelCount}+ Reels`}
                       </span>
                       <span className="px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-semibold bg-zinc-100 text-zinc-600 flex items-center gap-0.5">
                         <Film className="w-2.5 h-2.5" />

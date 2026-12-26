@@ -15,6 +15,7 @@ import {
   verifyAdminPasswordCandidate,
   verifyPasswordProofToken,
 } from '@/lib/adminAuth';
+import { getAdminSecuritySettings } from '@/lib/growthSuiteStore';
 import { sendAdminLoginOtpEmail } from '@/lib/orderEmailDelivery';
 
 const ALLOWED_METHODS = 'GET, POST, OPTIONS';
@@ -80,6 +81,20 @@ export async function POST(request: Request) {
         return NextResponse.json(
           { success: false, error: 'Invalid admin password.' },
           { status: 401, headers: corsHeaders }
+        );
+      }
+
+      const securitySettings = await getAdminSecuritySettings();
+      if (!securitySettings.otpEnabled) {
+        const { token, expiresAt } = createAdminSessionToken();
+        return NextResponse.json(
+          {
+            success: true,
+            otpRequired: false,
+            sessionToken: token,
+            expiresAt,
+          },
+          { status: 200, headers: corsHeaders }
         );
       }
 
@@ -152,9 +167,11 @@ export async function POST(request: Request) {
         );
       }
 
+      const securitySettings = await getAdminSecuritySettings();
       const challenge = createAdminOtpChallenge();
       const emailResult = await sendAdminLoginOtpEmail({
         otp: challenge.otp,
+        recipientEmail: securitySettings.otpRecipientEmail || undefined,
         expiresInMinutes: 10,
         ipAddress: ip,
         userAgent: request.headers.get('user-agent') || 'Unknown Browser',

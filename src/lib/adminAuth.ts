@@ -72,11 +72,19 @@ function getSigningSeed(): string {
     .join('|');
 }
 
-function getScopedSigningKey(purpose: string): string {
+function getEphemeralAdminSeed(): string {
+  const g = globalThis as typeof globalThis & { __vzAdminEphemeralSeed?: string };
+  if (!g.__vzAdminEphemeralSeed) {
+    g.__vzAdminEphemeralSeed = crypto.randomBytes(32).toString('hex');
+  }
+  return g.__vzAdminEphemeralSeed;
+}
+
+export function getScopedSigningKey(purpose: string): string {
   const seed = getSigningSeed();
   return crypto
     .createHash('sha256')
-    .update(`${purpose}:${seed || 'ephemeral-fallback'}`)
+    .update(`${purpose}:${seed || getEphemeralAdminSeed()}`)
     .digest('hex');
 }
 

@@ -8,8 +8,43 @@ import { getAdminAuthFailure, getAdminCorsHeaders } from '@/lib/adminAuth';
 export const maxDuration = 120;
 
 const ALLOWED_METHODS = 'GET, POST, DELETE, OPTIONS';
-const MAX_IMAGE_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB max per image
-const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB max per preview video or GIF
+const STORE_QUOTA_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB (5,368,709,120 bytes)
+const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;  // 10 MB max per image
+const MAX_VIDEO_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB max per preview video or GIF
+
+async function fetchHostingerHealthStats(cfg: { endpoint: string; secret: string }) {
+  const separator = cfg.endpoint.includes('?') ? '&' : '?';
+  const healthRes = await fetch(`${cfg.endpoint}${separator}action=health`, {
+    method: 'GET',
+    headers: { 'X-Media-Secret': cfg.secret },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
+  });
+  const healthJson = await healthRes.json().catch(() => null);
+  const usedBytes = Number(healthJson?.usedBytes ?? 0);
+  const quotaBytes = Number(healthJson?.quotaBytes ?? STORE_QUOTA_BYTES);
+  const remainingBytes = Math.max(0, Number(healthJson?.remainingBytes ?? quotaBytes - usedBytes));
+  const usedPercent =
+    quotaBytes > 0 ? Number(((usedBytes / quotaBytes) * 100).toFixed(2)) : 0;
+  return {
+    ok: Boolean(healthRes.ok && healthJson?.ok),
+    status: healthRes.status,
+    error: healthRes.ok ? undefined : healthJson?.error || `HTTP ${healthRes.status}`,
+    freeSpaceMb: healthJson?.freeSpaceMb ?? null,
+    usedBytes,
+    quotaBytes,
+    remainingBytes,
+    usedPercent,
+    imageBytes: Number(healthJson?.imageBytes ?? 0),
+    imageCount: Number(healthJson?.imageCount ?? 0),
+    videoBytes: Number(healthJson?.videoBytes ?? 0),
+    videoCount: Number(healthJson?.videoCount ?? 0),
+    fileCount: Number(healthJson?.fileCount ?? 0),
+    limitReached: Boolean(healthJson?.limitReached || usedBytes >= quotaBytes),
+    maxImageMb: 10,
+    maxVideoMb: 100,
+  };
+}
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
@@ -238,6 +273,39 @@ export async function GET(request: Request) {
       (searchParams.get('kind') || 'image').trim().toLowerCase() === 'video'
         ? 'video'
         : 'image';
+    const maxBytes = kind === 'video' ? MAX_VIDEO_UPLOAD_BYTES : MAX_IMAGE_UPLOAD_BYTES;
+    const fileSize = Math.max(0, Number(searchParams.get('fileSize') || 0));
+
+    if (fileSize > maxBytes) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            kind === 'video'
+              ? 'Preview video/GIF exceeds the 100 MB maximum upload limit.'
+              : 'Image exceeds the 10 MB maximum upload limit.',
+        },
+        { status: 413, headers: corsHeaders }
+      );
+    }
+
+    if (fileSize > 0) {
+      try {
+        const stats = await fetchHostingerHealthStats(cfg);
+        if (stats.ok && (stats.limitReached || stats.usedBytes + fileSize > stats.quotaBytes)) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'Store storage quota exceeded (5 GB max). Delete unused files to free space.',
+              usedBytes: stats.usedBytes,
+              quotaBytes: stats.quotaBytes,
+            },
+            { status: 507, headers: corsHeaders }
+          );
+        }
+      } catch {}
+    }
+
     const defaultFolder = kind === 'video' ? 'product-videos' : 'products';
     const folder = sanitizeSegment(
       searchParams.get('folder') || defaultFolder,
@@ -259,7 +327,8 @@ export async function GET(request: Request) {
         uploadExp: exp,
         folder,
         kind,
-        maxBytes: kind === 'video' ? MAX_VIDEO_UPLOAD_BYTES : MAX_IMAGE_UPLOAD_BYTES,
+        maxBytes,
+        quotaBytes: STORE_QUOTA_BYTES,
       },
       { headers: corsHeaders }
     );
@@ -272,34 +341,38 @@ export async function GET(request: Request) {
         configured: true,
         provider: 'hostinger',
         host: cfg.publicHost || cfg.endpointHost,
-        maxImageMb: 25,
-        maxVideoMb: 50,
+        quotaBytes: STORE_QUOTA_BYTES,
+        maxImageMb: 10,
+        maxVideoMb: 100,
       },
       { headers: corsHeaders }
     );
   }
 
   try {
-    const separator = cfg.endpoint.includes('?') ? '&' : '?';
-    const healthRes = await fetch(`${cfg.endpoint}${separator}action=health`, {
-      method: 'GET',
-      headers: { 'X-Media-Secret': cfg.secret },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(8000),
-    });
-    const healthJson = await healthRes.json().catch(() => null);
+    const stats = await fetchHostingerHealthStats(cfg);
 
     return NextResponse.json(
       {
         success: true,
         configured: true,
-        connected: Boolean(healthRes.ok && healthJson?.ok),
+        connected: stats.ok,
         provider: 'hostinger',
         host: cfg.publicHost || cfg.endpointHost,
-        freeSpaceMb: healthJson?.freeSpaceMb ?? null,
-        maxImageMb: healthJson?.maxImageMb ?? 25,
-        maxVideoMb: healthJson?.maxVideoMb ?? 50,
-        error: healthRes.ok ? undefined : healthJson?.error || `HTTP ${healthRes.status}`,
+        freeSpaceMb: stats.freeSpaceMb,
+        usedBytes: stats.usedBytes,
+        quotaBytes: stats.quotaBytes,
+        remainingBytes: stats.remainingBytes,
+        usedPercent: stats.usedPercent,
+        imageBytes: stats.imageBytes,
+        imageCount: stats.imageCount,
+        videoBytes: stats.videoBytes,
+        videoCount: stats.videoCount,
+        fileCount: stats.fileCount,
+        limitReached: stats.limitReached,
+        maxImageMb: 10,
+        maxVideoMb: 100,
+        error: stats.error,
       },
       { headers: corsHeaders }
     );
@@ -376,7 +449,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             success: false,
-            error: 'Preview video/GIF exceeds the 50 MB maximum upload limit.',
+            error: 'Preview video/GIF exceeds the 100 MB maximum upload limit.',
           },
           { status: 413, headers: corsHeaders }
         );
@@ -400,7 +473,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             success: false,
-            error: 'Image exceeds the 25 MB maximum upload limit.',
+            error: 'Image exceeds the 10 MB maximum upload limit.',
           },
           { status: 413, headers: corsHeaders }
         );
@@ -413,6 +486,22 @@ export async function POST(request: Request) {
         );
       }
     }
+
+    // Hard 5 GB total store quota enforcement on proxy upload path
+    try {
+      const stats = await fetchHostingerHealthStats(cfg);
+      if (stats.ok && (stats.limitReached || stats.usedBytes + uploaded.size > stats.quotaBytes)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Store storage quota exceeded (5 GB max). Delete unused files before uploading.',
+            usedBytes: stats.usedBytes,
+            quotaBytes: stats.quotaBytes,
+          },
+          { status: 507, headers: corsHeaders }
+        );
+      }
+    } catch {}
 
     const defaultFolder = kind === 'video' ? 'product-videos' : 'products';
     const folder = sanitizeSegment(String(form.get('folder') || defaultFolder), defaultFolder);

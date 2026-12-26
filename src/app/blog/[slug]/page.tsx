@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { BLOG_POSTS, getBlogPostBySlug } from '@/data/blogPosts';
+import { listCustomBlogPosts } from '@/lib/growthSuiteStore';
 import { BUNDLE_PRODUCTS } from '@/data/bundles';
 import { BlogAttributionMount, BlogProductCta } from '@/components/BlogProductCta';
 import {
@@ -33,13 +34,22 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const post = getBlogPostBySlug(slug);
-
-  if (!post) {
+  const staticPost = getBlogPostBySlug(slug);
+  if (!staticPost) {
+    const customPosts = await listCustomBlogPosts().catch(() => []);
+    const custom = customPosts.find((p) => p.published !== false && p.slug === slug);
+    if (custom) {
+      return {
+        title: custom.title,
+        description: custom.excerpt || custom.title,
+        alternates: { canonical: `${SITE_URL}/blog/${custom.slug}` },
+      };
+    }
     return {
       title: 'Article Not Found | Vaultzet',
     };
   }
+  const post = staticPost;
 
   const canonicalUrl = `${SITE_URL}/blog/${post.slug}`;
   const ogImage = post.coverImage.startsWith('http')
@@ -101,7 +111,33 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const post = getBlogPostBySlug(slug);
 
   if (!post) {
-    notFound();
+    const customPosts = await listCustomBlogPosts().catch(() => []);
+    const custom = customPosts.find((p) => p.published !== false && p.slug === slug);
+    if (!custom) notFound();
+    return (
+      <div className="min-h-screen bg-transparent py-10 px-4">
+        <article className="max-w-3xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-10 space-y-6">
+          <Link href="/blog" className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:underline">
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to Blog
+          </Link>
+          <div className="space-y-2">
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 text-[10px] font-black uppercase">
+              {custom.category || 'Growth Guides'}
+            </span>
+            <h1 className="text-2xl sm:text-4xl font-black text-slate-950 leading-tight">{custom.title}</h1>
+            <div className="flex items-center gap-2 pt-2 text-xs text-slate-500">
+              <img src={custom.authorAvatar || '/logo.webp'} alt={custom.authorName || 'Vaultzet'} className="w-6 h-6 rounded-full object-contain bg-slate-950 p-0.5" />
+              <span className="font-bold text-slate-800">{custom.authorName || 'Vaultzet Editorial'}</span>
+              <span>· {String(custom.createdAt || '').slice(0, 10)}</span>
+            </div>
+          </div>
+          {custom.coverImage && (
+            <img src={custom.coverImage} alt={custom.title} className="w-full rounded-2xl object-cover max-h-[420px] border border-slate-200" />
+          )}
+          <div className="prose prose-slate max-w-none text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: custom.contentHtml || '' }} />
+        </article>
+      </div>
+    );
   }
 
   const primaryProduct = post.primaryProductSlug

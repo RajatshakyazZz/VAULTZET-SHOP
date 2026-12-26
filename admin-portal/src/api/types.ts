@@ -97,6 +97,35 @@ export const ProductSchema = z.object({
       })
     )
     .optional(),
+  product_type: z
+    .enum([
+      'reels_bundle',
+      'digital_product',
+      'course',
+      'ebook',
+      'template',
+      'software',
+      'printable',
+    ])
+    .optional(),
+  unit_label: z.string().optional(),
+  format_label: z.string().optional(),
+  spec_badge: z.string().optional(),
+  delivery_label: z.string().optional(),
+  pricing_plans: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        price: z.number(),
+        regular_price: z.number().optional(),
+        badge: z.string().optional(),
+        description: z.string().optional(),
+        features: z.array(z.string()).optional(),
+        drive_link_override: z.string().optional(),
+      })
+    )
+    .optional(),
 });
 export type Product = z.infer<typeof ProductSchema>;
 

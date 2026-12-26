@@ -87,10 +87,13 @@ interface MetaCredentials {
   pixelId: string;
   accessToken: string;
   testEventCode?: string;
+  enabled?: boolean;
+  trackPurchase?: boolean;
 }
 
 /**
- * Resolves Meta credentials from Environment Variables or Firestore store_settings/meta_pixel.
+ * Resolves Meta credentials from dynamic DB settings (growth_private/tracking_secrets + store_settings/meta_pixel)
+ * with environment variable fallback so Admin Panel changes apply with zero redeploy.
  */
 export async function getMetaCredentials(): Promise<MetaCredentials | null> {
   let pixelId = (
@@ -113,7 +116,25 @@ export async function getMetaCredentials(): Promise<MetaCredentials | null> {
     ''
   ).trim();
 
-  // If accessToken missing, check Firestore store_settings
+  let enabled = true;
+  let trackPurchase = true;
+
+  try {
+    const { getDynamicTrackingConfig, getTrackingCapiToken } = await import('@/lib/growthSuiteStore');
+    const [cfg, storedToken] = await Promise.all([
+      getDynamicTrackingConfig(),
+      getTrackingCapiToken(),
+    ]);
+    enabled = cfg.enabled !== false;
+    trackPurchase = cfg.track_purchase !== false;
+    if (cfg.pixel_id) pixelId = cfg.pixel_id;
+    if (cfg.test_event_code) testEventCode = cfg.test_event_code;
+    if (storedToken) accessToken = storedToken;
+  } catch (err) {
+    console.warn('[Meta CAPI] Could not read dynamic tracking config:', err);
+  }
+
+  // Legacy fallback check in Firestore store_settings/meta_pixel
   if (!accessToken && db) {
     try {
       const snap = await getDoc(doc(db, 'store_settings', 'meta_pixel'));
@@ -147,6 +168,8 @@ export async function getMetaCredentials(): Promise<MetaCredentials | null> {
     pixelId,
     accessToken,
     testEventCode: testEventCode || undefined,
+    enabled,
+    trackPurchase,
   };
 }
 
@@ -158,6 +181,14 @@ export async function sendMetaCapiPurchase(params: MetaPurchaseEventParams): Pro
   const eventId = `purchase_${params.orderId}`;
 
   const creds = await getMetaCredentials();
+  if (creds && (creds.enabled === false || creds.trackPurchase === false)) {
+    return {
+      success: false,
+      eventId,
+      skipped: true,
+      error: 'META_CAPI_PURCHASE_DISABLED_IN_SETTINGS',
+    };
+  }
   const dedicatedToken = (
     process.env.KIDS_SHEET_META_CAPI_TOKEN ||
     process.env.NEXT_PUBLIC_KIDS_SHEET_META_CAPI_TOKEN ||
@@ -239,7 +270,7 @@ export async function sendMetaCapiPurchase(params: MetaPurchaseEventParams): Pro
     requestBody.test_event_code = activeTestCode;
   }
 
-  const endpoint = `https://graph.facebook.com/v19.0/${activePixelId}/events?access_token=${encodeURIComponent(resolvedAccessToken)}`;
+  const endpoint = `https://graph.facebook.com/v21.0/${activePixelId}/events?access_token=${encodeURIComponent(resolvedAccessToken)}`;
 
   // Retry up to 2 times on transient network / 5xx errors with exponential backoff
   let lastError = '';

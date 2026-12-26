@@ -31,7 +31,42 @@ import {
 export default function SettingsIntegrations() {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
-  const [activeTab, setActiveTab] = useState<'pg' | 'meta' | 'analytics' | 'seo' | 'cache'>('pg');
+  const [activeTab, setActiveTab] = useState<'pg' | 'meta' | 'analytics' | 'seo' | 'cache' | 'security' | 'telegram'>('pg');
+  const [secLoading, setSecLoading] = useState(false);
+  const [secForm, setSecForm] = useState({ otpEnabled: false, otpRecipientEmail: '', smtpConfigured: false });
+  const [tgLoading, setTgLoading] = useState(false);
+  const [tgOwnerLocked, setTgOwnerLocked] = useState(true);
+  const [tgExtraIds, setTgExtraIds] = useState<string[]>([]);
+  const [tgNewId, setTgNewId] = useState('');
+
+  React.useEffect(() => {
+    if (activeTab === 'security') {
+      setSecLoading(true);
+      fetch(`${portalApi.getStoreApiBase()}/api/admin/security`, { headers: portalApi.getAdminHeaders() })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.success) {
+            setSecForm({
+              otpEnabled: Boolean(d.otpEnabled),
+              otpRecipientEmail: d.otpRecipientEmail || '',
+              smtpConfigured: Boolean(d.smtpConfigured),
+            });
+          }
+        })
+        .finally(() => setSecLoading(false));
+    } else if (activeTab === 'telegram') {
+      setTgLoading(true);
+      fetch(`${portalApi.getStoreApiBase()}/api/admin/telegram`, { headers: portalApi.getAdminHeaders() })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.success) {
+            setTgOwnerLocked(Boolean(d.ownerLocked));
+            setTgExtraIds(Array.isArray(d.extraAdminChatIds) ? d.extraAdminChatIds : []);
+          }
+        })
+        .finally(() => setTgLoading(false));
+    }
+  }, [activeTab]);
 
   // Queries
   const {
@@ -205,6 +240,8 @@ export default function SettingsIntegrations() {
           { id: 'analytics', label: 'MMC Analytics', icon: Users, color: 'text-emerald-700' },
           { id: 'seo', label: 'RankMath SEO', icon: Search, color: 'text-amber-700' },
           { id: 'cache', label: 'LiteSpeed Cache', icon: Zap, color: 'text-red-700' },
+          { id: 'security', label: 'Admin Security / OTP', icon: ShieldCheck, color: 'text-emerald-700' },
+          { id: 'telegram', label: 'Telegram Admins', icon: Lock, color: 'text-blue-700' },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -697,6 +734,181 @@ export default function SettingsIntegrations() {
                 <span>{updateLiteSpeedMutation.isPending ? 'Saving...' : 'Save LiteSpeed Config'}</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 6: ADMIN LOGIN SECURITY (2-STEP EMAIL OTP TOGGLE) */}
+      {activeTab === 'security' && (
+        <div className="p-6 rounded-lg bg-white border border-zinc-200 space-y-5 max-w-2xl">
+          <div>
+            <h3 className="text-base font-bold text-zinc-950 flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-emerald-600" />
+              Admin Login 2-Step Email OTP
+            </h3>
+            <p className="text-xs text-zinc-500 mt-1">
+              Password-only login is enabled by default. Turn 2-step Email OTP ON when you want an extra 6-digit login code emailed to your Gmail.
+            </p>
+          </div>
+
+          <label className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-between cursor-pointer">
+            <div>
+              <div className="text-xs font-bold text-zinc-950">Require 6-Digit Email OTP on Admin Login</div>
+              <div className="text-[11px] text-zinc-500 mt-0.5">
+                {secForm.otpEnabled ? 'Currently ON — Password + Gmail OTP required' : 'Currently OFF — Password-only login'}
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={secForm.otpEnabled}
+              onChange={(e) => setSecForm({ ...secForm, otpEnabled: e.target.checked })}
+              className="w-4 h-4 accent-red-600"
+            />
+          </label>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-zinc-700 block">OTP Recipient Gmail Address</label>
+            <input
+              type="email"
+              placeholder="yourname@gmail.com"
+              value={secForm.otpRecipientEmail}
+              onChange={(e) => setSecForm({ ...secForm, otpRecipientEmail: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-md border border-zinc-300 text-xs font-mono"
+            />
+            <p className="text-[11px] text-zinc-500">
+              No hardcoded fallback address is stored in code. SMTP Status:{' '}
+              <strong className={secForm.smtpConfigured ? 'text-emerald-700' : 'text-amber-700'}>
+                {secForm.smtpConfigured ? 'Configured' : 'Missing SMTP_PASS env var'}
+              </strong>
+            </p>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={secLoading}
+              onClick={async () => {
+                setSecLoading(true);
+                try {
+                  const res = await fetch(`${portalApi.getStoreApiBase()}/api/admin/security`, {
+                    method: 'POST',
+                    headers: portalApi.getAdminHeaders(),
+                    body: JSON.stringify({
+                      otpEnabled: secForm.otpEnabled,
+                      otpRecipientEmail: secForm.otpRecipientEmail,
+                    }),
+                  });
+                  const d = await res.json();
+                  if (!res.ok || !d?.success) throw new Error(d?.error || 'Failed');
+                  addToast({ type: 'success', title: 'Security Saved', message: `2-Step Email OTP is now ${d.otpEnabled ? 'ON' : 'OFF'}.` });
+                } catch (err: any) {
+                  addToast({ type: 'error', title: 'Save Failed', message: err?.message });
+                } finally {
+                  setSecLoading(false);
+                }
+              }}
+              className="px-5 py-2.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-bold inline-flex items-center gap-2"
+            >
+              <Save className="w-4 h-4" />
+              Save Security Settings
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 7: TELEGRAM EXTRA ADMIN CHAT IDs */}
+      {activeTab === 'telegram' && (
+        <div className="p-6 rounded-lg bg-white border border-zinc-200 space-y-5 max-w-2xl">
+          <div className="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <h3 className="text-base font-bold text-zinc-950 flex items-center gap-2">
+                <Lock className="w-5 h-5 text-blue-600" />
+                Telegram Admin Chat IDs
+              </h3>
+              <p className="text-xs text-zinc-500 mt-1">
+                Add or remove extra team Telegram chat IDs who should receive instant sale & bot alerts.
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-extrabold text-emerald-700 inline-flex items-center gap-1">
+              <ShieldCheck className="w-3 h-3" />
+              {tgOwnerLocked ? 'Owner Chat ID: Locked Server-Side' : 'Owner Protected'}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-md bg-zinc-50 border border-zinc-200 text-[11px] text-zinc-600">
+            For security, <code>TELEGRAM_OWNER_CHAT_ID</code> is kept strictly server-side and is never exposed to the Admin UI.
+          </div>
+
+          <div className="flex gap-2">
+            <input
+              type="text"
+              placeholder="Numeric Telegram Chat ID (e.g. 6206169480)"
+              value={tgNewId}
+              onChange={(e) => setTgNewId(e.target.value.replace(/[^0-9-]/g, ''))}
+              className="flex-1 px-3.5 py-2 rounded-md border border-zinc-300 text-xs font-mono"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const id = tgNewId.trim();
+                if (!/^-?\d{5,18}$/.test(id)) {
+                  addToast({ type: 'error', title: 'Invalid ID', message: 'Enter a valid numeric Telegram chat ID.' });
+                  return;
+                }
+                if (!tgExtraIds.includes(id)) setTgExtraIds((p) => [...p, id]);
+                setTgNewId('');
+              }}
+              className="px-4 py-2 rounded-md bg-zinc-950 text-white text-xs font-bold"
+            >
+              Add ID
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {tgExtraIds.map((id) => (
+              <div key={id} className="px-3.5 py-2.5 rounded-md border border-zinc-200 bg-zinc-50 flex items-center justify-between text-xs font-mono">
+                <span>{id}</span>
+                <button
+                  type="button"
+                  onClick={() => setTgExtraIds((p) => p.filter((x) => x !== id))}
+                  className="text-red-600 font-bold text-[11px] hover:underline font-sans"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+            {tgExtraIds.length === 0 && (
+              <p className="text-xs text-zinc-500">No extra admin chat IDs added yet.</p>
+            )}
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={tgLoading}
+              onClick={async () => {
+                setTgLoading(true);
+                try {
+                  const res = await fetch(`${portalApi.getStoreApiBase()}/api/admin/telegram`, {
+                    method: 'POST',
+                    headers: portalApi.getAdminHeaders(),
+                    body: JSON.stringify({ extraAdminChatIds: tgExtraIds }),
+                  });
+                  const d = await res.json();
+                  if (!res.ok || !d?.success) throw new Error(d?.error || 'Failed');
+                  setTgExtraIds(d.extraAdminChatIds || []);
+                  addToast({ type: 'success', title: 'Telegram Admins Updated', message: 'Extra admin chat IDs saved securely.' });
+                } catch (err: any) {
+                  addToast({ type: 'error', title: 'Save Failed', message: err?.message });
+                } finally {
+                  setTgLoading(false);
+                }
+              }}
+              className="px-5 py-2.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-bold inline-flex items-center gap-2"
+            >
+              <Save className="w-4 h-4" />
+              Save Telegram IDs
+            </button>
           </div>
         </div>
       )}

@@ -43,7 +43,7 @@ import {
   getCachedKidsSheetLandingConfig,
   type KidsSheetLandingConfig,
 } from '@/lib/kidsSheet';
-import type { OrderBumpItem } from '@/types';
+import type { CartItem, OrderBumpItem } from '@/types';
 import { track, getMetaAttributionData, setKidsMetaPixelIdInBrowser } from '@/lib/analytics';
 import {
   attachCashfreePendingRecovery,
@@ -52,6 +52,7 @@ import {
 import { resolveBundleSlug, isEligibleForFreeBundleGift } from '@/lib/bundleResolver';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
 import { SUPPORTED_PAYMENT_METHODS, UPI_APPS_LIST_TEXT } from '@/data/paymentMethods';
+import { resolveBumpRulesForContext, type OrderBumpRule } from '@/lib/growthSuiteShared';
 
 declare global {
   interface Window {
@@ -425,6 +426,27 @@ function CheckoutContent() {
   }, [isKidsSheetContext]);
 
   const [selectedBumps, setSelectedBumps] = useState<OrderBumpItem[]>([]);
+  const [dynamicBumpRules, setDynamicBumpRules] = useState<OrderBumpRule[]>([]);
+
+  useEffect(() => {
+    if (isKidsSheetContext) return;
+    let active = true;
+    const cached = (typeof window !== 'undefined' && (window as any).__vzPublicConfig?.growthOffers?.bumpRules) || null;
+    if (Array.isArray(cached) && cached.length > 0) {
+      setDynamicBumpRules(cached);
+    }
+    fetch('/api/store/public-config', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (active && Array.isArray(d?.growthOffers?.bumpRules)) {
+          setDynamicBumpRules(d.growthOffers.bumpRules);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isKidsSheetContext]);
 
   // Hydrate stored multi-add-on bumps ONLY for Sheru / GTA / 600K funnels (never leak onto Kids Sheet or other bundles)
   useEffect(() => {
@@ -479,14 +501,51 @@ function CheckoutContent() {
       : null;
 
   const fallbackOrderBump = getOrderBumpForContext(checkoutItems, buyNowItem, productParam);
+  const cartSlugsForBump = checkoutItems
+    .map((i) => i?.product?.slug || '')
+    .filter(Boolean);
+  const matchedDynamicRules = !isKidsSheetContext
+    ? resolveBumpRulesForContext(dynamicBumpRules, {
+        productSlug: productParam || buyNowItem?.product?.slug || null,
+        pathname: '/checkout',
+        cartSlugs: cartSlugsForBump,
+      })
+    : [];
+  const dynamicFirstBump: OrderBumpItem | null =
+    matchedDynamicRules.length > 0
+      ? {
+          id: matchedDynamicRules[0].id,
+          slug: matchedDynamicRules[0].linkedProductSlug || matchedDynamicRules[0].id,
+          title: matchedDynamicRules[0].title,
+          subtitle: matchedDynamicRules[0].subtitle || 'Exclusive one-time checkout add-on!',
+          originalPrice: Number(matchedDynamicRules[0].originalPrice || matchedDynamicRules[0].offerPrice || 0),
+          discountPrice: Number(matchedDynamicRules[0].offerPrice || 0),
+          discountPercentage:
+            matchedDynamicRules[0].originalPrice > 0
+              ? Math.max(
+                  0,
+                  Math.round(
+                    ((matchedDynamicRules[0].originalPrice - matchedDynamicRules[0].offerPrice) /
+                      matchedDynamicRules[0].originalPrice) *
+                      100
+                  )
+                )
+              : 0,
+          thumbnail: matchedDynamicRules[0].thumbnail || '/og-banner.webp',
+          reelCount: 0,
+        }
+      : null;
+
   // Strictly NEVER show Sheru Bhai or unrelated fallback bump while Kids Sheet config loads
   const checkoutOrderBump: OrderBumpItem | null = isKidsSheetContext
     ? kidsSheetBump
-    : fallbackOrderBump;
+    : dynamicFirstBump || fallbackOrderBump;
 
   const activeBumps: OrderBumpItem[] =
     isKidsSheetContext
       ? (orderBumpAdded && kidsSheetBump ? [kidsSheetBump] : [])
+      : dynamicFirstBump
+      ? (orderBumpAdded ? [dynamicFirstBump] : [])
       : orderBumpAdded && selectedBumps.length > 0
       ? selectedBumps
       : isSheruContext

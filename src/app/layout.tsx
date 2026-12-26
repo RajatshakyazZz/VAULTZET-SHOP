@@ -31,7 +31,9 @@ import AnalyticsTracker from '@/components/AnalyticsTracker';
 import MetaPixelScript from '@/components/MetaPixelScript';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
+import GrowthRuntime from '@/components/GrowthRuntime';
 import { getLiveStoreMetrics } from '@/lib/storeMetrics';
+import { getSeoVerificationConfig } from '@/lib/growthSuiteStore';
 
 // Vaultzet Store canonical production configuration
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop';
@@ -50,7 +52,12 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const metrics = await getLiveStoreMetrics();
+  const [metrics, seoVerify] = await Promise.all([
+    getLiveStoreMetrics(),
+    getSeoVerificationConfig().catch(() => ({ google: '', bing: '' })),
+  ]);
+  const dynamicGsc = seoVerify.google || GSC_VERIFICATION;
+  const dynamicBing = seoVerify.bing || BING_VERIFICATION;
   return {
     metadataBase: new URL(SITE_URL),
     title: {
@@ -125,8 +132,8 @@ export async function generateMetadata(): Promise<Metadata> {
       apple: '/logo.png',
     },
     verification: {
-      google: GSC_VERIFICATION,
-      ...(BING_VERIFICATION ? { other: { 'msvalidate.01': BING_VERIFICATION } } : {}),
+      google: dynamicGsc,
+      ...(dynamicBing ? { other: { 'msvalidate.01': dynamicBing } } : {}),
     },
     formatDetection: {
       telephone: false,
@@ -284,6 +291,7 @@ export default function RootLayout({
               <FloatingSheruButton />
               <MobileBottomNav />
               <WhatsAppButton />
+              <GrowthRuntime />
               <CookieConsentBanner />
             </CartProvider>
           </ResellerAuthProvider>

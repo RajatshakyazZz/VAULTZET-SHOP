@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import Script from 'next/script';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { isMetaPixelSuppressedPath } from '@/lib/analytics';
@@ -14,7 +14,58 @@ function MetaPixelScriptInner({ pixelId }: MetaPixelScriptProps) {
   const searchParams = useSearchParams();
   const searchString = searchParams?.toString() || '';
 
-  if (!pixelId || isMetaPixelSuppressedPath(pathname, searchString)) {
+  const isSuppressed = isMetaPixelSuppressedPath(pathname, searchString);
+
+  useEffect(() => {
+    if (isSuppressed) return;
+    const onReady = (e: Event) => {
+      const cfg = (e as CustomEvent)?.detail;
+      if (!cfg) return;
+      if (cfg.metaPixelEnabled && cfg.metaPixelId && typeof window.fbq === 'function') {
+        const cleanId = String(cfg.metaPixelId).replace(/\D/g, '');
+        if (cleanId) {
+          window.__vzInitedMetaPixels = window.__vzInitedMetaPixels || {};
+          if (!window.__vzInitedMetaPixels[cleanId]) {
+            window.__vzInitedMetaPixels[cleanId] = true;
+            window.__vzMetaPixelInited = cleanId;
+            window.fbq('init', cleanId);
+          }
+        }
+      }
+      if (cfg.ga4MeasurementId && typeof window.gtag === 'function') {
+        window.gtag('config', cfg.ga4MeasurementId, { send_page_view: false });
+      }
+      // Flush any early queued Meta Pixel events
+      const q = (window as any).__vzPendingMetaEvents;
+      if (Array.isArray(q) && q.length > 0) {
+        (window as any).__vzPendingMetaEvents = [];
+        for (const fn of q) {
+          try {
+            fn();
+          } catch {}
+        }
+      }
+    };
+    window.addEventListener('vz:tracking-ready', onReady);
+    // Safety fallback flush after 1500ms if public-config is slow
+    const fallback = setTimeout(() => {
+      const q = (window as any).__vzPendingMetaEvents;
+      if (Array.isArray(q) && q.length > 0) {
+        (window as any).__vzPendingMetaEvents = [];
+        for (const fn of q) {
+          try {
+            fn();
+          } catch {}
+        }
+      }
+    }, 1500);
+    return () => {
+      window.removeEventListener('vz:tracking-ready', onReady);
+      clearTimeout(fallback);
+    };
+  }, [isSuppressed]);
+
+  if (!pixelId || isSuppressed) {
     return null;
   }
 

@@ -26,6 +26,12 @@ export interface OrderEmailDeliveryParams {
   items: OrderEmailDeliveryItem[];
   orderSuccessUrl?: string;
   forceResend?: boolean;
+  templateOverrides?: {
+    deliverySubject?: string;
+    deliveryHeadline?: string;
+    deliveryIntro?: string;
+    deliveryFooter?: string;
+  };
 }
 
 export interface EmailDeliveryResult {
@@ -173,7 +179,7 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                 </span>
               </div>
               <h1 style="margin: 0; font-size: 26px; font-weight: 900; color: #ffffff; letter-spacing: -0.5px;">
-                Payment Confirmed! 🎉
+                ${params.templateOverrides?.deliveryHeadline || 'Payment Confirmed! 🎉'}
               </h1>
               <p style="margin: 8px 0 0 0; font-size: 14px; color: #94a3b8; font-weight: 500;">
                 Your lifetime Google Drive download links and receipt are ready.
@@ -190,7 +196,7 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                 Hi ${firstName},
               </p>
               <p style="margin: 0 0 22px 0; font-size: 14px; line-height: 1.6; color: #cbd5e1;">
-                Thank you for your purchase from <strong>VaultZet</strong>! Your transaction was completed successfully via Cashfree. You now have unlimited lifetime access to all reels and bonus files in your order.
+                ${params.templateOverrides?.deliveryIntro || 'Thank you for your purchase from <strong>VaultZet</strong>! Your transaction was completed successfully via Cashfree. You now have unlimited lifetime access to all reels and bonus files in your order.'}
               </p>
 
               <!-- Order Summary & Live Status Box -->
@@ -898,7 +904,6 @@ export async function sendMyOrderOtpEmail(params: {
   });
 }
 
-const DEFAULT_ADMIN_OTP_RECIPIENT = 'rajatshakya566@gmail.com';
 const DEFAULT_ADMIN_OTP_SENDER = 'support@vaultzet.shop';
 
 function getAdminOtpSmtpConfig(): HostingerSmtpConfig | null {
@@ -945,6 +950,7 @@ function getAdminOtpSmtpConfig(): HostingerSmtpConfig | null {
  */
 export async function sendAdminLoginOtpEmail(params: {
   otp: string;
+  recipientEmail?: string;
   expiresInMinutes?: number;
   ipAddress?: string;
   userAgent?: string;
@@ -960,7 +966,9 @@ export async function sendAdminLoginOtpEmail(params: {
   }
 
   const recipientEmail = (
-    process.env.ADMIN_OTP_RECIPIENT_EMAIL || DEFAULT_ADMIN_OTP_RECIPIENT
+    params.recipientEmail ||
+    process.env.ADMIN_OTP_RECIPIENT_EMAIL ||
+    ''
   )
     .trim()
     .toLowerCase();
@@ -968,7 +976,8 @@ export async function sendAdminLoginOtpEmail(params: {
   if (!recipientEmail || !recipientEmail.includes('@')) {
     return {
       success: false,
-      error: 'Admin recovery recipient email is not configured properly.',
+      error:
+        'Admin OTP recipient Gmail is not configured. Add it in Admin Settings -> Security or disable 2-Step OTP.',
     };
   }
 
@@ -1042,8 +1051,27 @@ export async function sendAdminLoginOtpEmail(params: {
 export async function sendOrderDeliveryEmail(
   params: OrderEmailDeliveryParams
 ): Promise<EmailDeliveryResult> {
-  const htmlContent = generateOrderEmailHtml(params);
-  const subject = `🎉 Order #${params.orderId} Confirmed: Your Download Links & Receipt - VaultZet`;
+  let overrides = params.templateOverrides;
+  if (!overrides && typeof window === 'undefined') {
+    try {
+      const { getEmailTemplateConfig } = await import('@/lib/growthSuiteStore');
+      const tpl = await getEmailTemplateConfig();
+      if (tpl) {
+        overrides = {
+          deliverySubject: tpl.deliverySubject,
+          deliveryHeadline: tpl.deliveryHeadline,
+          deliveryIntro: tpl.deliveryIntro,
+          deliveryFooter: tpl.deliveryFooter,
+        };
+      }
+    } catch {}
+  }
+
+  const htmlContent = generateOrderEmailHtml({ ...params, templateOverrides: overrides });
+  const rawSubject =
+    overrides?.deliverySubject ||
+    `🎉 Order #{{orderId}} Confirmed: Your Download Links & Receipt - VaultZet`;
+  const subject = rawSubject.replace(/\{\{orderId\}\}/g, params.orderId);
 
   return sendTransactionalEmail({
     to: params.customerEmail,

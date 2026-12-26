@@ -47,7 +47,10 @@ export default function Login() {
     const res = await verifyAdminPassword(password.trim());
     setIsLoading(false);
 
-    if (res.ok && res.passwordProof) {
+    if (res.ok && res.otpRequired === false) {
+      success('Access Granted', 'Welcome to Vaultzet Admin Portal.');
+      navigate('/');
+    } else if (res.ok && res.passwordProof) {
       setPasswordProof(res.passwordProof);
       setOtpChallengeToken('');
       setOtpCode('');

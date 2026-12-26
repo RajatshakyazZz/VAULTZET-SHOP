@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -19,6 +19,7 @@ import { useCart } from '@/context/CartContext';
 import { optimizeImageUrl } from '@/lib/imageOptimized';
 import { hasIncludedResellRights } from '@/lib/bundleResolver';
 import FreeBundleOfferBanner from '@/components/FreeBundleOfferBanner';
+import { resolveBumpRulesForContext, type OrderBumpRule } from '@/lib/growthSuiteShared';
 
 export default function CartPage() {
   const router = useRouter();
@@ -31,10 +32,33 @@ export default function CartPage() {
     removeFreeBundle,
     isQualifiedForFreeOffer,
     setIsFreeBundleModalOpen,
+    orderBumpAdded,
+    setOrderBumpAdded,
   } = useCart();
   const [couponCode, setCouponCode] = useState('');
   const [couponStatus, setCouponStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [isApplying, setIsApplying] = useState(false);
+  const [cartBumpRules, setCartBumpRules] = useState<OrderBumpRule[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/store/public-config', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (active && Array.isArray(d?.growthOffers?.bumpRules)) {
+          setCartBumpRules(d.growthOffers.bumpRules);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const matchedCartBumps = resolveBumpRulesForContext(cartBumpRules, {
+    pathname: '/cart',
+    cartSlugs: items.map((i) => i.product?.slug || '').filter(Boolean),
+  });
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,6 +149,51 @@ export default function CartPage() {
 
         {/* Special Offer Banner on Cart */}
         <FreeBundleOfferBanner variant="checkout" currentTotal={subtotal} />
+
+        {/* Dynamic /cart or universal Order Bump Offer */}
+        {items.length > 0 && matchedCartBumps.length > 0 && (
+          <div className="rounded-2xl border-2 border-dashed border-red-300 bg-red-50/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              {matchedCartBumps[0].thumbnail && (
+                <img
+                  src={matchedCartBumps[0].thumbnail}
+                  alt={matchedCartBumps[0].title}
+                  className="w-14 h-14 rounded-xl object-cover border border-red-200 shrink-0"
+                />
+              )}
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-black uppercase">
+                    {matchedCartBumps[0].badge || 'LIMITED OFFER'}
+                  </span>
+                  <span className="text-xs font-black text-red-700">
+                    Add for ₹{matchedCartBumps[0].offerPrice}{' '}
+                    <span className="line-through text-slate-400 font-semibold">
+                      ₹{matchedCartBumps[0].originalPrice}
+                    </span>
+                  </span>
+                </div>
+                <p className="text-sm font-black text-slate-950 truncate mt-0.5">
+                  {matchedCartBumps[0].title}
+                </p>
+                <p className="text-xs text-slate-600 truncate">
+                  {matchedCartBumps[0].subtitle}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOrderBumpAdded(!orderBumpAdded)}
+              className={`px-4 py-2.5 rounded-xl text-xs font-extrabold shrink-0 transition-colors ${
+                orderBumpAdded
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-red-600 hover:bg-red-700 text-white'
+              }`}
+            >
+              {orderBumpAdded ? '✓ Added to Checkout' : `+ Add for ₹${matchedCartBumps[0].offerPrice}`}
+            </button>
+          </div>
+        )}
 
         {/* =========================================================================
             2. EMPTY CART STATE

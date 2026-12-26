@@ -15,6 +15,7 @@ export interface AdminProfile {
 
 interface PasswordStepResult {
   ok: boolean;
+  otpRequired?: boolean;
   passwordProof?: string;
   cooldownSeconds?: number;
   error?: string;
@@ -143,9 +144,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ action: 'verify_password', key: trimmed }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success && data?.otpRequired === false && data?.sessionToken) {
+        const token = String(data.sessionToken);
+        const profile: AdminProfile = {
+          name: 'Vaultzet Administrator',
+          email: 'admin@vaultzet.shop',
+          role: 'SuperAdmin',
+          source: 'portal-key',
+        };
+        portalApi.setApiKey(token);
+        setApiKey(token);
+        setAdmin(profile);
+        localStorage.setItem('rb_portal_api_key', token);
+        localStorage.setItem('vaultzet_admin_key_cache', token);
+        localStorage.setItem('rb_portal_admin_profile', JSON.stringify(profile));
+        await logAdminAction({
+          adminEmail: profile.email,
+          action: 'PASSWORD_LOGIN',
+          module: 'Auth',
+          details: 'Admin authenticated (2-step OTP disabled in settings)',
+        }).catch(() => {});
+        return {
+          ok: true,
+          otpRequired: false,
+        };
+      }
       if (res.ok && data?.success && data?.passwordProof) {
         return {
           ok: true,
+          otpRequired: true,
           passwordProof: String(data.passwordProof),
           cooldownSeconds: Number(data.cooldownSeconds || 0),
         };

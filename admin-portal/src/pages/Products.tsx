@@ -33,6 +33,35 @@ import { formatCurrency } from '../lib/utils';
 import { useToast } from '../context/ToastContext';
 import DataTable, { Column } from '../components/common/DataTable';
 import ProductMediaFields from '../components/common/ProductMediaFields';
+import StorageUsageCard from '../components/common/StorageUsageCard';
+
+function dedupeCatalogProducts(list: Product[]): Product[] {
+  const byKey = new Map<string, Product>();
+  for (const p of list || []) {
+    if (!p || p.is_deleted || p.status === 'trash') continue;
+    const key = String(p.slug || p.id || '').trim().toLowerCase();
+    if (!key) continue;
+    const prev = byKey.get(key);
+    if (!prev) {
+      byKey.set(key, p);
+      continue;
+    }
+    const mergedFilesMap = new Map<string, NonNullable<Product['files']>[number]>();
+    for (const f of [...(prev.files || []), ...(p.files || [])]) {
+      if (f && f.file_url) mergedFilesMap.set(f.file_url, f);
+    }
+    byKey.set(key, {
+      ...prev,
+      ...p,
+      price: Number(p.price || prev.price || 0),
+      regular_price: Number(p.regular_price || prev.regular_price || 0),
+      featured_image: p.featured_image || prev.featured_image,
+      google_drive_link: p.google_drive_link || prev.google_drive_link,
+      files: Array.from(mergedFilesMap.values()),
+    });
+  }
+  return Array.from(byKey.values());
+}
 
 function isGta6AdminProduct(prod: Partial<Product>): boolean {
   const joined = `${prod.id || ''} ${prod.slug || ''} ${prod.name || ''}`.toLowerCase();
@@ -103,6 +132,12 @@ export default function Products() {
     is_trending: false,
     rating: 5,
     review_count: 443,
+    product_type: 'reels_bundle' as NonNullable<Product['product_type']>,
+    unit_label: '',
+    format_label: '',
+    spec_badge: '',
+    delivery_label: '',
+    pricing_plans: [] as NonNullable<Product['pricing_plans']>,
   });
 
   // ==========================================
@@ -137,6 +172,12 @@ export default function Products() {
     is_trending: boolean;
     rating: number;
     review_count: number;
+    product_type: NonNullable<Product['product_type']>;
+    unit_label: string;
+    format_label: string;
+    spec_badge: string;
+    delivery_label: string;
+    pricing_plans: NonNullable<Product['pricing_plans']>;
   }>({
     name: '',
     slug: '',
@@ -164,6 +205,12 @@ export default function Products() {
     is_trending: false,
     rating: 4.9,
     review_count: 350,
+    product_type: 'reels_bundle',
+    unit_label: '',
+    format_label: '',
+    spec_badge: '',
+    delivery_label: '',
+    pricing_plans: [],
   });
 
   // ==========================================
@@ -216,6 +263,12 @@ export default function Products() {
         is_trending: false,
         rating: 5,
         review_count: 443,
+        product_type: 'reels_bundle',
+        unit_label: '',
+        format_label: '',
+        spec_badge: '',
+        delivery_label: '',
+        pricing_plans: [],
       });
     },
     onError: (err: any) => error('Creation Failed', err.message || 'Could not save product.'),
@@ -353,6 +406,12 @@ export default function Products() {
       gallery_images_text: (prod.gallery_images || []).join('\n'),
       short_description: prod.short_description || '',
       description: prod.description || '',
+      product_type: prod.product_type || 'reels_bundle',
+      unit_label: prod.unit_label || '',
+      format_label: prod.format_label || '',
+      spec_badge: prod.spec_badge || '',
+      delivery_label: prod.delivery_label || '',
+      pricing_plans: Array.isArray(prod.pricing_plans) ? prod.pricing_plans : [],
       features_text: (prod.features || []).join('\n'),
       google_drive_link: driveLink,
       file_name: fileName,
@@ -510,6 +569,12 @@ export default function Products() {
       is_trending: editForm.is_trending,
       rating: Number(editForm.rating),
       review_count: Number(editForm.review_count),
+      product_type: editForm.product_type,
+      unit_label: editForm.unit_label.trim(),
+      format_label: editForm.format_label.trim(),
+      spec_badge: editForm.spec_badge.trim(),
+      delivery_label: editForm.delivery_label.trim(),
+      pricing_plans: editForm.product_type === 'course' ? editForm.pricing_plans : [],
     });
   };
 
@@ -684,17 +749,26 @@ export default function Products() {
       is_trending: createForm.is_trending,
       rating: Number(createForm.rating || 5),
       review_count: Number(createForm.review_count || 443),
+      product_type: createForm.product_type,
+      unit_label: createForm.unit_label.trim(),
+      format_label: createForm.format_label.trim(),
+      spec_badge: createForm.spec_badge.trim(),
+      delivery_label: createForm.delivery_label.trim(),
+      pricing_plans: createForm.product_type === 'course' ? createForm.pricing_plans : [],
       downloadable: true,
     });
   };
 
+  // Deduplicated unique products preserving all Drive links
+  const uniqueProducts = useMemo(() => dedupeCatalogProducts(products), [products]);
+
   // Filtered Products for Table
   const filteredProducts = useMemo(() => {
-    if (selectedCategoryFilter === 'all') return products;
-    return products.filter((p) =>
+    if (selectedCategoryFilter === 'all') return uniqueProducts;
+    return uniqueProducts.filter((p) =>
       p.categories?.some((c) => c.toLowerCase() === selectedCategoryFilter.toLowerCase())
     );
-  }, [products, selectedCategoryFilter]);
+  }, [uniqueProducts, selectedCategoryFilter]);
 
   // Filtered Categories
   const filteredCategories = useMemo(() => {
@@ -879,6 +953,9 @@ export default function Products() {
 
   return (
     <div className="space-y-6">
+      {/* Live Media Storage Quota Card (5 GB hard cap) */}
+      <StorageUsageCard />
+
       {/* Page Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
@@ -1467,6 +1544,53 @@ export default function Products() {
                     </div>
                   </div>
 
+                  {/* Universal Digital Product Type & Labels */}
+                  <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-bold text-zinc-600 mb-1">Product Type</label>
+                        <select
+                          value={editForm.product_type}
+                          onChange={(e) => setEditForm((prev) => ({ ...prev, product_type: e.target.value as any }))}
+                          className="w-full px-2.5 py-2 rounded bg-white border border-zinc-200 text-xs font-semibold"
+                        >
+                          <option value="reels_bundle">Reels Bundle</option>
+                          <option value="digital_product">Digital Product</option>
+                          <option value="course">Course (Multi-Tier Plans)</option>
+                          <option value="ebook">Ebook / PDF</option>
+                          <option value="template">Template</option>
+                          <option value="software">Software / Tool</option>
+                          <option value="printable">Printable</option>
+                        </select>
+                      </div>
+                      <input type="text" placeholder="Unit label (e.g. 12 Modules)" value={editForm.unit_label} onChange={(e) => setEditForm((p) => ({ ...p, unit_label: e.target.value }))} className="px-2.5 py-2 rounded bg-white border border-zinc-200 text-xs mt-4 sm:mt-5" />
+                      <input type="text" placeholder="Format (e.g. PDF + Video)" value={editForm.format_label} onChange={(e) => setEditForm((p) => ({ ...p, format_label: e.target.value }))} className="px-2.5 py-2 rounded bg-white border border-zinc-200 text-xs mt-0 sm:mt-5" />
+                      <input type="text" placeholder="Spec badge (e.g. Lifetime)" value={editForm.spec_badge} onChange={(e) => setEditForm((p) => ({ ...p, spec_badge: e.target.value }))} className="px-2.5 py-2 rounded bg-white border border-zinc-200 text-xs mt-0 sm:mt-5" />
+                      <input type="text" placeholder="Delivery (e.g. Instant Drive)" value={editForm.delivery_label} onChange={(e) => setEditForm((p) => ({ ...p, delivery_label: e.target.value }))} className="px-2.5 py-2 rounded bg-white border border-zinc-200 text-xs mt-0 sm:mt-5" />
+                    </div>
+                    {editForm.product_type === 'course' && (
+                      <div className="space-y-2 pt-2 border-t border-zinc-200">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-black text-zinc-800">Course Multi-Tier Pricing Plans</span>
+                          <button
+                            type="button"
+                            onClick={() => setEditForm((p) => ({ ...p, pricing_plans: [...(p.pricing_plans || []), { id: `plan_${Date.now()}`, name: 'Pro Plan', price: p.price || 199, regular_price: p.regular_price || 999, badge: '', drive_link_override: '' }] }))}
+                            className="px-2.5 py-1 rounded bg-zinc-950 text-white text-[10px] font-bold"
+                          >+ Add Plan Tier</button>
+                        </div>
+                        {(editForm.pricing_plans || []).map((pl, idx) => (
+                          <div key={pl.id || idx} className="grid grid-cols-1 sm:grid-cols-5 gap-2 p-2.5 rounded bg-white border border-zinc-200">
+                            <input placeholder="Plan Name" value={pl.name} onChange={(e) => { const next = [...editForm.pricing_plans]; next[idx] = { ...pl, name: e.target.value }; setEditForm((p) => ({ ...p, pricing_plans: next })); }} className="px-2 py-1 border rounded text-xs" />
+                            <input type="number" placeholder="Price ₹" value={pl.price} onChange={(e) => { const next = [...editForm.pricing_plans]; next[idx] = { ...pl, price: Number(e.target.value) }; setEditForm((p) => ({ ...p, pricing_plans: next })); }} className="px-2 py-1 border rounded text-xs font-bold" />
+                            <input type="number" placeholder="MRP ₹" value={pl.regular_price || 0} onChange={(e) => { const next = [...editForm.pricing_plans]; next[idx] = { ...pl, regular_price: Number(e.target.value) }; setEditForm((p) => ({ ...p, pricing_plans: next })); }} className="px-2 py-1 border rounded text-xs" />
+                            <input placeholder="Drive Link Override (Optional)" value={pl.drive_link_override || ''} onChange={(e) => { const next = [...editForm.pricing_plans]; next[idx] = { ...pl, drive_link_override: e.target.value }; setEditForm((p) => ({ ...p, pricing_plans: next })); }} className="px-2 py-1 border rounded text-[11px] font-mono" />
+                            <button type="button" onClick={() => setEditForm((p) => ({ ...p, pricing_plans: p.pricing_plans.filter((_, i) => i !== idx) }))} className="px-2 py-1 rounded border border-red-200 text-red-600 text-[11px] font-bold">Remove</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Pricing Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                     {/* Personal License */}
@@ -2031,10 +2155,10 @@ export default function Products() {
               <div className="flex items-center gap-3">
                 <img
                   src={
-                    createForm.featured_image ||
+                    editForm.featured_image ||
                     'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100'
                   }
-                  alt={createForm.name || 'New Product'}
+                  alt={editForm.name || 'New Product'}
                   className="w-12 h-12 rounded-md object-cover border border-zinc-300 shrink-0"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src =
@@ -2051,7 +2175,7 @@ export default function Products() {
                     </span>
                   </div>
                   <p className="text-xs text-zinc-500">
-                    New store URL: <code className="text-red-600">/product/{createForm.slug || 'bundle-slug'}</code>
+                    New store URL: <code className="text-red-600">/product/{editForm.slug || 'bundle-slug'}</code>
                   </p>
                 </div>
               </div>
@@ -2108,7 +2232,7 @@ export default function Products() {
                     : 'text-zinc-500 hover:text-zinc-950 bg-zinc-50'
                 }`}
               >
-                4. Google Drive Download Links ({createForm.drive_files.length})
+                4. Google Drive Download Links ({editForm.drive_files.length})
               </button>
             </div>
 
@@ -2126,14 +2250,14 @@ export default function Products() {
                       <input
                         type="text"
                         placeholder="e.g. 2000+ Stop Scrolling Reels Bundle"
-                        value={createForm.name}
+                        value={editForm.name}
                         onChange={(e) => {
                           const name = e.target.value;
                           const autoSlug = name
                             .toLowerCase()
                             .replace(/[^a-z0-9]+/g, '-')
                             .replace(/(^-|-$)+/g, '');
-                          setCreateForm((prev) => ({
+                          setEditForm((prev) => ({
                             ...prev,
                             name,
                             slug: prev.slug === '' || prev.slug === autoSlug.slice(0, -1) ? autoSlug : prev.slug,
@@ -2152,8 +2276,8 @@ export default function Products() {
                         <input
                           type="text"
                           placeholder="stop-scrolling-reels-bundle"
-                          value={createForm.slug}
-                          onChange={(e) => setCreateForm((prev) => ({ ...prev, slug: e.target.value }))}
+                          value={editForm.slug}
+                          onChange={(e) => setEditForm((prev) => ({ ...prev, slug: e.target.value }))}
                           className="w-full bg-transparent text-xs font-mono font-semibold text-red-600 focus:outline-none pl-1"
                         />
                       </div>
@@ -2167,8 +2291,8 @@ export default function Products() {
                         Primary Category *
                       </label>
                       <select
-                        value={createForm.category}
-                        onChange={(e) => setCreateForm((prev) => ({ ...prev, category: e.target.value }))}
+                        value={editForm.category}
+                        onChange={(e) => setEditForm((prev) => ({ ...prev, category: e.target.value }))}
                         className="w-full px-3 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       >
                         {categories.map((c) => (
@@ -2184,8 +2308,8 @@ export default function Products() {
                         Visibility Status
                       </label>
                       <select
-                        value={createForm.status}
-                        onChange={(e) => setCreateForm((prev) => ({ ...prev, status: e.target.value as any }))}
+                        value={editForm.status}
+                        onChange={(e) => setEditForm((prev) => ({ ...prev, status: e.target.value as any }))}
                         className="w-full px-3 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       >
                         <option value="publish">Publish (Visible to Buyers)</option>
@@ -2198,14 +2322,61 @@ export default function Products() {
                         Stock Status
                       </label>
                       <select
-                        value={createForm.stock_status}
-                        onChange={(e) => setCreateForm((prev) => ({ ...prev, stock_status: e.target.value as any }))}
+                        value={editForm.stock_status}
+                        onChange={(e) => setEditForm((prev) => ({ ...prev, stock_status: e.target.value as any }))}
                         className="w-full px-3 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       >
                         <option value="instock">In Stock</option>
                         <option value="outofstock">Out of Stock</option>
                       </select>
                     </div>
+                  </div>
+
+                  {/* Universal Digital Product Type & Labels */}
+                  <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-bold text-zinc-600 mb-1">Product Type</label>
+                        <select
+                          value={createForm.product_type}
+                          onChange={(e) => setCreateForm((prev) => ({ ...prev, product_type: e.target.value as any }))}
+                          className="w-full px-2.5 py-2 rounded bg-white border border-zinc-200 text-xs font-semibold"
+                        >
+                          <option value="reels_bundle">Reels Bundle</option>
+                          <option value="digital_product">Digital Product</option>
+                          <option value="course">Course (Multi-Tier Plans)</option>
+                          <option value="ebook">Ebook / PDF</option>
+                          <option value="template">Template</option>
+                          <option value="software">Software / Tool</option>
+                          <option value="printable">Printable</option>
+                        </select>
+                      </div>
+                      <input type="text" placeholder="Unit label (e.g. 12 Modules)" value={createForm.unit_label} onChange={(e) => setCreateForm((p) => ({ ...p, unit_label: e.target.value }))} className="px-2.5 py-2 rounded bg-white border border-zinc-200 text-xs mt-4 sm:mt-5" />
+                      <input type="text" placeholder="Format (e.g. PDF + Video)" value={createForm.format_label} onChange={(e) => setCreateForm((p) => ({ ...p, format_label: e.target.value }))} className="px-2.5 py-2 rounded bg-white border border-zinc-200 text-xs mt-0 sm:mt-5" />
+                      <input type="text" placeholder="Spec badge (e.g. Lifetime)" value={createForm.spec_badge} onChange={(e) => setCreateForm((p) => ({ ...p, spec_badge: e.target.value }))} className="px-2.5 py-2 rounded bg-white border border-zinc-200 text-xs mt-0 sm:mt-5" />
+                      <input type="text" placeholder="Delivery (e.g. Instant Drive)" value={createForm.delivery_label} onChange={(e) => setCreateForm((p) => ({ ...p, delivery_label: e.target.value }))} className="px-2.5 py-2 rounded bg-white border border-zinc-200 text-xs mt-0 sm:mt-5" />
+                    </div>
+                    {createForm.product_type === 'course' && (
+                      <div className="space-y-2 pt-2 border-t border-zinc-200">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-black text-zinc-800">Course Multi-Tier Pricing Plans</span>
+                          <button
+                            type="button"
+                            onClick={() => setCreateForm((p) => ({ ...p, pricing_plans: [...(p.pricing_plans || []), { id: `plan_${Date.now()}`, name: 'Pro Plan', price: p.price || 199, regular_price: p.regular_price || 999, badge: '', drive_link_override: '' }] }))}
+                            className="px-2.5 py-1 rounded bg-zinc-950 text-white text-[10px] font-bold"
+                          >+ Add Plan Tier</button>
+                        </div>
+                        {(createForm.pricing_plans || []).map((pl, idx) => (
+                          <div key={pl.id || idx} className="grid grid-cols-1 sm:grid-cols-5 gap-2 p-2.5 rounded bg-white border border-zinc-200">
+                            <input placeholder="Plan Name" value={pl.name} onChange={(e) => { const next = [...createForm.pricing_plans]; next[idx] = { ...pl, name: e.target.value }; setCreateForm((p) => ({ ...p, pricing_plans: next })); }} className="px-2 py-1 border rounded text-xs" />
+                            <input type="number" placeholder="Price ₹" value={pl.price} onChange={(e) => { const next = [...createForm.pricing_plans]; next[idx] = { ...pl, price: Number(e.target.value) }; setCreateForm((p) => ({ ...p, pricing_plans: next })); }} className="px-2 py-1 border rounded text-xs font-bold" />
+                            <input type="number" placeholder="MRP ₹" value={pl.regular_price || 0} onChange={(e) => { const next = [...createForm.pricing_plans]; next[idx] = { ...pl, regular_price: Number(e.target.value) }; setCreateForm((p) => ({ ...p, pricing_plans: next })); }} className="px-2 py-1 border rounded text-xs" />
+                            <input placeholder="Drive Link Override (Optional)" value={pl.drive_link_override || ''} onChange={(e) => { const next = [...createForm.pricing_plans]; next[idx] = { ...pl, drive_link_override: e.target.value }; setCreateForm((p) => ({ ...p, pricing_plans: next })); }} className="px-2 py-1 border rounded text-[11px] font-mono" />
+                            <button type="button" onClick={() => setCreateForm((p) => ({ ...p, pricing_plans: p.pricing_plans.filter((_, i) => i !== idx) }))} className="px-2 py-1 rounded border border-red-200 text-red-600 text-[11px] font-bold">Remove</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Pricing Cards */}

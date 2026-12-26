@@ -37,6 +37,20 @@ export interface BundleProduct {
   categories?: string[];
   categorySlugs?: string[];
   aliases?: string[];
+  productType?: 'reels_bundle' | 'digital_product' | 'course' | 'ebook' | 'template' | 'software' | 'printable';
+  unitLabel?: string;
+  formatLabel?: string;
+  specBadge?: string;
+  deliveryLabel?: string;
+  pricingPlans?: Array<{
+    id: string;
+    name: string;
+    price: number;
+    regular_price?: number;
+    badge?: string;
+    description?: string;
+    features?: string[];
+  }>;
   createdAt?: string;
   updatedAt?: string;
 }

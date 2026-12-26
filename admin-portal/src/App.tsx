@@ -29,6 +29,9 @@ import AuditLogs from './pages/AuditLogs';
 import Resellers from './pages/Resellers';
 import EbookLanding from './pages/EbookLanding';
 import KidsSheetLanding from './pages/KidsSheetLanding';
+import PinnedBundle from './pages/PinnedBundle';
+import OrderBumps from './pages/OrderBumps';
+import GrowthHub from './pages/GrowthHub';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -70,6 +73,9 @@ export default function App() {
                     <Route path="site-mode" element={<SiteMode />} />
                     <Route path="store-setup" element={<StoreSetup />} />
                     <Route path="meta-pixel" element={<MetaPixel />} />
+                    <Route path="pinned-bundle" element={<PinnedBundle />} />
+                    <Route path="order-bumps" element={<OrderBumps />} />
+                    <Route path="growth-hub" element={<GrowthHub />} />
                     <Route path="whatsapp-button" element={<WhatsappButton />} />
                     <Route path="webhooks" element={<Webhooks />} />
                     <Route path="plugins" element={<Plugins />} />

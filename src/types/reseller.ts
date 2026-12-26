@@ -115,6 +115,7 @@ export interface WalletAccount {
   pendingBalance: number;
   totalEarned: number;
   totalWithdrawn: number;
+  currency?: string;
   updatedAt: string;
 }
 
@@ -143,6 +144,7 @@ export interface WithdrawalRequest {
   productSummarySnapshot?: Record<string, number>;
   createdAt: string;
   processedAt?: string;
+  paidAt?: string;
 }
 
 export interface AttributedOrder {
@@ -160,7 +162,7 @@ export interface AttributedOrder {
   customerName: string;
   customerEmail: string;
   customerPhone?: string;
-  orderStatus: 'pending' | 'completed' | 'refunded' | 'failed';
+  orderStatus: 'pending' | 'processing' | 'completed' | 'refunded' | 'failed';
   earningStatus: 'pending' | 'available' | 'reversed';
   createdAt: string;
   paidAt?: string;

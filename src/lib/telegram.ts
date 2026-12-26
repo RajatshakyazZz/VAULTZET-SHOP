@@ -8,9 +8,52 @@ import { expandAndResolveOrderItems } from '@/lib/driveResolver';
 import { resolveMetaAttributionNames } from '@/lib/metaAttributionResolver';
 
 export const TELEGRAM_BOT_TOKEN =
-  process.env.TELEGRAM_BOT_TOKEN || '8995964034:AAHo5Sy8ziH00VzNvY8G33oAAc2m9ZT77jQ';
-export const OWNER_CHAT_ID = '5950203511';
-export const AUTHORIZED_TELEGRAM_ADMINS: string[] = ['5950203511', '6206169480'];
+  typeof window === 'undefined'
+    ? process.env.TELEGRAM_BOT_TOKEN || '8995964034:AAHo5Sy8ziH00VzNvY8G33oAAc2m9ZT77jQ'
+    : '';
+export const OWNER_CHAT_ID =
+  typeof window === 'undefined'
+    ? (process.env.TELEGRAM_OWNER_CHAT_ID || '5950203511').trim()
+    : '';
+const DEFAULT_STATIC_EXTRA_ADMINS =
+  typeof window === 'undefined'
+    ? (process.env.TELEGRAM_EXTRA_ADMIN_IDS || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => /^-?\d{5,18}$/.test(s) && s !== OWNER_CHAT_ID)
+    : [];
+
+export const AUTHORIZED_TELEGRAM_ADMINS: string[] = Array.from(
+  new Set([OWNER_CHAT_ID, ...DEFAULT_STATIC_EXTRA_ADMINS].filter(Boolean))
+);
+
+let cachedDynamicAdmins: { ids: string[]; expiresAt: number } | null = null;
+
+export function invalidateTelegramAdminCache(): void {
+  cachedDynamicAdmins = null;
+}
+
+export function isOwnerTelegramChatId(chatId: string): boolean {
+  return Boolean(OWNER_CHAT_ID) && String(chatId || '').trim() === OWNER_CHAT_ID;
+}
+
+export async function getAuthorizedTelegramAdmins(): Promise<string[]> {
+  if (typeof window !== 'undefined') return [];
+  if (cachedDynamicAdmins && cachedDynamicAdmins.expiresAt > Date.now()) {
+    return cachedDynamicAdmins.ids;
+  }
+  let extraFromStore: string[] = [];
+  try {
+    const { getTelegramExtraSettings } = await import('@/lib/growthSuiteStore');
+    const settings = await getTelegramExtraSettings();
+    extraFromStore = Array.isArray(settings.extraAdminChatIds) ? settings.extraAdminChatIds : [];
+  } catch {}
+  const merged = Array.from(
+    new Set([OWNER_CHAT_ID, ...DEFAULT_STATIC_EXTRA_ADMINS, ...extraFromStore].filter((s) => /^-?\d{5,18}$/.test(s)))
+  );
+  cachedDynamicAdmins = { ids: merged, expiresAt: Date.now() + 60_000 };
+  return merged;
+}
 
 export type TelegramInlineButton =
   | { text: string; url: string }
@@ -64,9 +107,9 @@ export async function sendTelegramMessage(
   targetChatId?: string,
   replyMarkup?: any
 ): Promise<boolean> {
-  // Support both authorized admins: 5950203511 and 6206169480
-  const targets = targetChatId ? [String(targetChatId)] : AUTHORIZED_TELEGRAM_ADMINS;
-  const validTargets = targets.filter((id) => AUTHORIZED_TELEGRAM_ADMINS.includes(id));
+  const authorizedAdmins = await getAuthorizedTelegramAdmins();
+  const targets = targetChatId ? [String(targetChatId)] : authorizedAdmins;
+  const validTargets = targets.filter((id) => authorizedAdmins.includes(id));
   if (validTargets.length === 0) {
     return false;
   }
@@ -120,7 +163,8 @@ export async function editTelegramMessage(
   htmlText: string,
   inlineButtons?: Array<Array<TelegramInlineButton>>
 ): Promise<boolean> {
-  if (!AUTHORIZED_TELEGRAM_ADMINS.includes(String(chatId))) {
+  const authorizedAdmins = await getAuthorizedTelegramAdmins();
+  if (!authorizedAdmins.includes(String(chatId))) {
     return false;
   }
 

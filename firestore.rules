@@ -59,12 +59,14 @@ rules_version = '2';
 // 2. products:
 //    - name: string (required, 1..250 chars)
 //    - price: number (required, >= 0, <= 1,000,000)
-//    - id, slug, description, short_description, format, resolution, featured_image, preview_video_url, preview_video_urls, preview_video_enabled, created_at, googleDriveLink, google_drive_link, regular_price, reseller_price, reseller_regular_price, sale_price, reel_count, downloads_count, stock_remaining, stock_total, rating, review_count, is_hot, is_trending, downloadable, is_deleted, deleted_at, status, stock_status, categories, gallery_images, tags, features, faqs, files
+//    - id, slug, description, short_description, format, resolution, featured_image, preview_video_url, preview_video_urls, preview_video_enabled, created_at, googleDriveLink, google_drive_link, regular_price, reseller_price, reseller_regular_price, sale_price, reel_count, downloads_count, stock_remaining, stock_total, rating, review_count, is_hot, is_trending, downloadable, is_deleted, deleted_at, status, stock_status, categories, gallery_images, tags, features, faqs, files, product_type, unit_label, format_label, spec_badge, delivery_label, pricing_plans
 //    - Protection: Storefront & Admin read; schema validated on write; deletion permitted for admin.
 //
 // 3. store_settings:
-//    - IDs: 'general', 'branding', 'site_mode', 'meta_pixel', 'whatsapp', 'cashfree', 'rankmath_seo', 'dnp_meta', 'mmc_analytics', 'litespeed_cache', 'reseller'
+//    - IDs: 'general', 'branding', 'site_mode', 'meta_pixel', 'whatsapp', 'cashfree', 'rankmath_seo', 'dnp_meta', 'mmc_analytics', 'litespeed_cache', 'reseller', 'growth_offers', 'legal_faq_content', 'seo_verification'
 //    - Validates per-document settings fields with bounded string lengths, boolean flags, nested maps (<= 50 keys), lists (<= 100 items), and numeric metrics.
+//    - 'growth_offers' strictly forbids secret/backup keys ('revertBackup', 'driveUrl', 'freebieDriveUrl', 'capi_token', 'capiToken') on root doc and requires isAdmin() for writes.
+//    - 'legal_faq_content' and 'seo_verification' require isAdmin() for writes.
 //    - Protection: Deletion strictly denied.
 //
 // 4. coupons:
@@ -126,6 +128,30 @@ rules_version = '2';
 //    - status: string (required, in ['pending', 'sending', 'sent', 'failed'])
 //    - Optional: id, eventType, resellerUid, withdrawalId, payload, attemptCount, lastError, createdAt, updatedAt, sentAt
 //    - Protection: Deletion strictly denied. Schema validated on create and update.
+//
+// 15. growth_private:
+//    - Admin-only private growth configuration (revert backups, driveUrl, freebieDriveUrl, CAPI tokens).
+//    - Protection: Strictly isAdmin() for all reads and writes.
+//
+// 16. store_leads:
+//    - Public lead capture (email/phone, name, source, createdAt, pagePath, meta).
+//    - Protection: Validated public create; read, update, delete strictly isAdmin().
+//
+// 17. ad_spend_logs:
+//    - Admin-only ad spend & ROAS tracking ledger.
+//    - Protection: Strictly isAdmin() for all reads and writes.
+//
+// 18. influencer_codes:
+//    - Admin-only influencer/creator attribution & commission codes.
+//    - Protection: Strictly isAdmin() for all reads and writes.
+//
+// 19. blog_posts:
+//    - Public SEO articles and guides.
+//    - Protection: Public read; strictly isAdmin() for create, update, delete.
+//
+// 20. url_redirects:
+//    - Public URL redirect rules (301..308).
+//    - Protection: Public read; strictly isAdmin() for create, update, delete.
 //
 // ===============================================================
 
@@ -403,7 +429,13 @@ service cloud.firestore {
         isOptList(data.get('tags', null), 50) &&
         isOptList(data.get('features', null), 50) &&
         isOptList(data.get('faqs', null), 50) &&
-        isOptList(data.get('files', null), 50);
+        isOptList(data.get('files', null), 50) &&
+        isOptStr(data.get('product_type', null), 40) &&
+        isOptStr(data.get('unit_label', null), 80) &&
+        isOptStr(data.get('format_label', null), 80) &&
+        isOptStr(data.get('spec_badge', null), 80) &&
+        isOptStr(data.get('delivery_label', null), 80) &&
+        isOptList(data.get('pricing_plans', null), 20);
     }
 
     function isValidStoreSetting(settingId, data) {
@@ -451,6 +483,7 @@ service cloud.firestore {
             (data.get('track_purchase', null) in [null, true, false]) &&
             isOptStr(data.get('last_event_status', null), 100) &&
             isOptStr(data.get('last_event_time', null), 100) &&
+            isOptStr(data.get('ga4_measurement_id', null), 60) &&
             isOptStr(data.get('maintenance_message', null), 50000)
           ) :
           settingId == 'whatsapp' ? (
@@ -508,6 +541,74 @@ service cloud.firestore {
             isOptNum(data.get('min_markup', null), 0, 1000000) &&
             isOptNum(data.get('max_price', null), 0, 10000000) &&
             isOptStr(data.get('settlement_policy', null), 50)
+          ) :
+          settingId == 'growth_offers' ? (
+            data.keys().hasOnly([
+              'pinnedBundle', 'bumpRules', 'offerBar', 'promoPopup',
+              'comboBuilder', 'flashSale', 'socialProof', 'leadMagnet',
+              'trackingTags', 'brandingNav', 'updatedAt', 'updated_at',
+              'last_updated'
+            ]) &&
+            !data.keys().hasAny([
+              'revertBackup', 'driveUrl', 'freebieDriveUrl',
+              'capi_token', 'capiToken'
+            ]) &&
+            isOptMap(data.get('pinnedBundle', null), 50) &&
+            isOptList(data.get('bumpRules', null), 100) &&
+            isOptMap(data.get('offerBar', null), 50) &&
+            isOptMap(data.get('promoPopup', null), 50) &&
+            isOptMap(data.get('comboBuilder', null), 50) &&
+            isOptMap(data.get('flashSale', null), 50) &&
+            isOptMap(data.get('socialProof', null), 50) &&
+            isOptMap(data.get('leadMagnet', null), 50) &&
+            (!(data.get('leadMagnet', null) is map) ||
+              !data.leadMagnet.keys().hasAny(['driveUrl', 'freebieDriveUrl', 'capi_token', 'capiToken'])) &&
+            isOptMap(data.get('trackingTags', null), 50) &&
+            isOptMap(data.get('brandingNav', null), 50) &&
+            (isOptStr(data.get('updatedAt', null), 100) || isOptTimestamp(data.get('updatedAt', null)))
+          ) :
+          settingId == 'legal_faq_content' ? (
+            data.size() <= 40 &&
+            !data.keys().hasAny([
+              'capi_token', 'capiToken', 'secret_key', 'webhook_secret',
+              'driveUrl', 'freebieDriveUrl'
+            ]) &&
+            isOptList(data.get('faqs', null), 100) &&
+            isOptList(data.get('items', null), 100) &&
+            isOptMap(data.get('pages', null), 30) &&
+            isOptMap(data.get('policies', null), 30) &&
+            isOptMap(data.get('sections', null), 40) &&
+            isOptStr(data.get('privacyOverride', null), 100000) &&
+            isOptStr(data.get('refundOverride', null), 100000) &&
+            isOptStr(data.get('termsOverride', null), 100000) &&
+            isOptStr(data.get('terms', null), 50000) &&
+            isOptStr(data.get('privacy', null), 50000) &&
+            isOptStr(data.get('refund', null), 50000) &&
+            isOptStr(data.get('delivery', null), 50000) &&
+            isOptStr(data.get('contact', null), 20000) &&
+            isOptStr(data.get('about', null), 30000) &&
+            isOptStr(data.get('disclaimer', null), 20000) &&
+            (isOptStr(data.get('updatedAt', null), 100) || isOptTimestamp(data.get('updatedAt', null)))
+          ) :
+          settingId == 'seo_verification' ? (
+            data.size() <= 30 &&
+            !data.keys().hasAny([
+              'capi_token', 'capiToken', 'secret_key', 'webhook_secret',
+              'driveUrl', 'freebieDriveUrl'
+            ]) &&
+            isOptStr(data.get('google', null), 300) &&
+            isOptStr(data.get('bing', null), 300) &&
+            isOptStr(data.get('google_site_verification', null), 300) &&
+            isOptStr(data.get('googleVerification', null), 300) &&
+            isOptStr(data.get('bing_site_verification', null), 300) &&
+            isOptStr(data.get('bingVerification', null), 300) &&
+            isOptStr(data.get('meta_domain_verification', null), 300) &&
+            isOptStr(data.get('facebookVerification', null), 300) &&
+            isOptStr(data.get('pinterest_verification', null), 300) &&
+            isOptStr(data.get('yandex_verification', null), 300) &&
+            isOptMap(data.get('custom_meta_tags', null), 20) &&
+            isOptList(data.get('verification_tags', null), 30) &&
+            (isOptStr(data.get('updatedAt', null), 100) || isOptTimestamp(data.get('updatedAt', null)))
           ) :
           false
         );
@@ -822,6 +923,124 @@ service cloud.firestore {
         isOptStr(data.get('sentAt', null), 100);
     }
 
+    function isValidGrowthPrivate(data) {
+      return data is map && data.size() <= 100;
+    }
+
+    function isValidStoreLead(data) {
+      return data is map &&
+        data.keys().hasOnly([
+          'id', 'email', 'phone', 'name', 'source', 'createdAt', 'pagePath', 'meta'
+        ]) &&
+        isOptStr(data.get('id', null), 120) &&
+        (
+          (data.get('email', null) is string && data.email.size() >= 5 && data.email.size() <= 120 && isValidEmail(data.email)) ||
+          (data.get('phone', null) is string && data.phone.size() >= 7 && data.phone.size() <= 30)
+        ) &&
+        isOptStr(data.get('email', null), 120) &&
+        (!(data.get('email', null) is string) || data.email.size() == 0 || isValidEmail(data.email)) &&
+        isOptStr(data.get('phone', null), 30) &&
+        isOptStr(data.get('name', null), 120) &&
+        isOptStr(data.get('source', null), 100) &&
+        (isOptStr(data.get('createdAt', null), 100) || isOptTimestamp(data.get('createdAt', null))) &&
+        isOptStr(data.get('pagePath', null), 300) &&
+        isOptMap(data.get('meta', null), 20);
+    }
+
+    function isValidAdSpendLog(data) {
+      return data is map &&
+        data.size() <= 30 &&
+        isOptStr(data.get('id', null), 100) &&
+        isOptStr(data.get('date', null), 40) &&
+        isOptStr(data.get('dateIst', null), 40) &&
+        isOptStr(data.get('platform', null), 60) &&
+        isOptStr(data.get('campaign', null), 200) &&
+        isOptStr(data.get('campaignId', null), 100) &&
+        isOptNum(data.get('amountInr', null), 0, 100000000) &&
+        isOptNum(data.get('spend', null), 0, 100000000) &&
+        isOptNum(data.get('amount', null), 0, 100000000) &&
+        isOptNum(data.get('impressions', null), 0, 1000000000) &&
+        isOptNum(data.get('clicks', null), 0, 1000000000) &&
+        isOptNum(data.get('conversions', null), 0, 100000000) &&
+        isOptNum(data.get('revenue', null), 0, 1000000000) &&
+        isOptStr(data.get('currency', null), 10) &&
+        isOptStr(data.get('notes', null), 2000) &&
+        (isOptStr(data.get('createdAt', null), 100) || isOptTimestamp(data.get('createdAt', null))) &&
+        (isOptStr(data.get('updatedAt', null), 100) || isOptTimestamp(data.get('updatedAt', null)));
+    }
+
+    function isValidInfluencerCode(data) {
+      return data is map &&
+        data.size() <= 30 &&
+        isOptStr(data.get('id', null), 100) &&
+        isOptStr(data.get('code', null), 80) &&
+        isOptStr(data.get('creatorName', null), 120) &&
+        isOptStr(data.get('influencerName', null), 120) &&
+        isOptStr(data.get('name', null), 120) &&
+        isOptStr(data.get('handle', null), 120) &&
+        isOptStr(data.get('platform', null), 60) &&
+        isOptStr(data.get('couponCode', null), 80) &&
+        (data.get('discountType', null) in [null, 'percent', 'fixed_cart', 'fixed_product']) &&
+        isOptNum(data.get('discountAmount', null), 0, 1000000) &&
+        isOptStr(data.get('payoutInfo', null), 500) &&
+        isOptNum(data.get('commissionRate', null), 0, 100) &&
+        isOptNum(data.get('commissionPercent', null), 0, 100) &&
+        isOptNum(data.get('flatFee', null), 0, 10000000) &&
+        isOptNum(data.get('clicks', null), 0, 1000000000) &&
+        isOptNum(data.get('ordersCount', null), 0, 100000000) &&
+        isOptNum(data.get('revenue', null), 0, 1000000000) &&
+        (data.get('isActive', null) in [null, true, false]) &&
+        (data.get('active', null) in [null, true, false]) &&
+        isOptStr(data.get('notes', null), 2000) &&
+        (isOptStr(data.get('createdAt', null), 100) || isOptTimestamp(data.get('createdAt', null))) &&
+        (isOptStr(data.get('updatedAt', null), 100) || isOptTimestamp(data.get('updatedAt', null)));
+    }
+
+    function isValidBlogPost(data) {
+      return data is map &&
+        data.size() <= 40 &&
+        isOptStr(data.get('id', null), 100) &&
+        isOptStr(data.get('slug', null), 200) &&
+        isOptStr(data.get('title', null), 300) &&
+        isOptStr(data.get('excerpt', null), 2000) &&
+        isOptStr(data.get('content', null), 200000) &&
+        isOptStr(data.get('contentHtml', null), 200000) &&
+        isOptStr(data.get('coverImage', null), 1000) &&
+        isOptStr(data.get('author', null), 120) &&
+        isOptStr(data.get('authorName', null), 120) &&
+        isOptStr(data.get('authorAvatar', null), 1000) &&
+        isOptStr(data.get('category', null), 100) &&
+        isOptList(data.get('tags', null), 50) &&
+        isOptStr(data.get('metaTitle', null), 300) &&
+        isOptStr(data.get('metaDescription', null), 1000) &&
+        isOptStr(data.get('status', null), 30) &&
+        (data.get('published', null) in [null, true, false]) &&
+        (isOptStr(data.get('publishedAt', null), 100) || isOptTimestamp(data.get('publishedAt', null))) &&
+        (isOptStr(data.get('createdAt', null), 100) || isOptTimestamp(data.get('createdAt', null))) &&
+        (isOptStr(data.get('updatedAt', null), 100) || isOptTimestamp(data.get('updatedAt', null)));
+    }
+
+    function isValidUrlRedirect(data) {
+      return data is map &&
+        data.size() <= 20 &&
+        isOptStr(data.get('id', null), 100) &&
+        isOptStr(data.get('from', null), 500) &&
+        isOptStr(data.get('fromPath', null), 500) &&
+        isOptStr(data.get('source', null), 500) &&
+        isOptStr(data.get('to', null), 1000) &&
+        isOptStr(data.get('toUrl', null), 1000) &&
+        isOptStr(data.get('destination', null), 1000) &&
+        isOptNum(data.get('statusCode', null), 301, 308) &&
+        isOptNum(data.get('hits', null), 0, 1000000000) &&
+        (data.get('enabled', null) in [null, true, false]) &&
+        (data.get('permanent', null) in [null, true, false]) &&
+        (data.get('isActive', null) in [null, true, false]) &&
+        (data.get('active', null) in [null, true, false]) &&
+        isOptStr(data.get('notes', null), 500) &&
+        (isOptStr(data.get('createdAt', null), 100) || isOptTimestamp(data.get('createdAt', null))) &&
+        (isOptStr(data.get('updatedAt', null), 100) || isOptTimestamp(data.get('updatedAt', null)));
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -831,15 +1050,17 @@ service cloud.firestore {
       // Storefront queries orders by customer.email & reads by orderId; Admin views all orders
       allow read: if true;
 
-      // Guest storefront creates orders with strict schema validation.
+      // Unauthenticated and non-admin client writes are strictly blocked.
+      // Orders must be created/updated by an authenticated admin (or server-side Firebase Admin SDK).
       // Newly created orders MUST start as 'pending' with zero/unrecorded earnings.
-      allow create: if isValidOrderCreate(request.resource.data);
+      allow create: if isAdmin() && isValidOrderCreate(request.resource.data);
 
       // Status & telemetry updates:
       // Terminal statuses ('cancelled', 'failed_underpaid') cannot be updated.
       // Immutable fields (orderNumber, customer, items, totalAmount, paymentMethod, createdAt,
       // order_token, reseller attribution, price snapshots, and reseller_earning) CANNOT be altered.
-      allow update: if !(resource.data.status in ['cancelled', 'failed_underpaid']) &&
+      allow update: if isAdmin() &&
+                       !(resource.data.status in ['cancelled', 'failed_underpaid']) &&
                        areOrderImmutableFieldsUnchanged() &&
                        isValidOrderUpdate(request.resource.data);
 
@@ -864,11 +1085,18 @@ service cloud.firestore {
       // Storefront & Admin read settings (general, branding, site_mode, etc.)
       allow read: if true;
 
-      // Only recognized setting docs can be saved with bounded sizes
-      allow create, update: if settingId in [
-        'general', 'branding', 'site_mode', 'meta_pixel', 'whatsapp', 'cashfree',
-        'rankmath_seo', 'dnp_meta', 'mmc_analytics', 'litespeed_cache', 'reseller'
-      ] && isValidStoreSetting(settingId, request.resource.data);
+      // Only recognized setting docs can be saved with bounded sizes.
+      // New Pro Seller Suite docs ('growth_offers', 'legal_faq_content', 'seo_verification') require isAdmin() writes,
+      // and 'growth_offers' strictly forbids secret/backup keys on the root doc.
+      allow create, update: if (
+        (settingId in ['growth_offers', 'legal_faq_content', 'seo_verification'] &&
+          isAdmin() &&
+          isValidStoreSetting(settingId, request.resource.data)) ||
+        (settingId in [
+          'general', 'branding', 'site_mode', 'meta_pixel', 'whatsapp', 'cashfree',
+          'rankmath_seo', 'dnp_meta', 'mmc_analytics', 'litespeed_cache', 'reseller'
+        ] && isValidStoreSetting(settingId, request.resource.data))
+      );
 
       // Settings documents cannot be deleted
       allow delete: if false;
@@ -983,37 +1211,33 @@ service cloud.firestore {
       // Storefront & Resellers read wallet balances
       allow read: if true;
 
-      // Resellers initialize their wallet account: all balances MUST be initialized to 0
+      // Unauthenticated client writes are strictly blocked.
+      // Authenticated resellers initialize their own wallet account (all balances MUST start at 0), or admin.
       allow create: if isValidWalletAccount(request.resource.data) &&
                        request.resource.data.resellerId == userId &&
                        request.resource.data.availableBalance == 0 &&
                        request.resource.data.pendingBalance == 0 &&
                        request.resource.data.totalEarned == 0 &&
                        request.resource.data.totalWithdrawn == 0 &&
-                       (request.auth == null || request.auth.uid == userId);
+                       (isOwner(userId) || isAdmin());
 
       // Wallet updates:
+      // Unauthenticated client writes are strictly blocked.
       // Resellers cannot add fake money from the client: availableBalance and pendingBalance
-      // can only decrease (e.g. withdrawal request reservation) and totalEarned cannot increase from client.
+      // can only decrease (e.g. withdrawal request reservation) and totalEarned/totalWithdrawn cannot change.
+      // Admins may perform verified settlement/reversal adjustments with valid schema.
       allow update: if isValidWalletAccount(request.resource.data) &&
                        request.resource.data.resellerId == resource.data.resellerId &&
                        (!('resellerUid' in resource.data) || resource.data.resellerUid == null || resource.data.resellerUid == '' || request.resource.data.resellerUid == resource.data.resellerUid) &&
                        (
-                         (request.auth != null && request.auth.uid == userId) ?
-                           (
-                             request.resource.data.availableBalance <= resource.data.availableBalance &&
-                             request.resource.data.pendingBalance <= resource.data.pendingBalance &&
-                             request.resource.data.totalEarned == resource.data.totalEarned &&
-                             request.resource.data.totalWithdrawn == resource.data.totalWithdrawn
-                           ) :
-                           (
-                             request.resource.data.totalEarned >= resource.data.totalEarned &&
-                             request.resource.data.totalWithdrawn >= resource.data.totalWithdrawn &&
-                             (request.resource.data.availableBalance - resource.data.availableBalance) +
-                             (request.resource.data.pendingBalance - resource.data.pendingBalance) <=
-                             (request.resource.data.totalEarned - resource.data.totalEarned) +
-                             (resource.data.totalWithdrawn - request.resource.data.totalWithdrawn)
-                           )
+                         (
+                           isOwner(userId) &&
+                           request.resource.data.availableBalance <= resource.data.availableBalance &&
+                           request.resource.data.pendingBalance <= resource.data.pendingBalance &&
+                           request.resource.data.totalEarned == resource.data.totalEarned &&
+                           request.resource.data.totalWithdrawn == resource.data.totalWithdrawn
+                         ) ||
+                         isAdmin()
                        );
 
       // Wallets cannot be deleted
@@ -1025,23 +1249,23 @@ service cloud.firestore {
       // Storefront & Resellers view transaction history
       allow read: if true;
 
-      // Append transaction records with strict anti-forgery validation
-      allow create: if isValidWalletTransaction(request.resource.data) &&
+      // Unauthenticated client writes are strictly blocked.
+      // Append transaction records with strict anti-forgery validation.
+      allow create: if isAuthenticated() &&
+        isValidWalletTransaction(request.resource.data) &&
         (
-          // Positive sale commissions MUST be backed by a verified completed order in Firestore
+          // Positive sale commissions MUST be written by admin and backed by a verified completed order
           (request.resource.data.type in ['sale_available', 'sale_pending']) ?
-            isValidSaleWalletTransaction(txId, request.resource.data) :
-          // Withdrawal reservation (negative amount deduction)
+            (isAdmin() && isValidSaleWalletTransaction(txId, request.resource.data)) :
+          // Withdrawal reservation (negative amount deduction by authenticated wallet owner)
           (request.resource.data.type == 'withdrawal_requested') ?
             (
               request.resource.data.amount < 0 &&
-              (request.auth == null || request.auth.uid == request.resource.data.resellerId)
+              isOwner(request.resource.data.resellerId)
             ) :
           // Admin & settlement transactions (paid, rejected, refund reversal)
           (request.resource.data.type in ['withdrawal_paid', 'withdrawal_rejected', 'refund_reversal', 'chargeback_reversal', 'admin_adjustment']) ?
-            (
-              request.auth == null || request.auth.uid != request.resource.data.resellerId || isAdmin()
-            ) :
+            isAdmin() :
             false
         );
 
@@ -1054,24 +1278,25 @@ service cloud.firestore {
       // Storefront & Resellers view withdrawal requests
       allow read: if true;
 
-      // Resellers create requests with status initialized to 'pending' or 'pending_review'
+      // Unauthenticated client writes are strictly blocked.
+      // Authenticated resellers create their own requests with status initialized to 'pending' or 'pending_review'
       allow create: if isValidWithdrawalRequest(request.resource.data) &&
                        request.resource.data.amount >= 1 &&
                        request.resource.data.status in ['pending', 'pending_review'] &&
-                       (request.auth == null || request.auth.uid == request.resource.data.resellerId);
+                       isOwner(request.resource.data.resellerId);
 
       // Admin updates status to 'processing', 'approved', 'paid', or 'rejected'.
-      // Resellers CANNOT mark their own withdrawal requests as 'paid' or 'approved'.
+      // Unauthenticated writes and reseller self-approvals are strictly blocked.
       // Marking as 'paid' requires a valid payout reference / UTR.
-      allow update: if !(resource.data.status in ['paid', 'rejected']) &&
+      allow update: if isAdmin() &&
+                       !(resource.data.status in ['paid', 'rejected']) &&
                        areWithdrawalImmutableFieldsUnchanged() &&
                        isValidWithdrawalRequest(request.resource.data) &&
                        request.resource.data.status in ['processing', 'approved', 'paid', 'rejected'] &&
-                       !(request.auth != null && request.auth.uid == resource.data.resellerId) &&
+                       request.auth.uid != resource.data.resellerId &&
                        (request.resource.data.status != 'paid' ||
                         (request.resource.data.get('payoutReference', null) is string &&
-                         request.resource.data.payoutReference.size() > 0)) &&
-                       (request.auth == null || isAdmin());
+                         request.resource.data.payoutReference.size() > 0));
 
       // Withdrawal records cannot be deleted
       allow delete: if false;
@@ -1082,9 +1307,13 @@ service cloud.firestore {
       // Storefront & Resellers read payout method config
       allow read: if true;
 
-      // Resellers create or update their own payout methods with strict validation
-      allow create, update: if isValidPayoutMethod(request.resource.data) &&
-                               (request.auth == null || request.auth.uid == request.resource.data.userId || isAdmin());
+      // Unauthenticated client writes are strictly blocked.
+      // Authenticated resellers create or update only their own payout methods (userId immutable on update), or admin.
+      allow create: if isValidPayoutMethod(request.resource.data) &&
+                       (isOwner(request.resource.data.userId) || isAdmin());
+      allow update: if isValidPayoutMethod(request.resource.data) &&
+                       request.resource.data.userId == resource.data.userId &&
+                       (isOwner(resource.data.userId) || isAdmin());
 
       // Payout methods cannot be deleted
       allow delete: if false;
@@ -1100,6 +1329,44 @@ service cloud.firestore {
 
       // Outbox entries cannot be deleted (audit history)
       allow delete: if false;
+    }
+
+    // 15. Growth Private (Admin/Server-only secrets, revert backups, drive URLs, CAPI tokens)
+    match /growth_private/{docId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidGrowthPrivate(request.resource.data);
+    }
+
+    // 16. Store Leads (Public validated lead capture; Admin-only read/update/delete)
+    match /store_leads/{leadId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isValidStoreLead(request.resource.data);
+    }
+
+    // 17. Ad Spend Logs (Admin-only)
+    match /ad_spend_logs/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidAdSpendLog(request.resource.data);
+    }
+
+    // 18. Influencer Codes (Admin-only)
+    match /influencer_codes/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidInfluencerCode(request.resource.data);
+    }
+
+    // 19. Blog Posts (Public read; Admin-only write)
+    match /blog_posts/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidBlogPost(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 20. URL Redirects (Public read; Admin-only write)
+    match /url_redirects/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidUrlRedirect(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     // ===============================================================

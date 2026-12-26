@@ -30,6 +30,7 @@ import {
   KIDS_SHEET_BUMP_PRODUCT_ID,
   fetchKidsSheetLandingConfig,
 } from '@/lib/kidsSheet';
+import { getPublicGrowthOffers } from '@/lib/growthSuiteStore';
 import {
   processDueAbandonedRecoveries,
   scheduleAbandonedRecovery,
@@ -111,12 +112,44 @@ export async function POST(request: Request) {
       }
     }
 
+    const dynamicOffers = await getPublicGrowthOffers().catch(() => null);
+    const dynamicBumpRules = Array.isArray(dynamicOffers?.bumpRules)
+      ? dynamicOffers.bumpRules.filter((r) => r && r.enabled)
+      : [];
+
     const resolvedBumps: any[] = [];
     for (const b of incomingBumps) {
       if (!b) continue;
       const bId = String(b.id || '').trim().toLowerCase();
       const bSlug = String(b.slug || '').trim().toLowerCase();
       const bTitle = String(b.title || '').trim().toLowerCase();
+
+      // Match dynamic Order Bump Rules STRICTLY by exact rule `id` BEFORE `linkedProductSlug`
+      // so two rules sharing the same store product can have different authoritative prices per page.
+      const matchedDynamicRule =
+        dynamicBumpRules.find((r) => r.id.toLowerCase() === bId && bId.length > 0) ||
+        dynamicBumpRules.find(
+          (r) =>
+            bSlug &&
+            r.linkedProductSlug &&
+            r.linkedProductSlug.toLowerCase() === bSlug
+        );
+      if (matchedDynamicRule) {
+        if (!resolvedBumps.some((x) => x.id === matchedDynamicRule.id)) {
+          resolvedBumps.push({
+            id: matchedDynamicRule.id,
+            slug: matchedDynamicRule.linkedProductSlug || matchedDynamicRule.id,
+            title: matchedDynamicRule.title,
+            description: matchedDynamicRule.subtitle,
+            originalPrice: Number(matchedDynamicRule.originalPrice || matchedDynamicRule.offerPrice || 0),
+            discountPrice: Number(matchedDynamicRule.offerPrice || 0),
+            thumbnail: matchedDynamicRule.thumbnail || '',
+            isCustomBump: matchedDynamicRule.sourceType === 'custom',
+            linkedProductSlug: matchedDynamicRule.linkedProductSlug || '',
+          });
+        }
+        continue;
+      }
 
       if (bId === EBOOK_BUMP_PRODUCT_ID || bSlug === EBOOK_BUMP_PRODUCT_ID) {
         const cfg = ebookConfig || (await fetchEbookLandingConfig());
@@ -298,6 +331,16 @@ export async function POST(request: Request) {
             ) || null;
         }
         if (matchedProd) {
+          // Support authoritative course multi-tier plan pricing
+          if (item?.planId && Array.isArray((matchedProd as any).pricingPlans)) {
+            const matchedPlan = (matchedProd as any).pricingPlans.find(
+              (pl: any) =>
+                String(pl?.id || '').trim().toLowerCase() === String(item.planId).trim().toLowerCase()
+            );
+            if (matchedPlan && Number(matchedPlan.price) > 0) {
+              return Number(matchedPlan.price);
+            }
+          }
           return item?.license === 'reseller'
             ? Number(matchedProd.resellerPrice)
             : Number(matchedProd.personalPrice);
