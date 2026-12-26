@@ -7,29 +7,30 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop
 );
 const PAGE_URL = `${SITE_URL}/store-build`;
 const OG_IMAGE = `${SITE_URL}/store-build/og-store-build.jpg`;
+const LOGO_URL = `${SITE_URL}/logo.png`;
 
 export const metadata: Metadata = {
   title: {
     absolute:
-      'Digital Product Store Build in ₹2,000 | Free 1-Year .shop/.store Domain, Hosting & CRM Admin Panel',
+      'Digital Product Store Build at ₹1,999 (60% OFF) | Free 1-Year .shop/.store Domain, Hosting & CRM Panel — VaultZet Studio',
   },
   description:
-    'Get your own ready-to-sell digital product & reels bundle store built in just 2 days for ₹2,000. Includes 1-Year Free Hosting, Free .shop or .store Domain, All Products Free Setup, Your Own Payment Gateway & Easy CRM Admin Panel.',
+    'Launch your own ready-to-sell digital product & reels bundle store in 2 days for ₹1,999 (60% OFF from ₹4,999). Includes 1-Year Free Hosting, Free .shop or .store Domain, All Products Free Setup, Your Own Payment Gateway & Easy CRM Admin Panel.',
   keywords: [
-    'digital product store build india',
-    'digital product website in 2000 rupees',
-    'reels bundle website banwaye',
-    'reels bundle store development india',
-    'ready made digital downloads store india',
+    'digital product store build 1999',
+    'reels bundle website in 1999 rupees',
+    'reels bundle website banwaye india',
+    'digital store development agency india',
+    'ready made digital downloads store 1999',
     'ecommerce website with free domain and hosting india',
-    'create reels bundle selling website',
-    'digital store with admin panel and crm dashboard',
-    'cashfree payment gateway website setup india',
+    'create reels bundle selling website india',
+    'digital product store with admin panel and crm',
+    'cashfree razorpay payment gateway website setup',
     '2 day website delivery india',
-    'shop domain free website build',
-    'store domain free digital store',
+    'free shop domain website build india',
+    'free store domain digital storefront',
     'vaultzet studio store build',
-    'custom digital storefront agency india',
+    '60 percent off ecommerce store build india',
   ],
   alternates: {
     canonical: PAGE_URL,
@@ -50,23 +51,23 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: PAGE_URL,
     siteName: 'VaultZet Studio',
-    title: 'Launch Your Own Digital Store in 2 Days for ₹2,000 — Free 1-Year Domain & Hosting',
+    title: 'Launch Your Own Digital Store in 2 Days — ₹1,999 (60% OFF from ₹4,999)',
     description:
-      'Turnkey digital storefront delivered in 48 hours: Free 1-Year Hosting & .shop/.store Domain, All Products Free Setup, Your Own Payment Gateway & Easy CRM Admin Panel.',
+      'Complete digital storefront delivered in 48 hours: Free 1-Year Hosting & .shop/.store Domain, All Products Free Setup, Your Own Payment Gateway & Easy CRM Admin Panel.',
     images: [
       {
         url: OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: 'VaultZet Studio — ₹2,000 Digital Product Store Build with Free Domain, Hosting & CRM Admin Panel',
+        alt: 'VaultZet Studio — Digital Product Store Build at ₹1,999 (60% OFF) with Live Storefront, Free Domain, Hosting & CRM Admin Panel',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Get Your Own Digital Product Store Built in 2 Days — ₹2,000 All-Inclusive',
+    title: 'Get Your Digital Product Store Built in 2 Days — ₹1,999 (60% OFF)',
     description:
-      'Includes Free 1-Year Hosting, Free .shop/.store Domain, All Products Free Setup, Own Payment Gateway & CRM Admin Dashboard.',
+      'Cut price ₹4,999 → Sale ₹1,999 (60% OFF). Includes Free 1-Year Hosting, Free .shop/.store Domain, All Products Free Setup, Own Payment Gateway & CRM Admin Dashboard.',
     images: [OG_IMAGE],
   },
 };
@@ -75,29 +76,55 @@ const STRUCTURED_DATA = {
   '@context': 'https://schema.org',
   '@graph': [
     {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#studio`,
+      name: 'VaultZet Studio',
+      url: PAGE_URL,
+      logo: {
+        '@type': 'ImageObject',
+        url: LOGO_URL,
+      },
+      telephone: '+91-7895317940',
+    },
+    {
       '@type': 'Service',
       '@id': `${PAGE_URL}/#service`,
-      name: 'Turnkey Digital Product & Reels Bundle Store Build',
+      name: 'Turnkey Digital Product & Reels Bundle Store Build (60% OFF)',
       serviceType: 'E-Commerce & Digital Store Development',
       url: PAGE_URL,
-      image: OG_IMAGE,
+      image: [
+        OG_IMAGE,
+        `${SITE_URL}/store-build/store-homepage-screenshot.webp`,
+        `${SITE_URL}/store-build/admin-dashboard-screenshot.webp`,
+      ],
       description:
-        'Complete custom digital product storefront delivered in 2 days for ₹2,000 including 1-year free hosting, free .shop or .store domain, all products free setup, your own payment gateway integration, and an easy-to-use CRM Admin Panel.',
+        'Complete custom digital product storefront delivered in 2 days for ₹1,999 (60% OFF regular ₹4,999) including 1-year free hosting, free .shop or .store domain, all products free setup, your own payment gateway integration, and an easy-to-use CRM Admin Panel.',
       provider: {
-        '@type': 'Organization',
-        name: 'VaultZet Studio',
-        url: SITE_URL,
-        telephone: '+91-7895317940',
+        '@id': `${SITE_URL}/#studio`,
       },
       areaServed: ['IN', 'Worldwide'],
       offers: {
         '@type': 'Offer',
         url: PAGE_URL,
         priceCurrency: 'INR',
-        price: '2000',
+        price: '1999',
+        priceSpecification: [
+          {
+            '@type': 'UnitPriceSpecification',
+            price: '1999',
+            priceCurrency: 'INR',
+            priceType: 'https://schema.org/SalePrice',
+          },
+          {
+            '@type': 'UnitPriceSpecification',
+            price: '4999',
+            priceCurrency: 'INR',
+            priceType: 'https://schema.org/ListPrice',
+          },
+        ],
         availability: 'https://schema.org/InStock',
         description:
-          'One-time ₹2,000 complete store build with 1-year free hosting, 1-year free .shop or .store domain, all products free setup, own payment gateway, and CRM Admin Panel.',
+          'Limited-time 60% OFF one-time ₹1,999 (regular ₹4,999) complete store build with 1-year free hosting, 1-year free .shop or .store domain, all products free setup, own payment gateway, and CRM Admin Panel.',
       },
     },
     {
@@ -106,13 +133,13 @@ const STRUCTURED_DATA = {
         {
           '@type': 'ListItem',
           position: 1,
-          name: 'Home',
+          name: 'VaultZet',
           item: SITE_URL,
         },
         {
           '@type': 'ListItem',
           position: 2,
-          name: 'Store Build Service',
+          name: 'Digital Store Build (₹1,999 — 60% OFF)',
           item: PAGE_URL,
         },
       ],
@@ -122,10 +149,10 @@ const STRUCTURED_DATA = {
       mainEntity: [
         {
           '@type': 'Question',
-          name: 'Does ₹2,000 really include both 1-year hosting and a .shop or .store domain?',
+          name: 'Does ₹1,999 really include both 1-year hosting and a .shop or .store domain?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Yes. The ₹2,000 one-time build fee covers complete storefront development, all products free setup, CRM admin panel, payment gateway setup, 1 full year of hosting, and 1 full year of your chosen .shop or .store domain with zero hidden charges.',
+            text: 'Yes. At ₹1,999 (60% OFF from ₹4,999), the one-time build fee covers complete storefront development, all products free setup, CRM admin panel, payment gateway setup, 1 full year of hosting, and 1 full year of your chosen .shop or .store domain with zero hidden charges.',
           },
         },
         {

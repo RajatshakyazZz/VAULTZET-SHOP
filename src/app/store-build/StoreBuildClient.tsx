@@ -23,11 +23,14 @@ import './store-build.css';
 
 const WHATSAPP_PHONE = '917895317940';
 const LIVE_DEMO_URL = 'https://www.vaultzet.shop';
+const SALE_PRICE = '₹1,999';
+const CUT_PRICE = '₹4,999';
+const DISCOUNT_LABEL = '60% OFF';
 
 function buildWhatsAppLink(customMessage?: string) {
   const msg =
     customMessage ||
-    'Hi! I want to get my own Digital Product Store built for ₹2,000 (2-day delivery + Free 1-Year Hosting & .shop/.store Domain). Please share the next steps.';
+    `Hi VaultZet Studio! I want to get my own Digital Product Store built at ${SALE_PRICE} (60% OFF from ${CUT_PRICE}) with 2-Day Delivery + Free 1-Year Hosting & .shop/.store Domain. Please share the next steps.`;
   return `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -52,8 +55,8 @@ function CrystalRubyCard({
     el.style.setProperty('--mx', `${x}px`);
     el.style.setProperty('--my', `${y}px`);
     if (enableTilt && window.innerWidth >= 1024) {
-      const rx = ((y / rect.height) - 0.5) * -6;
-      const ry = ((x / rect.width) - 0.5) * 6;
+      const rx = (y / rect.height - 0.5) * -5.5;
+      const ry = (x / rect.width - 0.5) * 5.5;
       el.style.transform = `perspective(1100px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-4px)`;
     }
   };
@@ -170,7 +173,7 @@ const DELIVERY_TIMELINE = [
 ];
 
 const PRICING_INCLUDED = [
-  'Complete High-Converting Digital Storefront (Mobile + Desktop)',
+  'Complete High-Converting Digital Storefront (Same Live Design)',
   'FREE 1-Year Premium Web Hosting with SSL Certificate',
   'FREE 1-Year Custom .shop or .store Domain Name',
   'All Digital Products & Reel Bundles Uploaded Free',
@@ -179,13 +182,13 @@ const PRICING_INCLUDED = [
   'Instant Automated Email & Download Link Delivery System',
   'Meta Pixel, CAPI, Google Analytics & On-Page SEO Ready',
   'Order Bumps, Discount Coupons & Live Telegram Order Alerts',
-  '2-Day Express Delivery + WhatsApp Launch Support',
+  '2-Day Express Delivery + Direct WhatsApp Launch Support',
 ];
 
 const FAQS = [
   {
-    q: 'Does ₹2,000 really include both 1-year hosting and a .shop or .store domain?',
-    a: 'Yes, 100%. The ₹2,000 one-time build fee covers your complete storefront development, all products free setup, CRM admin panel, payment gateway setup, 1 full year of hosting, and 1 full year of your chosen .shop or .store domain — with zero hidden agency charges.',
+    q: 'Does ₹1,999 really include both 1-year hosting and a .shop or .store domain?',
+    a: 'Yes, 100%. At ₹1,999 (60% OFF from ₹4,999), the one-time build fee covers your complete storefront development, all products free setup, CRM admin panel, payment gateway setup, 1 full year of hosting, and 1 full year of your chosen .shop or .store domain — with zero hidden agency charges.',
   },
   {
     q: 'How fast will my digital product store be delivered?',
@@ -204,8 +207,8 @@ const FAQS = [
     a: 'Yes. Your store supports any digital download product — viral reels bundles, Canva templates, kids printable worksheets, ebooks, software, or digital courses — all with instant automated delivery.',
   },
   {
-    q: 'How do I book my store build right now?',
-    a: 'Simply tap any "Start My Store on WhatsApp" button on this page (or fill in your preferred store name below) to message us directly on +91 7895317940. We confirm domain availability immediately and start Day 1 setup.',
+    q: 'How do I book my store build at 60% OFF (₹1,999)?',
+    a: 'Simply tap any WhatsApp CTA button on this page (or enter your preferred brand name in the free domain checker below) to message us directly on +91 7895317940. We confirm domain availability immediately and start Day 1 setup.',
   },
 ];
 
@@ -247,8 +250,8 @@ export default function StoreBuildClient() {
     e.preventDefault();
     const cleanBrand = brandInput.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
     const customMsg = cleanBrand
-      ? `Hi! I want to build my Digital Store for ₹2,000 (2-Day Delivery + Free 1-Yr Hosting & Domain). Preferred domain: ${cleanBrand}${domainExt}. Please share next steps!`
-      : `Hi! I want to build my Digital Store for ₹2,000 with a free ${domainExt} domain & 1-year hosting. Please share next steps!`;
+      ? `Hi VaultZet Studio! I want to build my Digital Store at ${SALE_PRICE} (60% OFF from ${CUT_PRICE}) with 2-Day Delivery + Free 1-Yr Hosting & Domain. Preferred domain: ${cleanBrand}${domainExt}. Please share next steps!`
+      : `Hi VaultZet Studio! I want to build my Digital Store at ${SALE_PRICE} (60% OFF from ${CUT_PRICE}) with a free ${domainExt} domain & 1-year hosting. Please share next steps!`;
     window.open(buildWhatsAppLink(customMsg), '_blank', 'noopener,noreferrer');
   };
 
@@ -256,38 +259,45 @@ export default function StoreBuildClient() {
     <div className="sb-root font-sans selection:bg-rose-600/40 selection:text-white">
       <div className="sb-ambient" aria-hidden="true" />
 
-      {/* Ultra-Clean Minimal Agency Top Strip (Zero Store Navigation Clutter) */}
-      <div className="relative z-20 border-b border-white/[0.06] bg-black/40 backdrop-blur-xl">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 via-red-600 to-rose-900 flex items-center justify-center font-display font-bold text-white text-sm shadow-[0_0_20px_rgba(225,29,72,0.55)] border border-white/25">
-              V
-            </span>
-            <div className="leading-none">
-              <span className="font-display font-bold text-white tracking-tight text-base">
+      {/* Minimal Agency Top Bar with Official VaultZet Logo (Zero Store Nav Clutter) */}
+      <div className="relative z-20 border-b border-white/[0.06] bg-black/50 backdrop-blur-xl">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-black border border-white/15 overflow-hidden shrink-0 shadow-[0_0_20px_rgba(225,29,72,0.4)]">
+              <img
+                src="/logo.webp"
+                alt="VaultZet Official Logo"
+                width={36}
+                height={36}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="leading-none min-w-0">
+              <span className="font-display font-bold text-white tracking-tight text-sm sm:text-base block truncate">
                 VAULTZET <span className="text-rose-500">STUDIO</span>
               </span>
               <span className="hidden sm:block text-[11px] text-zinc-400 mt-0.5">
-                Turnkey Digital Store Agency
+                Official Turnkey Store Agency
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <a
               href="#pricing"
-              className="hidden sm:inline-flex text-sm font-medium text-zinc-300 hover:text-white transition-colors px-2 py-1"
+              className="hidden md:inline-flex items-center gap-1.5 text-sm font-medium text-zinc-300 hover:text-white transition-colors px-2 py-1"
             >
-              Pricing (₹2,000)
+              <span className="line-through text-zinc-500 text-xs">{CUT_PRICE}</span>
+              <span className="text-white font-bold">{SALE_PRICE}</span>
             </a>
             <a
               href={buildWhatsAppLink()}
               target="_blank"
               rel="noopener noreferrer"
-              className="sb-cta-primary rounded-xl px-4 sm:px-5 py-2.5 text-xs sm:text-sm"
+              className="sb-cta-primary rounded-xl px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm"
             >
               <MessageCircle className="w-4 h-4 shrink-0" />
-              <span>Launch in 2 Days</span>
+              <span>Claim {DISCOUNT_LABEL}</span>
             </a>
           </div>
         </div>
@@ -295,30 +305,35 @@ export default function StoreBuildClient() {
 
       <main className="relative z-10 pb-28 sm:pb-24">
         {/* ================= HERO SECTION ================= */}
-        <section className="relative pt-12 sm:pt-16 lg:pt-20 pb-16 sm:pb-24">
+        <section className="relative pt-10 sm:pt-14 lg:pt-20 pb-16 sm:pb-24">
           <div className="sb-grid-bg" aria-hidden="true" />
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               {/* Left Copy Column */}
-              <div className="lg:col-span-7 text-left">
+              <div className="lg:col-span-6 text-left">
                 <div className="flex items-center gap-3 mb-5">
-                  <span className="h-[2px] w-9 bg-gradient-to-r from-rose-500 to-red-600" />
-                  <span className="text-xs font-bold uppercase tracking-[0.2em] text-rose-400">
-                    Complete Digital Store Build • Delivered in 48 Hours
+                  <span className="h-[2px] w-8 bg-gradient-to-r from-rose-500 to-red-600 shrink-0" />
+                  <span className="text-xs font-bold uppercase tracking-[0.18em] text-rose-400">
+                    Complete Store Build • {DISCOUNT_LABEL} • 48-Hr Delivery
                   </span>
                 </div>
 
-                <h1 className="font-display font-bold text-4xl sm:text-5xl lg:text-[56px] leading-[1.06] tracking-tight text-white">
+                <h1 className="font-display font-bold text-4xl sm:text-5xl lg:text-[52px] leading-[1.06] tracking-tight text-white">
                   Launch Your Own{' '}
                   <span className="sb-ruby-text">Digital Store</span> in 2 Days for{' '}
-                  <span className="text-white underline decoration-rose-500/80 decoration-4 underline-offset-8">
-                    ₹2,000
+                  <span className="inline-flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-white underline decoration-rose-500/85 decoration-4 underline-offset-8">
+                      {SALE_PRICE}
+                    </span>
+                    <span className="text-2xl sm:text-3xl font-semibold text-zinc-500 line-through">
+                      {CUT_PRICE}
+                    </span>
                   </span>
                 </h1>
 
-                <p className="mt-6 text-base sm:text-lg text-zinc-300 leading-relaxed max-w-2xl">
-                  Get a fully branded, high-converting digital products &amp; reels bundle store
-                  built end-to-end. Includes{' '}
+                <p className="mt-6 text-base sm:text-lg text-zinc-300 leading-relaxed max-w-xl">
+                  Get this exact high-converting digital products &amp; reels bundle store built
+                  under your brand. Includes{' '}
                   <strong className="text-white">1-Year Free Hosting</strong>,{' '}
                   <strong className="text-white">Free .shop or .store Domain</strong>,{' '}
                   <strong className="text-white">All Products Free Setup</strong>,{' '}
@@ -327,15 +342,17 @@ export default function StoreBuildClient() {
                 </p>
 
                 {/* Primary & Secondary CTAs */}
-                <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+                <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                   <a
                     href={buildWhatsAppLink()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="sb-cta-primary rounded-2xl px-7 py-4 text-base"
+                    className="sb-cta-primary rounded-2xl px-5 sm:px-6 py-4 text-sm sm:text-[15px] whitespace-nowrap"
                   >
-                    <MessageCircle className="w-5 h-5 shrink-0" />
-                    <span>Book Your Store — ₹2,000</span>
+                    <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                    <span>
+                      Book Store {SALE_PRICE} ({DISCOUNT_LABEL})
+                    </span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </a>
 
@@ -343,21 +360,24 @@ export default function StoreBuildClient() {
                     href={LIVE_DEMO_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="sb-cta-secondary rounded-2xl px-6 py-4 text-sm sm:text-base"
+                    className="sb-cta-secondary rounded-2xl px-5 py-4 text-sm sm:text-[15px] whitespace-nowrap"
                   >
-                    <span>View Live Demo Store</span>
+                    <span>Live Demo</span>
                     <ExternalLink className="w-4 h-4 shrink-0 text-rose-400" />
                   </a>
                 </div>
 
-                {/* Clean Metric Strip (No Pill Clutter) */}
-                <div className="mt-10 pt-7 border-t border-white/[0.08] grid grid-cols-3 gap-4 sm:gap-8 max-w-xl">
+                {/* Clean Metric Strip */}
+                <div className="mt-9 pt-7 border-t border-white/[0.08] grid grid-cols-3 gap-4 sm:gap-6 max-w-lg">
                   <div>
-                    <div className="font-display font-bold text-2xl sm:text-3xl text-white">
-                      ₹2,000
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-display font-bold text-2xl sm:text-3xl text-white">
+                        {SALE_PRICE}
+                      </span>
                     </div>
                     <div className="text-xs sm:text-sm text-zinc-400 mt-1">
-                      One-Time Build Fee
+                      <span className="line-through text-zinc-500 mr-1">{CUT_PRICE}</span>
+                      <span className="text-emerald-400 font-semibold">{DISCOUNT_LABEL}</span>
                     </div>
                   </div>
                   <div>
@@ -379,31 +399,50 @@ export default function StoreBuildClient() {
                 </div>
               </div>
 
-              {/* Right 3D Crystal Ruby Showcase Card */}
-              <div className="lg:col-span-5">
-                <CrystalRubyCard className="p-5 sm:p-7">
-                  <div className="relative aspect-[4/3] w-full rounded-2xl bg-[#050508] overflow-hidden flex items-center justify-center border border-white/[0.06]">
-                    <div
-                      className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(225,29,72,0.28),transparent_68%)]"
-                      aria-hidden="true"
-                    />
+              {/* Right Glossy 3D Crystal Ruby Card Featuring Real Homepage Screenshot */}
+              <div className="lg:col-span-6">
+                <CrystalRubyCard className="p-4 sm:p-6">
+                  {/* Sleek Browser Bar */}
+                  <div className="flex items-center justify-between px-2.5 pb-3 mb-3 border-b border-white/[0.08]">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500/85" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-400/75" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/75" />
+                    </div>
+                    <div className="text-[11px] sm:text-xs font-mono text-zinc-400 truncate max-w-[180px] sm:max-w-none">
+                      yourbrand.shop — Live Storefront Preview
+                    </div>
+                    <a
+                      href={LIVE_DEMO_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-semibold text-rose-400 hover:text-rose-300 flex items-center gap-1 shrink-0"
+                    >
+                      <span>Open</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+
+                  {/* Real Homepage Screenshot */}
+                  <div className="relative rounded-xl sm:rounded-2xl overflow-hidden border border-white/[0.12] bg-[#0a0a10] shadow-[0_20px_50px_-15px_rgba(225,29,72,0.35)]">
                     <img
-                      src="/store-build/hero-crystal-ruby.webp"
-                      alt="3D Crystal Ruby glossy digital storefront showcase card"
-                      width={1152}
-                      height={864}
+                      src="/store-build/store-homepage-screenshot.webp"
+                      alt="Live VaultZet Digital Product Storefront Homepage Preview — Ready-to-launch design included in ₹1,999 store build"
+                      width={1440}
+                      height={780}
                       fetchPriority="high"
-                      className="relative z-10 w-full h-full object-contain sb-float sb-crystal-blend scale-105"
+                      className="w-full h-auto block"
                     />
                   </div>
 
+                  {/* Card Footer Summary */}
                   <div className="mt-5 space-y-3">
-                    <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                        All-Inclusive Launch Pack
+                    <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
+                      <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+                        Same Design • Your Brand Name
                       </span>
-                      <span className="text-sm font-bold text-emerald-400">
-                        100% Yours • Zero Commission
+                      <span className="text-xs sm:text-sm font-bold text-emerald-400 shrink-0">
+                        100% Yours • Save ₹3,000
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm text-zinc-200">
@@ -489,7 +528,7 @@ export default function StoreBuildClient() {
 
                     <div className="mt-6 pt-4 border-t border-white/[0.07] flex items-center justify-between text-xs sm:text-sm font-semibold">
                       <span className="text-rose-300">{item.highlight}</span>
-                      <span className="text-zinc-400">Included in ₹2,000</span>
+                      <span className="text-zinc-400">Included in {SALE_PRICE}</span>
                     </div>
                   </CrystalRubyCard>
                 </div>
@@ -503,7 +542,10 @@ export default function StoreBuildClient() {
                   Want this exact setup under your own brand name?
                 </p>
                 <p className="text-sm text-zinc-400">
-                  Message us on WhatsApp and lock your free .shop or .store domain today.
+                  Lock your free .shop or .store domain today at{' '}
+                  <span className="text-white font-semibold">{SALE_PRICE}</span>{' '}
+                  <span className="line-through text-zinc-500">{CUT_PRICE}</span> ({DISCOUNT_LABEL}
+                  ).
                 </p>
               </div>
               <a
@@ -513,7 +555,9 @@ export default function StoreBuildClient() {
                 className="sb-cta-primary rounded-xl px-6 py-3.5 text-sm shrink-0 w-full sm:w-auto"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>Start My Store Now</span>
+                <span>
+                  Start Store — {SALE_PRICE} ({DISCOUNT_LABEL})
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </a>
             </div>
@@ -543,7 +587,6 @@ export default function StoreBuildClient() {
             {/* Real Retina Dashboard Screenshot inside Glossy 3D Browser Frame */}
             <div className="sb-reveal mt-10 sm:mt-12">
               <div className="sb-browser-frame rounded-2xl sm:rounded-3xl p-2 sm:p-3.5">
-                {/* Minimal Window Chrome */}
                 <div className="flex items-center justify-between px-3 py-2 sm:px-4 sm:py-2.5 border-b border-white/[0.07] mb-2 sm:mb-3">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
@@ -611,14 +654,16 @@ export default function StoreBuildClient() {
             <div className="sb-reveal mt-8 text-center">
               <a
                 href={buildWhatsAppLink(
-                  'Hi! I saw the CRM Admin Panel screenshot on /store-build and want my own ₹2,000 digital store built. Please share details!'
+                  `Hi VaultZet Studio! I saw the CRM Admin Panel screenshot on /store-build and want my own digital store at ${SALE_PRICE} (60% OFF from ${CUT_PRICE}). Please share details!`
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="sb-cta-primary rounded-2xl px-7 py-4 text-sm sm:text-base"
               >
                 <MessageCircle className="w-5 h-5" />
-                <span>Get This Admin Panel + Store for ₹2,000</span>
+                <span>
+                  Get Admin Panel + Store — {SALE_PRICE} ({DISCOUNT_LABEL})
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </a>
             </div>
@@ -709,7 +754,7 @@ export default function StoreBuildClient() {
           </div>
         </section>
 
-        {/* ================= TRANSPARENT ₹2,000 PRICING CARD ================= */}
+        {/* ================= TRANSPARENT ₹1,999 (60% OFF) PRICING CARD ================= */}
         <section id="pricing" className="py-16 sm:py-24">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="sb-reveal">
@@ -717,21 +762,22 @@ export default function StoreBuildClient() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                   <div className="lg:col-span-5 text-left">
                     <div className="text-xs font-bold uppercase tracking-[0.2em] text-rose-400">
-                      Complete Turnkey Package
+                      Limited-Time Offer • {DISCOUNT_LABEL}
                     </div>
                     <h2 className="mt-2 font-display font-bold text-3xl sm:text-4xl text-white">
                       All-In-One Store Build
                     </h2>
                     <div className="mt-5 flex items-baseline gap-3">
                       <span className="font-display font-bold text-5xl sm:text-6xl text-white tracking-tight">
-                        ₹2,000
+                        {SALE_PRICE}
                       </span>
-                      <span className="text-sm font-medium text-zinc-400 line-through">
-                        ₹9,999
+                      <span className="text-lg font-semibold text-zinc-500 line-through">
+                        {CUT_PRICE}
                       </span>
                     </div>
                     <p className="mt-2 text-sm text-emerald-400 font-semibold">
-                      One-Time Payment • Free 1-Year Hosting &amp; .shop / .store Domain Included
+                      Save ₹3,000 ({DISCOUNT_LABEL}) • Free 1-Year Hosting &amp; .shop / .store
+                      Domain
                     </p>
 
                     <div className="mt-6 space-y-3">
@@ -739,10 +785,12 @@ export default function StoreBuildClient() {
                         href={buildWhatsAppLink()}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="sb-cta-primary rounded-2xl px-6 py-4 text-base w-full"
+                        className="sb-cta-primary rounded-2xl px-6 py-4 text-sm sm:text-base w-full"
                       >
                         <MessageCircle className="w-5 h-5" />
-                        <span>Book Store on WhatsApp</span>
+                        <span>
+                          Book Now — {SALE_PRICE} ({DISCOUNT_LABEL})
+                        </span>
                         <ArrowRight className="w-4 h-4" />
                       </a>
                       <a
@@ -794,7 +842,7 @@ export default function StoreBuildClient() {
                     </h2>
                     <p className="mt-2 text-sm text-zinc-300">
                       Type your brand name below — we&apos;ll verify availability instantly on
-                      WhatsApp and kick off your 2-day build.
+                      WhatsApp and kick off your 2-day build at {SALE_PRICE} ({DISCOUNT_LABEL}).
                     </p>
                   </div>
 
@@ -833,9 +881,11 @@ export default function StoreBuildClient() {
                       type="submit"
                       className="sb-cta-primary rounded-xl px-5 py-3.5 text-sm w-full"
                     >
-                      <MessageCircle className="w-4 h-4" />
-                      <span>Check &amp; Book on WhatsApp (+91 7895317940)</span>
-                      <ArrowRight className="w-4 h-4" />
+                      <MessageCircle className="w-4 h-4 shrink-0" />
+                      <span>
+                        Book on WhatsApp — {SALE_PRICE} ({DISCOUNT_LABEL})
+                      </span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
                     </button>
                   </form>
                 </div>
@@ -872,7 +922,7 @@ export default function StoreBuildClient() {
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
                       aria-expanded={isOpen}
-                      className="w-full px-5 sm:px-6 py-4.5 text-left flex items-center justify-between gap-4 py-4"
+                      className="w-full px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4"
                     >
                       <span className="font-semibold text-sm sm:text-base text-white">
                         {item.q}
@@ -905,22 +955,36 @@ export default function StoreBuildClient() {
         <section className="pt-8 pb-12">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div className="sb-reveal rounded-3xl border border-rose-500/30 bg-gradient-to-b from-rose-950/50 via-[#0d0911] to-[#07070c] p-8 sm:p-12 shadow-[0_30px_90px_-30px_rgba(225,29,72,0.45)]">
+              <div className="w-12 h-12 rounded-2xl mx-auto mb-5 bg-black border border-white/15 overflow-hidden shadow-[0_0_24px_rgba(225,29,72,0.45)]">
+                <img
+                  src="/logo.webp"
+                  alt="VaultZet Official Logo"
+                  width={48}
+                  height={48}
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+              </div>
               <h2 className="font-display font-bold text-3xl sm:text-4xl text-white">
                 Ready to Launch Your Digital Store in 48 Hours?
               </h2>
               <p className="mt-3 text-sm sm:text-base text-zinc-300 max-w-xl mx-auto">
-                Pay just ₹2,000 once. Get 1-Year Free Hosting, Free .shop / .store Domain, All
-                Products Free Setup, Your Own Payment Gateway &amp; Easy CRM Admin Panel.
+                Pay just <strong className="text-white">{SALE_PRICE}</strong>{' '}
+                <span className="line-through text-zinc-500">{CUT_PRICE}</span> ({DISCOUNT_LABEL})
+                once. Get 1-Year Free Hosting, Free .shop / .store Domain, All Products Free Setup,
+                Your Own Payment Gateway &amp; Easy CRM Admin Panel.
               </p>
               <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3.5">
                 <a
                   href={buildWhatsAppLink()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="sb-cta-primary rounded-2xl px-8 py-4 text-base w-full sm:w-auto"
+                  className="sb-cta-primary rounded-2xl px-8 py-4 text-sm sm:text-base w-full sm:w-auto"
                 >
                   <MessageCircle className="w-5 h-5" />
-                  <span>Message on WhatsApp — Start Today</span>
+                  <span>
+                    Start on WhatsApp — {SALE_PRICE} ({DISCOUNT_LABEL})
+                  </span>
                   <ArrowRight className="w-4 h-4" />
                 </a>
               </div>
@@ -942,8 +1006,10 @@ export default function StoreBuildClient() {
       >
         <div className="rounded-2xl border border-rose-500/35 bg-[#0b0a12]/90 backdrop-blur-xl px-4 py-3 shadow-[0_20px_50px_rgba(0,0,0,0.85)] flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-sm font-bold text-white truncate">
-              Complete Store Build — <span className="text-rose-400">₹2,000</span>
+            <div className="text-sm font-bold text-white truncate flex items-center gap-1.5">
+              <span>Store Build</span>
+              <span className="text-rose-400">{SALE_PRICE}</span>
+              <span className="text-xs text-zinc-500 line-through font-normal">{CUT_PRICE}</span>
             </div>
             <div className="text-[11px] text-zinc-400 truncate">
               2-Day Delivery • Free 1-Yr Domain &amp; Hosting
@@ -955,8 +1021,8 @@ export default function StoreBuildClient() {
             rel="noopener noreferrer"
             className="sb-cta-primary rounded-xl px-4 sm:px-5 py-2.5 text-xs sm:text-sm shrink-0"
           >
-            <MessageCircle className="w-4 h-4" />
-            <span>Book Now</span>
+            <MessageCircle className="w-4 h-4 shrink-0" />
+            <span>Book ({DISCOUNT_LABEL})</span>
           </a>
         </div>
       </div>
