@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
-import StoreBuildClient from './StoreBuildClient';
+import StoreBuildClient, { type StoreBuildProductItem } from './StoreBuildClient';
+import { BUNDLE_PRODUCTS } from '@/data/bundles';
+import { fetchCustomProducts, getAllCatalogBundles } from '@/lib/customProducts';
+
+export const revalidate = 300;
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop').replace(
   /\/+$/,
@@ -15,7 +19,7 @@ export const metadata: Metadata = {
       'Digital Product Store Build at ₹1,999 (60% OFF) | Free 1-Year .shop/.store Domain, Hosting & CRM Panel — VaultZet Studio',
   },
   description:
-    'Launch your own ready-to-sell digital product & reels bundle store in 2 days for ₹1,999 (60% OFF from ₹4,999). Includes 1-Year Free Hosting, Free .shop or .store Domain, All Products Free Setup, Your Own Payment Gateway & Easy CRM Admin Panel.',
+    'Launch your own ready-to-sell digital product & reels bundle store in 2 days for ₹1,999 (60% OFF from ₹4,999). Includes 1-Year Free Hosting, Free .shop or .store Domain, 120+ Products Free Setup, Your Own Payment Gateway & Easy CRM Admin Panel.',
   keywords: [
     'digital product store build 1999',
     'reels bundle website in 1999 rupees',
@@ -192,14 +196,50 @@ const STRUCTURED_DATA = {
   ],
 };
 
-export default function StoreBuildPage() {
+async function loadIncludedProducts(): Promise<StoreBuildProductItem[]> {
+  let catalog = BUNDLE_PRODUCTS;
+  try {
+    const custom = await fetchCustomProducts(false).catch(() => []);
+    if (Array.isArray(custom) && custom.length > 0) {
+      catalog = getAllCatalogBundles(custom, BUNDLE_PRODUCTS);
+    }
+  } catch {
+    catalog = BUNDLE_PRODUCTS;
+  }
+
+  const seen = new Set<string>();
+  const compact: StoreBuildProductItem[] = [];
+  for (const item of catalog) {
+    if (!item || item.isUpcoming) continue;
+    const slug = String(item.slug || item.id || '').trim().toLowerCase();
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
+
+    const cover = String(item.thumbnail || item.galleryImages?.[0] || '').trim();
+    compact.push({
+      id: String(item.id || slug),
+      slug,
+      title: String(item.title || 'Digital Reels Bundle').trim(),
+      category: String(item.category || 'Viral Reels').trim(),
+      reelCount: Math.max(0, Number(item.reelCount) || 0),
+      thumbnail: cover,
+      price: Math.max(0, Number(item.personalPrice) || 99),
+    });
+  }
+
+  return compact;
+}
+
+export default async function StoreBuildPage() {
+  const includedProducts = await loadIncludedProducts();
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
       />
-      <StoreBuildClient />
+      <StoreBuildClient includedProducts={includedProducts} />
     </>
   );
 }

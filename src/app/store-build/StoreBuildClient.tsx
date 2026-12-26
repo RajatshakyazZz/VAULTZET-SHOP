@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import {
   ArrowRight,
   Check,
@@ -18,8 +18,21 @@ import {
   Smartphone,
   Clock,
   Layers,
+  LayoutGrid,
+  X,
 } from 'lucide-react';
+import { optimizeImageUrl } from '@/lib/imageOptimized';
 import './store-build.css';
+
+export interface StoreBuildProductItem {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  reelCount: number;
+  thumbnail: string;
+  price: number;
+}
 
 const WHATSAPP_PHONE = '917895317940';
 const LIVE_DEMO_URL = 'https://www.vaultzet.shop';
@@ -32,6 +45,13 @@ function buildWhatsAppLink(customMessage?: string) {
     customMessage ||
     `Hi VaultZet Studio! I want to get my own Digital Product Store built at ${SALE_PRICE} (60% OFF from ${CUT_PRICE}) with 2-Day Delivery + Free 1-Year Hosting & .shop/.store Domain. Please share the next steps.`;
   return `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(msg)}`;
+}
+
+function formatClipCount(count: number): string {
+  if (!count || count <= 0) return 'Digital Pack';
+  if (count >= 100000) return `${Math.round(count / 100000)} Lakh+ Files`;
+  if (count >= 1000) return `${count.toLocaleString('en-IN')}+ Clips`;
+  return `${count}+ Clips`;
 }
 
 /* Interactive 3D Glossy Crystal Ruby Card with subtle mouse tilt & specular spotlight */
@@ -81,6 +101,7 @@ function CrystalRubyCard({
 
 const CORE_PILLARS = [
   {
+    key: 'launch',
     image: '/store-build/icon-ruby-launch.webp',
     alt: '3D Crystal Ruby rocket icon representing 2-day express store delivery',
     eyebrow: '01 / EXPRESS DELIVERY',
@@ -90,6 +111,7 @@ const CORE_PILLARS = [
     highlight: '48-Hour Guaranteed Launch',
   },
   {
+    key: 'products',
     image: '/store-build/icon-ruby-products.webp',
     alt: '3D Crystal Ruby stacked digital bundle icon representing free products and domain hosting setup',
     eyebrow: '02 / ZERO SETUP EFFORT',
@@ -99,6 +121,7 @@ const CORE_PILLARS = [
     highlight: 'Catalog + 1-Yr Domain & Hosting Free',
   },
   {
+    key: 'gateway',
     image: '/store-build/icon-ruby-gateway.webp',
     alt: '3D Crystal Ruby security shield and payment card icon representing your own payment gateway',
     eyebrow: '03 / 100% DIRECT PAYOUT',
@@ -108,6 +131,7 @@ const CORE_PILLARS = [
     highlight: 'Direct UPI & Bank Settlements',
   },
   {
+    key: 'crm',
     image: '/store-build/icon-ruby-crm.webp',
     alt: '3D Crystal Ruby analytics prism and gear icon representing CRM and admin panel',
     eyebrow: '04 / FULL CONTROL',
@@ -212,11 +236,58 @@ const FAQS = [
   },
 ];
 
-export default function StoreBuildClient() {
+export default function StoreBuildClient({
+  includedProducts,
+}: {
+  includedProducts: StoreBuildProductItem[];
+}) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showStickyCta, setShowStickyCta] = useState(false);
   const [brandInput, setBrandInput] = useState('');
   const [domainExt, setDomainExt] = useState<'.shop' | '.store'>('.shop');
+
+  // All Included Products Gallery Modal State
+  const [isCatalogOpen, setIsCatalogOpen] = useState(false);
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All Categories');
+
+  const productCount = includedProducts.length;
+
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    includedProducts.forEach((p) => {
+      if (p.category) set.add(p.category);
+    });
+    return ['All Categories', ...Array.from(set).sort((a, b) => a.localeCompare(b))];
+  }, [includedProducts]);
+
+  const filteredProducts = useMemo(() => {
+    const q = catalogSearch.trim().toLowerCase();
+    return includedProducts.filter((p) => {
+      const catMatch = selectedCategory === 'All Categories' || p.category === selectedCategory;
+      if (!catMatch) return false;
+      if (!q) return true;
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q)
+      );
+    });
+  }, [includedProducts, catalogSearch, selectedCategory]);
+
+  // Body scroll lock & Escape handler when Products Modal is open
+  useEffect(() => {
+    if (!isCatalogOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsCatalogOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isCatalogOpen]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -250,7 +321,7 @@ export default function StoreBuildClient() {
     e.preventDefault();
     const cleanBrand = brandInput.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
     const customMsg = cleanBrand
-      ? `Hi VaultZet Studio! I want to build my Digital Store at ${SALE_PRICE} (60% OFF from ${CUT_PRICE}) with 2-Day Delivery + Free 1-Yr Hosting & Domain. Preferred domain: ${cleanBrand}${domainExt}. Please share next steps!`
+      ? `Hi VaultZet Studio! I want to build my Digital Store at ${SALE_PRICE} (60% OFF from ${CUT_PRICE}) with 2-Day Delivery + Free 1-Yr Hosting & Domain + All ${productCount} Products Free. Preferred domain: ${cleanBrand}${domainExt}. Please share next steps!`
       : `Hi VaultZet Studio! I want to build my Digital Store at ${SALE_PRICE} (60% OFF from ${CUT_PRICE}) with a free ${domainExt} domain & 1-year hosting. Please share next steps!`;
     window.open(buildWhatsAppLink(customMsg), '_blank', 'noopener,noreferrer');
   };
@@ -283,18 +354,19 @@ export default function StoreBuildClient() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <a
-              href="#pricing"
-              className="hidden md:inline-flex items-center gap-1.5 text-sm font-medium text-zinc-300 hover:text-white transition-colors px-2 py-1"
+            <button
+              type="button"
+              onClick={() => setIsCatalogOpen(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-zinc-300 hover:text-white transition-colors px-2.5 py-1.5"
             >
-              <span className="line-through text-zinc-500 text-xs">{CUT_PRICE}</span>
-              <span className="text-white font-bold">{SALE_PRICE}</span>
-            </a>
+              <LayoutGrid className="w-4 h-4 text-rose-400" />
+              <span>All {productCount} Products</span>
+            </button>
             <a
               href={buildWhatsAppLink()}
               target="_blank"
               rel="noopener noreferrer"
-              className="sb-cta-primary rounded-xl px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm"
+              className="sb-cta-primary rounded-xl px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm whitespace-nowrap"
             >
               <MessageCircle className="w-4 h-4 shrink-0" />
               <span>Claim {DISCOUNT_LABEL}</span>
@@ -336,7 +408,7 @@ export default function StoreBuildClient() {
                   under your brand. Includes{' '}
                   <strong className="text-white">1-Year Free Hosting</strong>,{' '}
                   <strong className="text-white">Free .shop or .store Domain</strong>,{' '}
-                  <strong className="text-white">All Products Free Setup</strong>,{' '}
+                  <strong className="text-white">All {productCount} Products Free Setup</strong>,{' '}
                   <strong className="text-white">Your Own Payment Gateway</strong>, and an{' '}
                   <strong className="text-white">Easy-to-Use CRM Admin Panel</strong>.
                 </p>
@@ -356,15 +428,14 @@ export default function StoreBuildClient() {
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </a>
 
-                  <a
-                    href={LIVE_DEMO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => setIsCatalogOpen(true)}
                     className="sb-cta-secondary rounded-2xl px-5 py-4 text-sm sm:text-[15px] whitespace-nowrap"
                   >
-                    <span>Live Demo</span>
-                    <ExternalLink className="w-4 h-4 shrink-0 text-rose-400" />
-                  </a>
+                    <LayoutGrid className="w-4 h-4 shrink-0 text-rose-400" />
+                    <span>View All {productCount} Products</span>
+                  </button>
                 </div>
 
                 {/* Clean Metric Strip */}
@@ -390,10 +461,10 @@ export default function StoreBuildClient() {
                   </div>
                   <div>
                     <div className="font-display font-bold text-2xl sm:text-3xl text-white">
-                      1 Year
+                      {productCount}+
                     </div>
                     <div className="text-xs sm:text-sm text-zinc-400 mt-1">
-                      Free Hosting &amp; Domain
+                      Free Setup Products
                     </div>
                   </div>
                 </div>
@@ -418,7 +489,7 @@ export default function StoreBuildClient() {
                       rel="noopener noreferrer"
                       className="text-[11px] font-semibold text-rose-400 hover:text-rose-300 flex items-center gap-1 shrink-0"
                     >
-                      <span>Open</span>
+                      <span>Live Demo</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
@@ -429,14 +500,14 @@ export default function StoreBuildClient() {
                       src="/store-build/store-homepage-screenshot.webp"
                       alt="Live VaultZet Digital Product Storefront Homepage Preview — Ready-to-launch design included in ₹1,999 store build"
                       width={1440}
-                      height={780}
+                      height={788}
                       fetchPriority="high"
                       className="w-full h-auto block"
                     />
                   </div>
 
-                  {/* Card Footer Summary */}
-                  <div className="mt-5 space-y-3">
+                  {/* Card Footer Summary + Quick View All Products Button */}
+                  <div className="mt-5 space-y-3.5">
                     <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
                       <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
                         Same Design • Your Brand Name
@@ -456,13 +527,23 @@ export default function StoreBuildClient() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Check className="w-4 h-4 text-rose-500 shrink-0" />
-                        <span>All Products Free</span>
+                        <span>{productCount}+ Products Free</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Check className="w-4 h-4 text-rose-500 shrink-0" />
                         <span>CRM Admin Panel</span>
                       </div>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsCatalogOpen(true)}
+                      className="sb-cta-secondary rounded-xl px-4 py-3 text-xs sm:text-sm w-full"
+                    >
+                      <LayoutGrid className="w-4 h-4 text-rose-400 shrink-0" />
+                      <span>See All {productCount} Included Products (With Covers)</span>
+                      <ArrowRight className="w-4 h-4 text-rose-400 shrink-0" />
+                    </button>
                   </div>
                 </CrystalRubyCard>
               </div>
@@ -524,6 +605,18 @@ export default function StoreBuildClient() {
                       <p className="mt-4 text-sm sm:text-base text-zinc-300 leading-relaxed">
                         {item.description}
                       </p>
+
+                      {item.key === 'products' && (
+                        <button
+                          type="button"
+                          onClick={() => setIsCatalogOpen(true)}
+                          className="mt-4 sb-cta-secondary rounded-xl px-4 py-2.5 text-xs sm:text-sm"
+                        >
+                          <LayoutGrid className="w-4 h-4 text-rose-400 shrink-0" />
+                          <span>Browse All {productCount} Included Products</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                        </button>
+                      )}
                     </div>
 
                     <div className="mt-6 pt-4 border-t border-white/[0.07] flex items-center justify-between text-xs sm:text-sm font-semibold">
@@ -539,7 +632,7 @@ export default function StoreBuildClient() {
             <div className="sb-reveal mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-rose-500/25 bg-gradient-to-r from-rose-950/40 via-[#0d0b14] to-[#0b0b12] px-6 py-5">
               <div>
                 <p className="font-display font-bold text-lg text-white">
-                  Want this exact setup under your own brand name?
+                  Want this exact setup + all {productCount} products under your own brand?
                 </p>
                 <p className="text-sm text-zinc-400">
                   Lock your free .shop or .store domain today at{' '}
@@ -552,7 +645,7 @@ export default function StoreBuildClient() {
                 href={buildWhatsAppLink()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="sb-cta-primary rounded-xl px-6 py-3.5 text-sm shrink-0 w-full sm:w-auto"
+                className="sb-cta-primary rounded-xl px-6 py-3.5 text-sm shrink-0 w-full sm:w-auto whitespace-nowrap"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>
@@ -793,6 +886,14 @@ export default function StoreBuildClient() {
                         </span>
                         <ArrowRight className="w-4 h-4" />
                       </a>
+                      <button
+                        type="button"
+                        onClick={() => setIsCatalogOpen(true)}
+                        className="sb-cta-secondary rounded-2xl px-6 py-3.5 text-sm w-full"
+                      >
+                        <LayoutGrid className="w-4 h-4 text-rose-400" />
+                        <span>View All {productCount} Free Products</span>
+                      </button>
                       <a
                         href={LIVE_DEMO_URL}
                         target="_blank"
@@ -971,8 +1072,8 @@ export default function StoreBuildClient() {
               <p className="mt-3 text-sm sm:text-base text-zinc-300 max-w-xl mx-auto">
                 Pay just <strong className="text-white">{SALE_PRICE}</strong>{' '}
                 <span className="line-through text-zinc-500">{CUT_PRICE}</span> ({DISCOUNT_LABEL})
-                once. Get 1-Year Free Hosting, Free .shop / .store Domain, All Products Free Setup,
-                Your Own Payment Gateway &amp; Easy CRM Admin Panel.
+                once. Get 1-Year Free Hosting, Free .shop / .store Domain, All {productCount}{' '}
+                Products Free Setup, Your Own Payment Gateway &amp; Easy CRM Admin Panel.
               </p>
               <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3.5">
                 <a
@@ -987,6 +1088,14 @@ export default function StoreBuildClient() {
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </a>
+                <button
+                  type="button"
+                  onClick={() => setIsCatalogOpen(true)}
+                  className="sb-cta-secondary rounded-2xl px-6 py-4 text-sm sm:text-base w-full sm:w-auto"
+                >
+                  <LayoutGrid className="w-4 h-4 text-rose-400" />
+                  <span>View All {productCount} Products</span>
+                </button>
               </div>
               <p className="mt-5 text-xs text-zinc-500">
                 Direct Agency Desk • WhatsApp +91 7895317940 • VaultZet Studio
@@ -996,10 +1105,184 @@ export default function StoreBuildClient() {
         </section>
       </main>
 
+      {/* ================= ALL INCLUDED PRODUCTS COVER GALLERY MODAL ================= */}
+      {isCatalogOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="included-products-modal-title"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6 bg-black/80 backdrop-blur-md"
+          onClick={() => setIsCatalogOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-6xl h-[92vh] sm:h-[88vh] rounded-t-3xl sm:rounded-3xl border border-rose-500/30 bg-[#08080e] shadow-[0_30px_100px_rgba(0,0,0,0.95)] flex flex-col overflow-hidden"
+          >
+            {/* Modal Header */}
+            <div className="px-4 sm:px-6 py-4 border-b border-white/[0.08] bg-gradient-to-r from-rose-950/35 via-[#0b0b13] to-[#08080e] flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-black border border-white/15 overflow-hidden shrink-0">
+                  <img
+                    src="/logo.webp"
+                    alt="VaultZet Logo"
+                    width={36}
+                    height={36}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <h2
+                    id="included-products-modal-title"
+                    className="font-display font-bold text-base sm:text-xl text-white truncate"
+                  >
+                    All {productCount} Free Setup Products (With Covers)
+                  </h2>
+                  <p className="text-xs text-zinc-400 truncate">
+                    Every bundle below comes pre-uploaded &amp; ready to sell inside your{' '}
+                    {SALE_PRICE} store.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCatalogOpen(false)}
+                aria-label="Close product list"
+                className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-rose-600/25 border border-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition-colors shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Search & Category Filter Bar */}
+            <div className="px-4 sm:px-6 py-3.5 border-b border-white/[0.07] bg-[#0a0a12] flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={catalogSearch}
+                  onChange={(e) => setCatalogSearch(e.target.value)}
+                  placeholder="Search bundles (e.g. GTA 6, AI Reels, Kids, Sheru, Horror, Anime)..."
+                  className="w-full rounded-xl bg-black/60 border border-white/12 pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-rose-500/70 transition-colors"
+                />
+              </div>
+              <div className="flex items-center gap-2.5">
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  aria-label="Filter products by category"
+                  className="flex-1 sm:flex-none rounded-xl bg-black/70 border border-white/12 px-3.5 py-2.5 text-xs sm:text-sm text-zinc-200 focus:outline-none focus:border-rose-500/70"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat} className="bg-[#0b0b12] text-white">
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-xs font-semibold text-zinc-400 whitespace-nowrap">
+                  {filteredProducts.length} / {productCount}
+                </span>
+              </div>
+            </div>
+
+            {/* Scrollable Product Cards Grid With Cover Images */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+              {filteredProducts.length === 0 ? (
+                <div className="py-16 text-center">
+                  <p className="text-zinc-300 font-semibold">No matching bundle found.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCatalogSearch('');
+                      setSelectedCategory('All Categories');
+                    }}
+                    className="mt-3 text-sm font-semibold text-rose-400 hover:text-rose-300"
+                  >
+                    Reset search &amp; view all {productCount} products
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                  {filteredProducts.map((product, idx) => {
+                    const imgSrc = optimizeImageUrl(product.thumbnail, 384, 75) || '/logo.webp';
+                    return (
+                      <div
+                        key={product.id}
+                        className="group rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.04] to-[#0b0b12] overflow-hidden flex flex-col hover:border-rose-500/45 transition-all duration-300"
+                      >
+                        <div className="relative aspect-[4/4] w-full bg-[#06060b] overflow-hidden">
+                          <img
+                            src={imgSrc}
+                            alt={product.title}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm border border-white/15 text-[10px] font-bold text-zinc-200">
+                            #{idx + 1}
+                          </div>
+                        </div>
+
+                        <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between">
+                          <div>
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-rose-400 truncate">
+                              {product.category}
+                            </div>
+                            <h3 className="mt-1 text-xs sm:text-sm font-semibold text-white leading-snug line-clamp-2">
+                              {product.title}
+                            </h3>
+                          </div>
+
+                          <div className="mt-2.5 pt-2 border-t border-white/[0.06] flex items-center justify-between text-[11px]">
+                            <span className="text-zinc-400 truncate">
+                              {formatClipCount(product.reelCount)}
+                            </span>
+                            <span className="text-emerald-400 font-bold shrink-0">FREE Setup</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Modal Sticky Conversion Footer */}
+            <div className="px-4 sm:px-6 py-3.5 border-t border-white/[0.08] bg-[#0a0a12] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+              <div className="text-center sm:text-left">
+                <div className="text-xs sm:text-sm font-bold text-white">
+                  All {productCount} Products Uploaded Free in Your Store
+                </div>
+                <div className="text-[11px] text-zinc-400">
+                  Complete Store + Free 1-Yr Domain &amp; Hosting •{' '}
+                  <span className="line-through text-zinc-500">{CUT_PRICE}</span>{' '}
+                  <span className="text-emerald-400 font-bold">
+                    {SALE_PRICE} ({DISCOUNT_LABEL})
+                  </span>
+                </div>
+              </div>
+              <a
+                href={buildWhatsAppLink(
+                  `Hi VaultZet Studio! I checked all ${productCount} included products on /store-build and want to book my ₹1,999 (60% OFF from ₹4,999) store build right now!`
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sb-cta-primary rounded-xl px-5 py-3 text-xs sm:text-sm w-full sm:w-auto whitespace-nowrap"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>
+                  Book Store — {SALE_PRICE} ({DISCOUNT_LABEL})
+                </span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Smooth Sticky Conversion Action Bar (Mobile & Desktop) */}
       <div
         className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-xl transition-all duration-300 ${
-          showStickyCta
+          showStickyCta && !isCatalogOpen
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-6 pointer-events-none'
         }`}
@@ -1012,14 +1295,14 @@ export default function StoreBuildClient() {
               <span className="text-xs text-zinc-500 line-through font-normal">{CUT_PRICE}</span>
             </div>
             <div className="text-[11px] text-zinc-400 truncate">
-              2-Day Delivery • Free 1-Yr Domain &amp; Hosting
+              {productCount}+ Free Products • Free 1-Yr Domain &amp; Hosting
             </div>
           </div>
           <a
             href={buildWhatsAppLink()}
             target="_blank"
             rel="noopener noreferrer"
-            className="sb-cta-primary rounded-xl px-4 sm:px-5 py-2.5 text-xs sm:text-sm shrink-0"
+            className="sb-cta-primary rounded-xl px-4 sm:px-5 py-2.5 text-xs sm:text-sm shrink-0 whitespace-nowrap"
           >
             <MessageCircle className="w-4 h-4 shrink-0" />
             <span>Book ({DISCOUNT_LABEL})</span>
