@@ -10,6 +10,7 @@ export async function GET() {
   const staticPages = [
     { path: '', key: '/', priority: '1.0', changefreq: 'daily' },
     { path: '/shop', key: '/shop', priority: '0.9', changefreq: 'daily' },
+    { path: '/store-build', key: '/store-build', priority: '0.95', changefreq: 'weekly' },
     { path: '/kids-sheet', key: '/kids-sheet', priority: '0.9', changefreq: 'weekly' },
     { path: '/100-non-negotiable-rules-for-men', key: '/100-non-negotiable-rules-for-men', priority: '0.9', changefreq: 'weekly' },
     { path: '/blog', key: '/blog', priority: '0.9', changefreq: 'daily' },

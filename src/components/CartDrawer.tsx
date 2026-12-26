@@ -26,7 +26,7 @@ export default function CartDrawer() {
     isQualifiedForFreeOffer,
   } = useCart();
 
-  if (pathname?.startsWith('/r/') || pathname === '/r' || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men') || pathname?.startsWith('/kids-sheet')) return null;
+  if (pathname?.startsWith('/r/') || pathname === '/r' || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men') || pathname?.startsWith('/kids-sheet') || pathname?.startsWith('/store-build')) return null;
   if (!isCartOpen) return null;
 
   return (

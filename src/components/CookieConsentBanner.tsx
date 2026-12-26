@@ -25,6 +25,7 @@ export default function CookieConsentBanner() {
     Boolean(pathname?.startsWith('/ebook')) ||
     Boolean(pathname?.startsWith('/100-non-negotiable-rules-for-men')) ||
     Boolean(pathname?.startsWith('/kids-sheet')) ||
+    Boolean(pathname?.startsWith('/store-build')) ||
     isKidsSheetCheckout;
 
   // Safely sync Google Consent Mode v2

@@ -43,12 +43,13 @@ export default function Footer() {
     }
   }, [pathname]);
 
-  // Hide footer on reels page, standalone funnels (/ebook, /kids-sheet), and reseller pages
+  // Hide footer on reels page, standalone funnels (/ebook, /kids-sheet, /store-build), and reseller pages
   if (
     pathname?.startsWith('/reels') ||
     pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.startsWith('/kids-sheet') ||
+    pathname?.startsWith('/store-build') ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     isResellerRoute

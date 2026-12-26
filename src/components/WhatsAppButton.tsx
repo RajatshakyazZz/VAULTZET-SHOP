@@ -57,13 +57,14 @@ export default function WhatsAppButton({
     return () => clearTimeout(timer);
   }, []);
 
-  // Hide while cookie banner is open or on checkout/order/ebook/cart drawer to prevent overlapping overlays
+  // Hide while cookie banner is open or on checkout/order/ebook/store-build/cart drawer to prevent overlapping overlays
   const isHidden =
     !mounted ||
     cookieBannerVisible ||
     isCartOpen ||
     pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
+    pathname?.startsWith('/store-build') ||
     (!isResellerPage && pathname?.startsWith('/r/')) ||
     pathname?.includes('/checkout') ||
     pathname?.includes('/order-success') ||

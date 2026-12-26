@@ -273,12 +273,13 @@ export default function Header() {
     { name: 'About Us', href: '/about-us' },
   ];
 
-  // Hide header on full-screen reels page, standalone funnels (/ebook, /kids-sheet), or reseller pages
+  // Hide header on full-screen reels page, standalone funnels (/ebook, /kids-sheet, /store-build), or reseller pages
   if (
     pathname?.startsWith('/reels') ||
     pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.startsWith('/kids-sheet') ||
+    pathname?.startsWith('/store-build') ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     isResellerRoute

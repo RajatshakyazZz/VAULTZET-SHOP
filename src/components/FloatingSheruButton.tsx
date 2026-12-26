@@ -11,12 +11,13 @@ export default function FloatingSheruButton() {
   const pathname = usePathname();
   const { isCartOpen } = useCart();
 
-  // Hide on checkout, order success, admin, standalone funnels (/ebook, /kids-sheet), or GTA 6 product page
+  // Hide on checkout, order success, admin, standalone funnels (/ebook, /kids-sheet, /store-build), or GTA 6 product page
   const isHidden =
     isCartOpen ||
     pathname?.startsWith('/ebook') ||
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.startsWith('/kids-sheet') ||
+    pathname?.startsWith('/store-build') ||
     pathname?.includes('/product/2000-gta-6') ||
     pathname?.includes('/product/10-lakh-premium-ai-reels-bundle') ||
     isGta6ProductPathname(pathname) ||

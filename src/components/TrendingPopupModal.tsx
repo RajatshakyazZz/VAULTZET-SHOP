@@ -31,6 +31,7 @@ export default function TrendingPopupModal() {
       pathname?.startsWith('/ebook') ||
       pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
       pathname?.startsWith('/kids-sheet') ||
+      pathname?.startsWith('/store-build') ||
       pathname?.includes('/product/2000-gta-6') ||
       isGta6ProductPathname(pathname) ||
       pathname?.includes('/checkout') ||
@@ -107,7 +108,7 @@ export default function TrendingPopupModal() {
     } catch {}
   };
 
-  if (!isOpen || !gta6Product || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men') || pathname?.startsWith('/kids-sheet') || isGta6ProductPathname(pathname)) return null;
+  if (!isOpen || !gta6Product || pathname?.startsWith('/ebook') || pathname?.startsWith('/100-non-negotiable-rules-for-men') || pathname?.startsWith('/kids-sheet') || pathname?.startsWith('/store-build') || isGta6ProductPathname(pathname)) return null;
 
   return (
     <div

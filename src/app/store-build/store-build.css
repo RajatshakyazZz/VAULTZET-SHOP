@@ -1,0 +1,250 @@
+/* VaultZet Agency Store-Build — Crystal Ruby 3D Glossy System */
+
+.sb-root {
+  --sb-bg: #050508;
+  --sb-surface: #0b0b12;
+  --sb-ruby: #e11d48;
+  --sb-ruby-bright: #ff2e55;
+  --sb-ruby-deep: #881337;
+  background-color: var(--sb-bg);
+  color: #f4f4f7;
+  min-height: 100vh;
+  overflow-x: clip;
+  position: relative;
+}
+
+/* Subtle ambient ruby studio lighting */
+.sb-ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(60% 45% at 80% 8%, rgba(225, 29, 72, 0.16) 0%, rgba(225, 29, 72, 0) 70%),
+    radial-gradient(45% 40% at 12% 38%, rgba(190, 18, 60, 0.11) 0%, rgba(190, 18, 60, 0) 72%),
+    radial-gradient(50% 40% at 50% 95%, rgba(225, 29, 72, 0.13) 0%, rgba(5, 5, 8, 0) 75%);
+}
+
+.sb-grid-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 85% 65% at 50% 15%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 15%, #000 35%, transparent 100%);
+}
+
+/* 3D Glossy Crystal Ruby Glass Card */
+.sb-ruby-card {
+  position: relative;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(225, 29, 72, 0.08) 38%,
+    rgba(10, 10, 16, 0.92) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 24px 60px -24px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(225, 29, 72, 0.08) inset,
+    0 1px 0 0 rgba(255, 255, 255, 0.2) inset;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transform-style: preserve-3d;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+  overflow: hidden;
+}
+
+.sb-ruby-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 20%),
+    rgba(255, 75, 110, 0.18),
+    rgba(255, 255, 255, 0.04) 35%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.sb-ruby-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.09) 50%,
+    transparent 80%
+  );
+  transform: skewX(-18deg);
+  pointer-events: none;
+  transition: left 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-ruby-card:hover {
+  border-color: rgba(251, 113, 133, 0.42);
+  box-shadow:
+    0 32px 72px -20px rgba(225, 29, 72, 0.28),
+    0 0 0 1px rgba(251, 113, 133, 0.22) inset,
+    0 1px 0 0 rgba(255, 255, 255, 0.32) inset;
+}
+
+.sb-ruby-card:hover::before {
+  opacity: 1;
+}
+
+.sb-ruby-card:hover::after {
+  left: 165%;
+}
+
+/* Primary Glossy Ruby CTA Button */
+.sb-cta-primary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  background: linear-gradient(135deg, #ff2e55 0%, #dc2626 48%, #9f1239 100%);
+  color: #ffffff;
+  font-weight: 700;
+  border: 1px solid rgba(255, 190, 205, 0.35);
+  box-shadow:
+    0 14px 36px -8px rgba(225, 29, 72, 0.62),
+    0 1px 0 0 rgba(255, 255, 255, 0.4) inset;
+  overflow: hidden;
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    filter 0.25s ease;
+}
+
+.sb-cta-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 52%);
+  pointer-events: none;
+}
+
+.sb-cta-primary:hover {
+  transform: translateY(-2px) scale(1.015);
+  box-shadow:
+    0 20px 44px -8px rgba(255, 46, 85, 0.72),
+    0 1px 0 0 rgba(255, 255, 255, 0.52) inset;
+  filter: brightness(1.06);
+}
+
+.sb-cta-primary:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Secondary Glossy Obsidian Button */
+.sb-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+  color: #f4f4f7;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.12) inset;
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    background 0.25s ease;
+}
+
+.sb-cta-secondary:hover {
+  transform: translateY(-2px);
+  border-color: rgba(251, 113, 133, 0.45);
+  background: linear-gradient(180deg, rgba(225, 29, 72, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%);
+}
+
+/* 3D Floating Crystal Motion */
+@keyframes sbFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(0.8deg);
+  }
+}
+
+.sb-float {
+  animation: sbFloat 5.6s ease-in-out infinite;
+}
+
+.sb-float-delayed {
+  animation: sbFloat 6.4s ease-in-out 1.1s infinite;
+}
+
+/* Crystal Ruby Text Gradient */
+.sb-ruby-text {
+  background: linear-gradient(125deg, #ffffff 10%, #fda4af 45%, #ff2e55 82%, #fb7185 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Smooth Scroll Reveal */
+.sb-reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.sb-reveal.sb-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Seamless pitch-black crystal blend */
+.sb-crystal-blend {
+  mix-blend-mode: lighten;
+  filter: drop-shadow(0 16px 32px rgba(225, 29, 72, 0.35));
+}
+
+/* Glossy Dashboard Frame */
+.sb-browser-frame {
+  position: relative;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.09) 0%, rgba(225, 29, 72, 0.1) 45%, rgba(10, 10, 16, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 40px 100px -25px rgba(0, 0, 0, 0.92),
+    0 0 80px -20px rgba(225, 29, 72, 0.3),
+    0 1px 0 0 rgba(255, 255, 255, 0.25) inset;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-float,
+  .sb-float-delayed {
+    animation: none;
+  }
+  .sb-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .sb-ruby-card,
+  .sb-cta-primary,
+  .sb-cta-secondary {
+    transition: none;
+  }
+}
