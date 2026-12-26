@@ -289,7 +289,20 @@ export function formatTrafficAttributionHtml(metaAttribution?: any, resellerSlug
     return escapeHtml(displayVal);
   };
 
-  if (utmSource.includes('chatgpt') || lowerUrl.includes('chatgpt.com') || lowerRef.includes('chatgpt')) {
+  if (
+    utmSource.includes('telegram') ||
+    lowerUrl.includes('utm_source=telegram') ||
+    lowerUrl.includes('reelbundlesbot') ||
+    lowerRef.includes('t.me') ||
+    lowerRef.includes('telegram')
+  ) {
+    const botTag = utmCampaign || 'reelbundlesbot';
+    channel = `✈️🤖 <b>Telegram Bot</b> (<code>@${escapeHtml(botTag)}</code> — 100% Free Organic Sale!)`;
+    badge = 'Telegram Bot Button Click';
+    if (utmCampaign) {
+      details.push(`• <b>Bot:</b> <code>@${escapeHtml(utmCampaign)}</code>`);
+    }
+  } else if (utmSource.includes('chatgpt') || lowerUrl.includes('chatgpt.com') || lowerRef.includes('chatgpt')) {
     channel = '🤖 <b>ChatGPT AI Search</b> (100% Free Organic Viral Sale!)';
     badge = 'Organic AI Recommendation';
   } else if (
@@ -356,6 +369,12 @@ export function formatTrafficAttributionHtml(metaAttribution?: any, resellerSlug
       }
     } catch {}
 
+    const isTelegramBot =
+      utmSource.includes('telegram') ||
+      lowerUrl.includes('utm_source=telegram') ||
+      lowerUrl.includes('reelbundlesbot') ||
+      lowerRef.includes('t.me') ||
+      lowerRef.includes('telegram');
     const isGoogleSearch =
       utmSource.includes('google') || lowerRef.includes('google.') || lowerUrl.includes('google');
     const isChatGpt =
@@ -377,7 +396,7 @@ export function formatTrafficAttributionHtml(metaAttribution?: any, resellerSlug
     if (isGoogleSearch) {
       channel = '🔍📝 <b>Google SEO → Blog Article Sale</b> (Free Organic!)';
       badge = 'Organic Blog SEO';
-    } else if (!isChatGpt && !isMetaAds && !isYoutube) {
+    } else if (!isTelegramBot && !isChatGpt && !isMetaAds && !isYoutube) {
       channel = '📝 <b>Blog Article Sale</b> (Organic / Blog CTA)';
       badge = 'Blog URL Conversion';
     }
