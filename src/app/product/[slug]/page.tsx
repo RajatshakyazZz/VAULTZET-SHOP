@@ -199,11 +199,33 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     description = `${description} Download today.`;
   }
 
-  const imageUrl = product.thumbnail || `${siteUrl}/icon.png`;
+  const imageUrl = product.thumbnail
+    ? product.thumbnail.startsWith('http')
+      ? product.thumbnail
+      : `${siteUrl}${product.thumbnail.startsWith('/') ? '' : '/'}${product.thumbnail}`
+    : `${siteUrl}/og-banner.webp`;
+
+  const catLower = cleanCategoryName(product.category || 'Reels').toLowerCase();
+  const productKeywords = Array.from(
+    new Set([
+      cleanName.toLowerCase(),
+      product.title.toLowerCase(),
+      `${catLower} reels bundle`,
+      `${catLower} reels bundle download`,
+      `${catLower} reels india`,
+      `${catLower} youtube shorts pack`,
+      'viral reels bundle india',
+      'watermark free reels download google drive',
+      'instagram reels bundle instant access',
+      'master resell rights reels bundle',
+      'reel bundle store vaultzet',
+    ])
+  );
 
   return {
     title: cleanName,
     description,
+    keywords: productKeywords,
     alternates: {
       canonical: canonicalUrl,
     },
@@ -273,22 +295,39 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const gtaCount = product.reelCount || 2000;
 
   // Structured Data: Authentic Product Schema (Omit offers on GTA 6 to keep SERP price-free while preserving Review stars)
+  const resolvedProductImages = [product.thumbnail, ...(product.galleryImages || [])]
+    .filter((u): u is string => Boolean(u && typeof u === 'string'))
+    .map((u) => (u.startsWith('http') ? u : `${siteUrl}${u.startsWith('/') ? '' : '/'}${u}`));
+
+  const specResLabel = getSpecResolutionLabel(product.resolution);
+  const specCount = product.reelCount || 1000;
+
   const productJsonLd: any = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.title,
-    image: [product.thumbnail, ...(product.galleryImages || [])].filter(Boolean),
+    image: resolvedProductImages.length > 0 ? resolvedProductImages : [`${siteUrl}/og-banner.webp`],
     description:
       product.description ||
       product.shortDescription ||
-      `Download ${product.reelCount || 1000}+ viral reels bundle in ${product.category} niche with instant Google Drive access.`,
+      `Download ${specCount}+ viral reels bundle in ${product.category} niche with instant Google Drive access.`,
     sku: product.slug,
+    mpn: `VZ-${product.slug.toUpperCase().slice(0, 24)}`,
+    category: cleanCategoryName(product.category || 'Reels Bundles'),
     brand: {
       '@type': 'Brand',
       name: 'Vaultzet',
     },
     ...(!isProductGta6
       ? {
+          additionalProperty: [
+            { '@type': 'PropertyValue', name: 'Total Clips', value: `${specCount.toLocaleString('en-IN')}+ Vertical Reels` },
+            { '@type': 'PropertyValue', name: 'Resolution', value: specResLabel },
+            { '@type': 'PropertyValue', name: 'Aspect Ratio', value: '9:16 (Instagram Reels & YouTube Shorts)' },
+            { '@type': 'PropertyValue', name: 'Watermark', value: '100% Watermark-Free' },
+            { '@type': 'PropertyValue', name: 'License', value: 'Personal Commercial & Master Resell Rights (MRR)' },
+            { '@type': 'PropertyValue', name: 'Delivery', value: 'Instant Automated Google Drive Access' },
+          ],
           offers: {
             '@type': 'Offer',
             priceCurrency: 'INR',
@@ -301,6 +340,41 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               '@type': 'Organization',
               name: 'Vaultzet',
               url: siteUrl,
+            },
+            shippingDetails: {
+              '@type': 'OfferShippingDetails',
+              shippingRate: {
+                '@type': 'MonetaryAmount',
+                value: '0',
+                currency: 'INR',
+              },
+              shippingDestination: {
+                '@type': 'DefinedRegion',
+                addressCountry: 'IN',
+              },
+              deliveryTime: {
+                '@type': 'ShippingDeliveryTime',
+                handlingTime: {
+                  '@type': 'QuantitativeValue',
+                  minValue: 0,
+                  maxValue: 0,
+                  unitCode: 'DAY',
+                },
+                transitTime: {
+                  '@type': 'QuantitativeValue',
+                  minValue: 0,
+                  maxValue: 0,
+                  unitCode: 'DAY',
+                },
+              },
+            },
+            hasMerchantReturnPolicy: {
+              '@type': 'MerchantReturnPolicy',
+              applicableCountry: 'IN',
+              returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+              merchantReturnDays: 7,
+              returnMethod: 'https://schema.org/ReturnByMail',
+              returnFees: 'https://schema.org/FreeReturn',
             },
           },
         }
@@ -499,7 +573,43 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           },
         ],
       }
-    : null;
+    : {
+        '@context': 'https://schema.org',
+        '@type': 'HowTo',
+        name: `How to Download & Post ${product.title} for Instagram Reels & YouTube Shorts`,
+        description: `Quick 4-step workflow to unlock ${specCount.toLocaleString('en-IN')}+ watermark-free ${cleanCategoryName(product.category || 'Viral Reels')} clips on Vaultzet via Google Drive and grow your faceless channel.`,
+        totalTime: 'PT3M',
+        step: [
+          {
+            '@type': 'HowToStep',
+            position: 1,
+            name: 'Choose Personal or Reseller (MRR) License & Pay via UPI',
+            text: 'Select Personal Commercial Rights or Master Resell Rights on Vaultzet and complete secure checkout using GPay, PhonePe, Paytm, or Card.',
+            url: canonicalUrl,
+          },
+          {
+            '@type': 'HowToStep',
+            position: 2,
+            name: 'Unlock Instant Google Drive Folder',
+            text: 'Your lifetime Google Drive link opens immediately on the confirmation page and is sent automatically to your email inbox.',
+            url: canonicalUrl,
+          },
+          {
+            '@type': 'HowToStep',
+            position: 3,
+            name: 'Add Your Handle or Captions (Optional)',
+            text: `Open any ${specResLabel} 9:16 MP4 clip in CapCut, VN Editor, or InShot to add your page username, captions, or trending audio.`,
+            url: canonicalUrl,
+          },
+          {
+            '@type': 'HowToStep',
+            position: 4,
+            name: 'Publish Daily & Monetize',
+            text: 'Upload 2–3 clips daily to Instagram Reels, YouTube Shorts, and Facebook Reels to grow followers, sponsorships, and MRR sales.',
+            url: canonicalUrl,
+          },
+        ],
+      };
 
   return (
     <>

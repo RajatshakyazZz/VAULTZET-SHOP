@@ -2,15 +2,15 @@ import { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Sparkles,
   CheckCircle2,
   FolderOpen,
   ShieldCheck,
-  Zap,
   ArrowRight,
   TrendingUp,
-  Layers,
   HelpCircle,
+  Sparkles,
+  Layers,
+  Award,
 } from 'lucide-react';
 import {
   COMPETITOR_CATEGORIES,
@@ -18,9 +18,9 @@ import {
   productMatchesCategory,
   canonicalizeCategorySlug,
 } from '@/lib/categories';
-import { BUNDLE_PRODUCTS } from '@/data/bundles';
-import { optimizeImageUrl } from '@/lib/imageOptimized';
+import { BUNDLE_PRODUCTS, isGta6Identifier } from '@/data/bundles';
 import { fetchCustomProducts, getAllCatalogBundles } from '@/lib/customProducts';
+import { getCategorySeoProfile, type CategoryLiveStats } from '@/lib/categorySeoContent';
 import CategoryProductsList from './CategoryProductsList';
 
 interface CategoryPageProps {
@@ -36,147 +36,32 @@ export async function generateStaticParams() {
   }));
 }
 
-// Focused editorial intros and specific FAQs for key collections
-function getCategoryEditorial(slug: string, name: string) {
-  const s = slug.toLowerCase();
-  
-  if (s.includes('ai') || s === 'ai-reels') {
-    return {
-      title: 'AI Reels Bundles for Instagram & Shorts Creators',
-      intro:
-        'Download viral ready-to-post AI reels bundles designed for Indian creators and faceless theme page operators. Featuring cutting-edge Midjourney v6 aesthetics, 3D animated avatars, futuristic sci-fi narratives, and humorous viral AI shorts in crisp 1080P Full HD vertical (9:16) format. 100% watermark-free with instant Google Drive lifetime delivery.',
-      faqs: [
-        {
-          q: 'Can these AI reels be monetized on YouTube Shorts and Instagram in India?',
-          a: 'Yes. Both YouTube and Instagram reward high-retention, engaging visual shorts. Because all clips are 100% watermark-free, you can add your custom voiceovers, sound effects, or caption overlays to seamlessly meet platform monetization standards.',
-        },
-        {
-          q: 'Which visual styles and generation tools are included?',
-          a: 'Our AI packs combine generative Midjourney v6 art, Runway Gen-2 video animations, 3D character avatars, and Leonardo AI renders, curated specifically for maximum first-3-seconds retention.',
-        },
-        {
-          q: 'How are the files delivered after purchase?',
-          a: 'Instant access is granted immediately upon successful UPI or card payment on-screen, and a permanent Google Drive download link is also dispatched directly to your email address.',
-        },
-      ],
-    };
-  }
+function toAbsoluteImageUrl(src: string | undefined, siteUrl: string): string {
+  if (!src) return `${siteUrl}/og-banner.webp`;
+  if (src.startsWith('http://') || src.startsWith('https://')) return src;
+  return `${siteUrl}${src.startsWith('/') ? '' : '/'}${src}`;
+}
 
-  if (s.includes('story') || s.includes('kahani') || s === 'story-reels') {
-    return {
-      title: 'Hindi Story Reels Bundles — Mythological, Patal Lok & Mystery',
-      intro:
-        'Captivate your audience with high-retention Hindi storytelling reels covering Indian mythology, Patal Lok mysteries, historical sagas, and chilling folk tales. Storytelling is proven to hold 85%+ audience retention on Instagram Reels and YouTube Shorts, helping Indian theme pages explode in algorithmic reach with zero filming required.',
-      faqs: [
-        {
-          q: 'Do these Hindi story reels include background narration or sound effects?',
-          a: 'Yes, selected story packs include immersive Hindi voiceovers, evocative cinematic audio, and dramatic Foley effects that keep viewers hooked from the very first frame to the twist ending.',
-        },
-        {
-          q: 'Why do Hindi story reels generate higher engagement and shares?',
-          a: 'Story-driven content naturally triggers curiosity and high completion rates (average percentage viewed). The Instagram and YouTube algorithms prioritize videos that keep viewers on the app, pushing your content to wider Explore feeds.',
-        },
-        {
-          q: 'Can I resell this Hindi story bundle to my own customers?',
-          a: 'Yes! You can choose the Master Resell Rights (MRR) license option to sell the bundle directly to your own buyers and retain 100% of the profits.',
-        },
-      ],
-    };
-  }
-
-  if (s.includes('asmr') || s.includes('satisfying') || s === 'asmr-reels') {
-    return {
-      title: 'Satisfying & ASMR Reels Bundles — High Retention Sensory Clips',
-      intro:
-        'Deliver calming, addictive sensory gratification to millions of viewers with ultra-satisfying ASMR reels. Featuring kinetic sand, precision soap carving, glass cutting, hydraulic press crushing, and industrial restoration in 1080P Full HD. ASMR content has universal appeal across all age groups and demographics in India and worldwide.',
-      faqs: [
-        {
-          q: 'Why is ASMR content ideal for faceless channel operators?',
-          a: 'ASMR transcends spoken language, meaning a single video can attract views from Mumbai to California without requiring translations or on-camera presence. Re-watch rates are extraordinarily high.',
-        },
-        {
-          q: 'Is the audio crisp and binaural?',
-          a: 'Yes, all ASMR audio tracks are recorded with high-fidelity sensory microphones, isolating crunch, slice, and squish sounds with zero background noise.',
-        },
-        {
-          q: 'Are these clips formatted for mobile reels?',
-          a: 'Every clip is framed in standard 9:16 vertical ratio at 1080P (1080x1920) resolution, ready for immediate publishing to Instagram Reels, YouTube Shorts, and Facebook Reels.',
-        },
-      ],
-    };
-  }
-
-  if (s.includes('motivat') || s === 'motivation-reels') {
-    return {
-      title: 'Motivational & Mindset Reels Bundles — Stoic, Sigma & Growth',
-      intro:
-        'Inspire your followers daily with cinematic motivational reels, sigma male edits, stoic philosophy quotes, billionaire lifestyle aesthetics, and fitness discipline visuals. Motivational reels are among the most saved and shared categories across Indian social media, driving organic follower growth effortlessly.',
-      faqs: [
-        {
-          q: 'Can I add my own handle or brand watermark to the motivational reels?',
-          a: 'Absolutely. All videos are 100% clean and watermark-free, giving you full creative freedom to add your logo, username, or bio call-to-action in CapCut, VN, or InShot.',
-        },
-        {
-          q: 'What is the recommended posting cadence for motivational pages?',
-          a: 'Posting 2 to 3 reels daily during morning motivation hours (7 AM - 9 AM IST) and evening focus hours (6 PM - 9 PM IST) delivers optimal algorithmic consistency and engagement.',
-        },
-        {
-          q: 'How does instant Google Drive access work?',
-          a: 'You receive instant on-screen access right after payment via Google Pay, PhonePe, Paytm, BHIM, or Card. The Drive folder stays permanently saved in your Google Drive.',
-        },
-      ],
-    };
-  }
-
-  if (s.includes('gaming') || s === 'gaming-reels') {
-    return {
-      title: 'Gaming & GTA 6 Viral Reels Bundles (2000+ 1080P Full HD No Watermark)',
-      intro:
-        'Download India’s #1 2000+ GTA 6 Viral Reels Bundle and gaming shorts packs in 1080P Full HD vertical (9:16) MP4 format. Includes authentic Vice City gameplay, Lucia & Jason cinematic cutscenes, supercars, 5-star police chases, and viral meme edits. 100% watermark-free with instant Google Drive access and Master Resell Rights (MRR).',
-      faqs: [
-        {
-          q: 'What is included in the 2000+ GTA 6 Video & Viral Reels Bundle?',
-          a: 'You get 2,000+ ready-to-upload 1080P Full HD (up to 60FPS) vertical 9:16 gaming reels organized into 5 Google Drive folders: Vice City Supercars, Lucia & Jason Heists, 5-Star Police Chases, Aesthetic B-Roll, and Viral Meme Edits—plus 150+ bonus trap audio tracks and Master Resell Rights.',
-        },
-        {
-          q: 'Are these GTA 6 clips watermark-free and safe for Instagram Reels & YouTube Shorts?',
-          a: 'Yes! Every clip in our 2,000+ GTA 6 Video Bundle is 100% clean without third-party logos or watermarks, so you can add your own gaming page handle and post directly to monetize.',
-        },
-        {
-          q: 'How fast do I receive the Google Drive link after UPI payment?',
-          a: 'Delivery is 100% instant and automated. Immediately after paying via PhonePe, Google Pay, Paytm, or Card, your lifetime Google Drive folder unlocks on screen and arrives in your email.',
-        },
-      ],
-    };
-  }
-
-  // Default high-value editorial for all other categories
-  return {
-    title: `${name} Reels Bundles for Creators in India`,
-    intro:
-      `Download premium ready-to-post ${name} reels bundles in 1080P Full HD vertical format. All videos are 100% watermark-free and accompanied by trending audio tracks. Whether you run a faceless Instagram theme page or YouTube Shorts channel, our curated packs accelerate your daily content creation with instant Google Drive lifetime access.`,
-    faqs: [
-      {
-        q: `Are ${name} reels completely free of watermarks and logos?`,
-        a: `Yes, every video is delivered 100% clean without creator watermarks or platform stamps. You have full freedom to add your own brand handle, captions, or stickers.`,
-      },
-      {
-        q: `How quickly do I get access after completing payment?`,
-        a: `Delivery is instant. As soon as your UPI or card payment is confirmed via Cashfree, a direct Google Drive link opens on your screen and is delivered to your email.`,
-      },
-      {
-        q: `What is the difference between Personal and Reseller rights?`,
-        a: `A Personal license allows you to post the reels on your own social channels. A Reseller (MRR) license gives you full legal rights to resell the bundle to other creators and keep 100% of the revenue.`,
-      },
-    ],
-  };
+function computeCategoryStats(products: any[]): CategoryLiveStats {
+  const bundleCount = products.length;
+  const totalReels = products.reduce((sum, p) => sum + (Number(p?.reelCount) || 500), 0);
+  const prices = products
+    .map((p) => Number(p?.personalPrice))
+    .filter((v) => Number.isFinite(v) && v > 0);
+  const minPrice = prices.length > 0 ? Math.min(...prices) : 49;
+  const maxPrice = prices.length > 0 ? Math.max(...prices) : 499;
+  return { bundleCount, totalReels, minPrice, maxPrice };
 }
 
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params;
   const cleanSlug = slug.toLowerCase().trim();
   const canonicalTarget = canonicalizeCategorySlug(cleanSlug);
-  const allCategories = await fetchCustomCategories();
+  const [allCategories, customProducts] = await Promise.all([
+    fetchCustomCategories().catch(() => COMPETITOR_CATEGORIES),
+    fetchCustomProducts().catch(() => []),
+  ]);
+
   const category = allCategories.find(
     (c) =>
       c.slug.toLowerCase() === cleanSlug ||
@@ -191,39 +76,64 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
     };
   }
 
-  const editorial = getCategoryEditorial(category.slug, category.name);
+  const allBundles = getAllCatalogBundles(customProducts, BUNDLE_PRODUCTS);
+  const matched = allBundles.filter((p) => productMatchesCategory(p, category.slug, allCategories));
+  const stats = computeCategoryStats(matched.length > 0 ? matched : allBundles.slice(0, 8));
+  const seo = getCategorySeoProfile(category.slug, category.name, stats);
+
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop').replace(/\/+$/, '');
   const canonicalUrl = `${siteUrl}/category/${category.slug}`;
-  const title = editorial.title;
-  const description = editorial.intro.slice(0, 155).trim() + '...';
+  const featuredImg = toAbsoluteImageUrl(matched[0]?.thumbnail, siteUrl);
 
   return {
-    title,
-    description,
+    title: seo.metaTitle,
+    description: seo.metaDescription,
+    keywords: seo.keywords,
     alternates: {
       canonical: canonicalUrl,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-video-preview': -1,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+      },
     },
     openGraph: {
       type: 'website',
       url: canonicalUrl,
-      title: `${title} | Reel Bundle Store Vaultzet`,
-      description,
-      siteName: 'Vaultzet',
+      title: `${seo.metaTitle} | Vaultzet`,
+      description: seo.metaDescription,
+      siteName: 'Vaultzet - Reel Bundle Store',
       locale: 'en_IN',
       images: [
         {
-          url: `${siteUrl}/logo.webp`,
+          url: featuredImg,
           width: 1200,
           height: 630,
-          alt: `${category.name} Reels Bundles Collection`,
+          alt: `${category.name} Reels Bundles Collection – Vaultzet Store`,
         },
+        ...(featuredImg !== `${siteUrl}/og-banner.webp`
+          ? [
+              {
+                url: `${siteUrl}/og-banner.webp`,
+                width: 1200,
+                height: 630,
+                alt: 'Vaultzet - India’s #1 Viral Reels Bundle Store',
+              },
+            ]
+          : []),
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} | Reel Bundle Store Vaultzet`,
-      description,
-      images: [`${siteUrl}/logo.webp`],
+      title: `${seo.metaTitle} | Vaultzet`,
+      description: seo.metaDescription,
+      images: [featuredImg],
     },
   };
 }
@@ -232,7 +142,11 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   const { slug } = await params;
   const cleanSlug = slug.toLowerCase().trim();
   const canonicalTarget = canonicalizeCategorySlug(cleanSlug);
-  const allCategories = await fetchCustomCategories();
+  const [allCategories, customProducts] = await Promise.all([
+    fetchCustomCategories().catch(() => COMPETITOR_CATEGORIES),
+    fetchCustomProducts().catch(() => []),
+  ]);
+
   const category = allCategories.find(
     (c) =>
       c.slug.toLowerCase() === cleanSlug ||
@@ -248,34 +162,111 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
     permanentRedirect(`/category/${category.slug}`);
   }
 
-  const editorial = getCategoryEditorial(category.slug, category.name);
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop').replace(/\/+$/, '');
   const canonicalUrl = `${siteUrl}/category/${category.slug}`;
 
-  const customProducts = await fetchCustomProducts();
   const allBundles = getAllCatalogBundles(customProducts, BUNDLE_PRODUCTS);
-
   const matchingProducts = allBundles.filter((p) =>
     productMatchesCategory(p, category.slug, allCategories)
   );
-
   const displayProducts = matchingProducts.length > 0 ? matchingProducts : allBundles.slice(0, 8);
 
-  // Structured Data: ItemList
+  const stats = computeCategoryStats(displayProducts);
+  const seo = getCategorySeoProfile(category.slug, category.name, stats);
+  const isGaming = category.slug.toLowerCase() === 'gaming-reels';
+
+  // Deduplicated canonical category directory (ensuring every category hub gets internal links)
+  const seenDirectorySlugs = new Set<string>();
+  const allDirectoryCategories = allCategories.filter((c) => {
+    const s = canonicalizeCategorySlug(c.slug, c.name);
+    if (!s || s.endsWith('-amp') || seenDirectorySlugs.has(s)) return false;
+    seenDirectorySlugs.add(s);
+    return true;
+  });
+
+  const relatedCategories = seo.relatedSlugs
+    .map((rs) => allDirectoryCategories.find((c) => c.slug.toLowerCase() === rs.toLowerCase()))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c && c.slug !== category.slug));
+
+  // 1. Structured Data: CollectionPage + OfferCatalog + AggregateOffer
+  const collectionPageJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': `${canonicalUrl}#collection`,
+    url: canonicalUrl,
+    name: seo.h1,
+    description: seo.intro,
+    inLanguage: 'en-IN',
+    isPartOf: {
+      '@id': `${siteUrl}/#website`,
+    },
+    about: {
+      '@type': 'Thing',
+      name: `${category.name} Viral Reels Bundles`,
+    },
+    mainEntity: {
+      '@type': 'OfferCatalog',
+      name: `${category.name} Reels Bundles Catalog`,
+      numberOfItems: displayProducts.length,
+      ...(!isGaming
+        ? {
+            offers: {
+              '@type': 'AggregateOffer',
+              priceCurrency: 'INR',
+              lowPrice: stats.minPrice,
+              highPrice: stats.maxPrice,
+              offerCount: displayProducts.length,
+              availability: 'https://schema.org/InStock',
+            },
+          }
+        : {}),
+    },
+  };
+
+  // 2. Structured Data: ItemList with rich Product nodes
   const itemListJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: `${category.name} Reels Bundles`,
     numberOfItems: displayProducts.length,
-    itemListElement: displayProducts.map((p, idx) => ({
-      '@type': 'ListItem',
-      position: idx + 1,
-      name: p.title,
-      url: `${siteUrl}/product/${p.slug}`,
-    })),
+    itemListElement: displayProducts.slice(0, 24).map((p, idx) => {
+      const productUrl = `${siteUrl}/product/${p.slug}`;
+      const skipPrice = isGta6Identifier(p.slug);
+      return {
+        '@type': 'ListItem',
+        position: idx + 1,
+        url: productUrl,
+        item: {
+          '@type': 'Product',
+          name: p.title,
+          url: productUrl,
+          image: toAbsoluteImageUrl(p.thumbnail, siteUrl),
+          description:
+            (p.shortDescription || p.description || `${p.title} – 1080P HD watermark-free reels bundle with instant Google Drive access.`)
+              .replace(/\s+/g, ' ')
+              .trim()
+              .slice(0, 200),
+          brand: {
+            '@type': 'Brand',
+            name: 'Vaultzet',
+          },
+          ...(!skipPrice && p.personalPrice
+            ? {
+                offers: {
+                  '@type': 'Offer',
+                  priceCurrency: 'INR',
+                  price: p.personalPrice,
+                  availability: 'https://schema.org/InStock',
+                  url: productUrl,
+                },
+              }
+            : {}),
+        },
+      };
+    }),
   };
 
-  // Structured Data: BreadcrumbList
+  // 3. Structured Data: BreadcrumbList
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -301,10 +292,11 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
     ],
   };
 
+  // 4. Structured Data: FAQPage
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: editorial.faqs.map((faq) => ({
+    mainEntity: seo.faqs.map((faq) => ({
       '@type': 'Question',
       name: faq.q,
       acceptedAnswer: {
@@ -316,7 +308,11 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
   return (
     <>
-      {/* Structured Data: ItemList, Breadcrumbs, FAQs */}
+      {/* Structured Data: CollectionPage, ItemList, Breadcrumbs, FAQs */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionPageJsonLd) }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
@@ -332,7 +328,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
       <div className="py-6 sm:py-10 bg-transparent min-h-screen text-zinc-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          
+
           {/* Breadcrumb Navigation */}
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-500">
             <Link href="/" className="hover:text-red-600 transition-colors">Home</Link>
@@ -342,33 +338,59 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             <span className="text-slate-900 font-bold">{category.name}</span>
           </nav>
 
-          {/* Hero Hub Header with Focused Original Intro */}
-          <header className="rounded-3xl p-6 sm:p-10 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white border border-red-500/30 shadow-lg space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-red-600/20 text-red-300 border border-red-500/30">
+          {/* Hero Hub Header with Live Stats & Original Niche Editorial */}
+          <header className="rounded-3xl p-6 sm:p-10 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white border border-red-500/30 shadow-lg space-y-5">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black bg-red-600/20 text-red-300 border border-red-500/30 uppercase tracking-wider">
               <span>{category.icon || '🔥'}</span>
-              <span>Trending Collection</span>
+              <span>{seo.eyebrow}</span>
             </div>
 
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight">
-              {editorial.title}
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
+              {seo.h1}
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed">
-              {editorial.intro}
+              {seo.intro}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2 text-xs font-bold text-slate-200">
+            {/* Live Collection Stats Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+              <div className="rounded-2xl bg-white/5 border border-white/10 px-4 py-3">
+                <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Curated Packs</div>
+                <div className="text-lg sm:text-xl font-black text-white mt-0.5">{stats.bundleCount} Bundles</div>
+              </div>
+              <div className="rounded-2xl bg-white/5 border border-white/10 px-4 py-3">
+                <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Total Ready Clips</div>
+                <div className="text-lg sm:text-xl font-black text-amber-300 mt-0.5">
+                  {stats.totalReels.toLocaleString('en-IN')}+ Reels
+                </div>
+              </div>
+              <div className="rounded-2xl bg-white/5 border border-white/10 px-4 py-3">
+                <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">
+                  {isGaming ? 'Video Quality' : 'Starts From'}
+                </div>
+                <div className="text-lg sm:text-xl font-black text-emerald-400 mt-0.5">
+                  {isGaming ? '1080P 60FPS HD' : `₹${stats.minPrice} One-Time`}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-white/5 border border-white/10 px-4 py-3">
+                <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Fulfillment</div>
+                <div className="text-lg sm:text-xl font-black text-rose-400 mt-0.5">Instant Drive</div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-bold text-slate-200">
               <span className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl border border-white/15">
                 <FolderOpen className="w-4 h-4 text-red-400" />
-                Google Drive Instant Delivery
+                Google Drive Lifetime Access
               </span>
               <span className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl border border-white/15">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                Zero Watermarks · 1080P HD
+                100% Watermark-Free · 1080P HD
               </span>
               <span className="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl border border-white/15">
                 <TrendingUp className="w-4 h-4 text-rose-400" />
-                Commercial & Reseller Rights
+                Commercial &amp; Master Resell Rights
               </span>
             </div>
           </header>
@@ -381,12 +403,12 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
                   Available {category.name} Bundles ({displayProducts.length})
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  Explore high-retention packs. Click to preview clips, check specifications, or buy instantly with UPI.
+                  Explore high-retention packs. Click any bundle to inspect clip previews, specs, or unlock instantly with UPI.
                 </p>
               </div>
               <Link
                 href="/shop"
-                className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1"
+                className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 shrink-0"
               >
                 <span>View all shop bundles</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -399,7 +421,59 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             />
           </section>
 
-          {/* Useful Collection FAQs Section */}
+          {/* Niche Creator Growth Playbook + Why Vaultzet Beats Resellers */}
+          <section className="rounded-3xl p-6 sm:p-8 bg-white border border-slate-200/90 shadow-xs space-y-6">
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-xl bg-red-50 text-red-600 border border-red-200/60 flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </span>
+              <div>
+                <h2 className="text-lg sm:text-2xl font-black text-slate-950 tracking-tight">
+                  {category.name} Creator Growth &amp; Monetization Playbook (2026)
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500">
+                  How top Indian faceless theme pages turn {category.name} into consistent followers and revenue.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {seo.playbook.map((card) => (
+                <article
+                  key={card.badge}
+                  className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2"
+                >
+                  <div className="text-[11px] font-black uppercase tracking-wider text-red-600">
+                    {card.badge}
+                  </div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-950">
+                    {card.title}
+                  </h3>
+                  <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+                    {card.body}
+                  </p>
+                </article>
+              ))}
+            </div>
+
+            {/* Why Vaultzet vs Random Resellers */}
+            <div className="rounded-2xl bg-slate-950 text-white p-5 sm:p-6 space-y-3 border border-slate-800">
+              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-300">
+                <Award className="w-4 h-4" />
+                <span>Why Creators Choose Vaultzet Over Random Telegram Resellers</span>
+              </div>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-[13px] text-slate-200">
+                {seo.comparisonPoints.map((point, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          {/* 5 Niche-Specific FAQs (AEO / People Also Ask Optimized) */}
           <section className="rounded-3xl p-6 sm:p-8 bg-white border border-slate-200/90 shadow-xs space-y-5">
             <div className="flex items-center gap-2.5">
               <span className="w-8 h-8 rounded-lg bg-red-50 text-red-600 border border-red-200/60 flex items-center justify-center">
@@ -410,18 +484,23 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
                   Frequently Asked Questions About {category.name}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Helpful details on formats, delivery, licensing, and monetization.
+                  Direct answers on video formats, watermark-free rights, instant UPI delivery, and reselling.
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-              {editorial.faqs.map((faq, idx) => (
-                <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+              {seo.faqs.map((faq, idx) => (
+                <div
+                  key={idx}
+                  className={`p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2 ${
+                    idx === seo.faqs.length - 1 && seo.faqs.length % 2 === 1 ? 'md:col-span-2' : ''
+                  }`}
+                >
                   <h3 className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
                     {faq.q}
                   </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
                     {faq.a}
                   </p>
                 </div>
@@ -429,14 +508,55 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             </div>
           </section>
 
-          {/* Internal Linking Footer Block to Explore Other Collections & Shop */}
+          {/* Semantically Related Reels Niches Cluster */}
+          {relatedCategories.length > 0 && (
+            <section className="p-6 rounded-3xl bg-white border border-slate-200/90 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm sm:text-base font-black text-slate-950 flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-red-600" />
+                  <span>Related Viral Reels Niches for {category.name} Creators</span>
+                </h2>
+                <Link
+                  href="/shop"
+                  className="text-xs font-bold text-red-600 hover:text-red-700"
+                >
+                  Full Catalog &rarr;
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+                {relatedCategories.map((rel) => (
+                  <Link
+                    key={rel.slug}
+                    href={`/category/${rel.slug}`}
+                    className="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-red-400 hover:bg-red-50/60 text-xs font-bold text-slate-800 hover:text-red-700 transition-all flex items-center gap-1.5"
+                  >
+                    <span>{rel.icon || '🔥'}</span>
+                    <span className="truncate">{rel.name}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Complete Crawlable All-Categories Directory (Zero Orphaned Category Hubs) */}
           <section className="p-6 rounded-3xl bg-white border border-slate-200/90 space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">Explore More Popular Reels Categories:</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-black text-slate-900">
+                Explore All {allDirectoryCategories.length} Reels Bundle Categories on Vaultzet:
+              </h3>
+              <Link
+                href="/store-build"
+                className="text-xs font-bold text-red-600 hover:text-red-700"
+              >
+                Want your own reels store? Launch in 2 days &rarr;
+              </Link>
+            </div>
             <div className="flex flex-wrap gap-2">
-              {COMPETITOR_CATEGORIES.slice(0, 12).map((cat) => (
+              {allDirectoryCategories.map((cat) => (
                 <Link
                   key={cat.slug}
                   href={`/category/${cat.slug}`}
+                  prefetch={false}
                   className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                     cat.slug === category.slug
                       ? 'bg-red-600 text-white border-red-600 shadow-xs'
@@ -450,7 +570,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
                 href="/shop"
                 className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors"
               >
-                Browse All in Shop &rarr;
+                Browse All Bundles in Shop &rarr;
               </Link>
             </div>
           </section>

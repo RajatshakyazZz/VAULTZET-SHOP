@@ -197,6 +197,61 @@ export default function RootLayout({
           availableLanguage: ['English', 'Hindi'],
         },
       },
+      {
+        '@type': 'OnlineStore',
+        '@id': `${SITE_URL}/#store`,
+        name: 'Vaultzet — Reel Bundle Store India',
+        url: SITE_URL,
+        image: `${SITE_URL}/og-banner.webp`,
+        logo: `${SITE_URL}/logo.webp`,
+        description:
+          "India's #1 viral reels bundle store offering 100% watermark-free 1080P HD Instagram Reels & YouTube Shorts video packs with instant Google Drive access and Master Resell Rights.",
+        priceRange: '₹49 - ₹1999',
+        currenciesAccepted: 'INR',
+        paymentAccepted: 'UPI, Google Pay, PhonePe, Paytm, Credit Card, Debit Card, NetBanking',
+        areaServed: {
+          '@type': 'Country',
+          name: 'India',
+        },
+        email: 'support@vaultzet.shop',
+        telephone: '+91-7895317940',
+        parentOrganization: {
+          '@id': `${SITE_URL}/#organization`,
+        },
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: '4.9',
+          reviewCount: '1240',
+          bestRating: '5',
+          worstRating: '1',
+        },
+        hasOfferCatalog: {
+          '@type': 'OfferCatalog',
+          name: 'Vaultzet Viral Reels Bundles & Digital Products Catalog',
+          itemListElement: [
+            {
+              '@type': 'OfferCatalog',
+              name: 'Instagram Reels & YouTube Shorts Video Bundles',
+              url: `${SITE_URL}/shop`,
+            },
+            {
+              '@type': 'OfferCatalog',
+              name: 'AI Reels & Faceless Video Packs',
+              url: `${SITE_URL}/category/ai-reels`,
+            },
+            {
+              '@type': 'OfferCatalog',
+              name: 'Gaming & GTA 6 Viral Reels Bundles',
+              url: `${SITE_URL}/category/gaming-reels`,
+            },
+            {
+              '@type': 'OfferCatalog',
+              name: 'Done-For-You Digital Store Build Service',
+              url: `${SITE_URL}/store-build`,
+            },
+          ],
+        },
+      },
     ],
   };
 
@@ -204,6 +259,8 @@ export default function RootLayout({
     <html lang="en-IN" suppressHydrationWarning className={`${dmSans.variable} ${spaceGrotesk.variable}`}>
       <head>
         <meta httpEquiv="Content-Security-Policy" content="upgrade-insecure-requests" />
+        <link rel="alternate" type="text/plain" href="/llms.txt" title="Vaultzet Store AI Summary (llms.txt)" />
+        <link rel="alternate" type="text/plain" href="/llms-full.txt" title="Vaultzet Store Complete AI Catalog (llms-full.txt)" />
         <link rel="preconnect" href="https://reelsbundles.in" />
         <link rel="dns-prefetch" href="https://reelsbundles.in" />
         <link rel="preconnect" href="https://www.googletagmanager.com" />

@@ -39,11 +39,23 @@ function buildFaqs(metrics: StoreMetrics) {
 
 const POPULAR_NICHES = [
   { label: 'AI Reels Bundles', href: '/category/ai-reels' },
+  { label: 'Gaming & GTA 6 Reels', href: '/category/gaming-reels' },
+  { label: 'Hindi Story Reels', href: '/category/story-reels' },
   { label: 'Motivational Reels', href: '/category/motivation-reels' },
   { label: 'Spiritual & Devotional', href: '/category/spiritual-and-devotional' },
+  { label: 'ASMR & Satisfying', href: '/category/asmr-reels' },
   { label: 'Gym & Fitness Reels', href: '/category/fitness-reels' },
-  { label: 'Luxury & Cars', href: '/category/luxury-reels' },
-  { label: 'Anime & 3D Cartoon', href: '/category/anime-reels' },
+  { label: 'Luxury & Billionaire', href: '/category/luxury-reels' },
+  { label: 'Supercars & F1 Reels', href: '/category/cars-reels' },
+  { label: 'Anime & Ghibli Edits', href: '/category/anime-reels' },
+  { label: '3D Animation & Stickman', href: '/category/animation-reels' },
+  { label: 'Comedy & Meme Packs', href: '/category/comedy-reels' },
+  { label: 'Aesthetic B-Roll', href: '/category/aesthetic-reels' },
+  { label: 'Business & Startups', href: '/category/business-reels' },
+  { label: 'Finance & Stock Market', href: '/category/finance-reels' },
+  { label: 'Horror & Patal Lok', href: '/category/horror-reels' },
+  { label: 'Cute Baby & Kids', href: '/category/baby-reels' },
+  { label: 'Trending 2026 Drops', href: '/category/trending-reels' },
 ];
 
 export default function ReelBundleStoreSEOSection({
