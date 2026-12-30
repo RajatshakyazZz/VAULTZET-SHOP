@@ -28,7 +28,7 @@ import { optimizeImageUrl } from '@/lib/imageOptimized';
 import { getBundleContentDetails } from '@/lib/bundleContent';
 import { getCardResolutionBadge, getSpecResolutionLabel } from '@/lib/productResolution';
 import { canonicalizeCategorySlug, cleanCategoryName } from '@/lib/categories';
-import ProductVideoPreviewCard from '@/components/ProductVideoPreviewCard';
+import Gta6CinematicPreviewSection from '@/components/gta6/Gta6CinematicPreviewSection';
 
 interface DriveProofItem {
   id: string;
@@ -435,20 +435,13 @@ export default function Gta6LandingClient({
         </div>
       </section>
 
-      {/* 3. EXACTLY RIGHT BELOW MAIN IMAGE: 9:16 Sample Video Previews Showcase */}
-      <ProductVideoPreviewCard
-        variant="dark"
-        title={p.title}
-        previewVideoUrl={p.previewVideoUrl}
-        previewVideoUrls={p.previewVideoUrls}
-        enabled={p.previewVideoEnabled !== false}
-        posterImage={optimizeImageUrl(currentImage, 768)}
+      {/* 3. EXACTLY RIGHT BELOW MAIN IMAGE: 5-Column Silent Cinematic Video Previews Showcase */}
+      <Gta6CinematicPreviewSection
         price={finalTotalPrice}
-        resolution={resSpec}
-        heading="Watch Real Sample Reels Inside (9:16)"
-        subheading={`Preview real ${resSpec} clips directly before buying — 100% watermark-free with pre-synced sound.`}
-        ctaLabel={`Unlock All ${reelCountLabel}+ Reels — ₹${formattedFinalPrice}`}
-        onBuyClick={onBuyNow}
+        originalPrice={finalStrikePrice}
+        reelCountLabel={reelCountLabel}
+        resolutionLabel={resSpec}
+        onBuyNow={onBuyNow}
       />
 
       {/* 4. Two-Column Social Proof Ticket (matching /kids-sheet) */}
