@@ -1785,7 +1785,7 @@ export default function Products() {
                         type="text"
                         value={editForm.resolution}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, resolution: e.target.value }))}
-                        placeholder={isEditSkill ? 'Claude & ChatGPT · Full HD 60fps Output' : '1080P Full HD'}
+                        placeholder={isEditSkill ? 'Claude, ChatGPT & Antigravity · Full HD 60fps Output' : '1080P Full HD'}
                         className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       />
                     </div>
@@ -1847,7 +1847,7 @@ export default function Products() {
                       onChange={(e) => setEditForm((prev) => ({ ...prev, short_description: e.target.value }))}
                       placeholder={
                         isEditSkill
-                          ? 'Type a topic in Claude or ChatGPT to generate Full HD 60fps 3D explainer Shorts with auto captions, sound effects and camera moves...'
+                          ? 'Type a topic in Claude, ChatGPT or Antigravity to generate Full HD 60fps 3D explainer Shorts with auto captions, sound effects and camera moves...'
                           : 'High quality viral reels bundle ready to upload on Instagram, YouTube Shorts, and Facebook...'
                       }
                       className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs text-zinc-900 focus:outline-none"

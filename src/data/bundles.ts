@@ -233,9 +233,9 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     "id": "rb-3d-tech-explainer",
     "slug": "3d-tech-explainer",
     "aliases": [],
-    "title": "3D Tech Explainer – 3D Explainer Video Skill for Claude or ChatGPT",
-    "shortDescription": "Type a topic. Get a Full HD 60 fps 3D explainer Short for your YouTube channel with auto captions, sound effects and camera moves. No AI video model required. Works on PC & mobile. One-time payment of ₹299.",
-    "description": "3D Explainer Video Skill for Claude or ChatGPT.\n\nType a topic. Get a 3D Short for your YouTube channel — with auto captions, sound effects, camera moves, real 3D scenes, and Full HD 60 fps rendering. No AI video model required.\n\nWhat You Get:\n• The 3D Tech Explainer skill (Version 3.0) with an easy installer\n• START HERE guide and 17 ready prompts\n• Free updates\n• Commercial use, no watermark\n• Instant download, plus the link by email\n\nWhat You Need:\n• A PC or a phone\n• Internet (Claude or ChatGPT paid plan)\n\nOne-time payment. Instant automated delivery from Vaultzet.",
+    "title": "3D Tech Explainer – 3D Explainer Video Skill for Claude, ChatGPT or Antigravity",
+    "shortDescription": "Type a topic in Claude, ChatGPT or Antigravity. Get a Full HD 60 fps 3D explainer Short for your YouTube channel with auto captions, sound effects and camera moves. No AI video model required. Works on PC & mobile. One-time payment of ₹299.",
+    "description": "3D Explainer Video Skill for Claude, ChatGPT or Antigravity.\n\nType a topic. Get a 3D Short for your YouTube channel — with auto captions, sound effects, camera moves, real 3D scenes, and Full HD 60 fps rendering. No AI video model required.\n\nWhat You Get:\n• The 3D Tech Explainer skill (Version 3.0) with an easy installer\n• START HERE guide and 17 ready prompts\n• Free updates\n• Commercial use, no watermark\n• Instant download, plus the link by email\n\nWhat You Need:\n• A PC or a phone\n• Internet (Claude, ChatGPT or Antigravity)\n\nOne-time payment. Instant automated delivery from Vaultzet.",
     "category": "AI Reels",
     "categorySlug": "ai-reels",
     "reelCount": 17,
@@ -259,7 +259,7 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     "previewVideoEnabled": true,
     "tags": [
       "3D EXPLAINER SKILL",
-      "CLAUDE & CHATGPT",
+      "CLAUDE, CHATGPT & ANTIGRAVITY",
       "NO AI VIDEO MODEL",
       "FULL HD 60 FPS",
       "INSTANT ACCESS"
@@ -268,12 +268,12 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     "isTrending": true,
     "rating": 5,
     "reviewCount": 310,
-    "resolution": "Claude & ChatGPT · Full HD 60fps Output",
+    "resolution": "Claude, ChatGPT & Antigravity · Full HD 60fps Output",
     "aspectRatio": "9:16 Vertical",
     "format": "Skill File + START HERE Guide",
     "productType": "software",
     "unitLabel": "AI Skill File",
-    "formatLabel": "Claude & ChatGPT",
+    "formatLabel": "Claude / ChatGPT / Antigravity",
     "specBadge": "AI Skill v3.0",
     "deliveryLabel": "Skill File + 17 Prompts",
     "audioIncluded": true,
@@ -297,8 +297,8 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
         "answer": "Yes. It works on PC and on mobile."
       },
       {
-        "question": "Claude or ChatGPT: which one?",
-        "answer": "Either. You add the skill to Claude or ChatGPT; a paid plan is needed. The START HERE guide walks you through it."
+        "question": "Claude, ChatGPT or Antigravity: which one?",
+        "answer": "Any of them. You add the skill to Claude, ChatGPT or Antigravity. The START HERE guide walks you through it."
       },
       {
         "question": "Can I post and monetise the videos on YouTube?",

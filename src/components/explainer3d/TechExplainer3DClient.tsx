@@ -69,8 +69,8 @@ const FAQS: Array<{ q: string; a: string }> = [
     a: 'Yes. It works on PC and on mobile.',
   },
   {
-    q: 'Claude or ChatGPT: which one?',
-    a: 'Either. You add the skill to Claude or ChatGPT; a paid plan is needed. The START HERE guide walks you through it.',
+    q: 'Claude, ChatGPT or Antigravity: which one?',
+    a: 'Any of them. You add the skill to Claude, ChatGPT or Antigravity. The START HERE guide walks you through it.',
   },
   {
     q: 'Are captions and sound effects included?',
@@ -662,7 +662,7 @@ export default function TechExplainer3DClient({
             </p>
 
             <h1>
-              3D Explainer Video Skill for <em>Claude</em> or <em>ChatGPT</em>
+              3D Explainer Video Skill for <em>Claude</em>, <em>ChatGPT</em> or <em>Antigravity</em>
             </h1>
             <p className="sub">
               Type a topic. Get a 3D Short for your <b>YouTube</b> channel.
@@ -1049,7 +1049,7 @@ export default function TechExplainer3DClient({
               <div className="c-head">
                 <div>
                   <p className="c-name">3D Tech Explainer</p>
-                  <p className="c-ver">Version 3.0 · for Claude or ChatGPT</p>
+                  <p className="c-ver">Version 3.0 · for Claude, ChatGPT or Antigravity</p>
                 </div>
                 <p className="c-price">
                   <s>{regularPriceText}</s>
@@ -1212,7 +1212,7 @@ export default function TechExplainer3DClient({
             </a>
             <p className="f-tag">
               AI video skills: 3D explainer Shorts for faceless YouTube channels, made by simply
-              asking Claude or ChatGPT.
+              asking Claude, ChatGPT or Antigravity.
             </p>
             <button type="button" className="btn sm" onClick={handleCheckout}>
               Get the skill{' '}
@@ -1275,10 +1275,10 @@ export default function TechExplainer3DClient({
           <p>© 2026 Vaultzet Store. All rights reserved.</p>
           <p className="fine">
             Vaultzet 3D Tech Explainer is an independent product. It is not affiliated with,
-            endorsed by or sponsored by YouTube, OpenAI or Anthropic. Their names are used only to
-            describe where the videos are posted and where the skill runs. YouTube is a trademark
-            of Google LLC; ChatGPT and Codex are trademarks of OpenAI; Claude is a trademark of
-            Anthropic.
+            endorsed by or sponsored by Google, YouTube, OpenAI or Anthropic. Their names are used
+            only to describe where the videos are posted and where the skill runs. YouTube and
+            Antigravity are trademarks of Google LLC; ChatGPT and Codex are trademarks of OpenAI;
+            Claude is a trademark of Anthropic.
           </p>
         </div>
       </footer>

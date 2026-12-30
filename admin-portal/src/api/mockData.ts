@@ -53,7 +53,7 @@ export const initialSummary: DailySummary = {
 export const initialProducts: Product[] = [
   {
     "id": "rb-3d-tech-explainer",
-    "name": "3D Tech Explainer – 3D Explainer Video Skill for Claude or ChatGPT",
+    "name": "3D Tech Explainer – 3D Explainer Video Skill for Claude, ChatGPT or Antigravity",
     "slug": "3d-tech-explainer",
     "status": "publish",
     "price": 299,
@@ -69,10 +69,10 @@ export const initialProducts: Product[] = [
     ],
     "reel_count": 17,
     "format": "Skill File + START HERE Guide",
-    "resolution": "Claude & ChatGPT · Full HD 60fps Output",
+    "resolution": "Claude, ChatGPT & Antigravity · Full HD 60fps Output",
     "product_type": "software",
     "unit_label": "AI Skill File",
-    "format_label": "Claude & ChatGPT",
+    "format_label": "Claude / ChatGPT / Antigravity",
     "spec_badge": "AI Skill v3.0",
     "delivery_label": "Skill File + 17 Prompts",
     "featured_image": "https://www.vaultzet.shop/3d-explainer-media/airplane-m.webp",
@@ -89,10 +89,10 @@ export const initialProducts: Product[] = [
     "preview_video_urls": [],
     "google_drive_link": "",
     "short_description": "Type a topic. Get a Full HD 60 fps 3D explainer Short for your YouTube channel with auto captions, sound effects and camera moves. No AI video model required. One-time payment of ₹299.",
-    "description": "3D Explainer Video Skill for Claude or ChatGPT (Version 3.0) with easy installer, START HERE guide, 17 ready prompts, free updates, and commercial YouTube monetization rights.",
+    "description": "3D Explainer Video Skill for Claude, ChatGPT or Antigravity (Version 3.0) with easy installer, START HERE guide, 17 ready prompts, free updates, and commercial YouTube monetization rights.",
     "tags": [
       "3D EXPLAINER SKILL",
-      "CLAUDE & CHATGPT",
+      "CLAUDE, CHATGPT & ANTIGRAVITY",
       "NO AI VIDEO MODEL",
       "FULL HD 60 FPS",
       "INSTANT ACCESS"

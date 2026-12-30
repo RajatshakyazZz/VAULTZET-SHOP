@@ -487,7 +487,7 @@ function OrderSuccessContent() {
                             {is3dSkillOrder ? 'AI Skill v3.0' : '1080x1920 HD'}
                           </span>
                           <span className="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">
-                            {is3dSkillOrder ? 'Claude & ChatGPT' : 'Zero Watermarks'}
+                            {is3dSkillOrder ? 'Claude, ChatGPT & Antigravity' : 'Zero Watermarks'}
                           </span>
                           {item.isFreeBonus && (
                             <span className="bg-emerald-100 text-[#076647] font-black px-2 py-0.5 rounded">
@@ -915,7 +915,7 @@ function OrderSuccessContent() {
                             {is3dTechExplainerIdentifier(item?.id) ||
                             is3dTechExplainerIdentifier(item?.slug) ||
                             /3d tech explainer|skill file/i.test(`${item?.title || ''} ${item?.format || ''}`)
-                              ? 'Includes the 3D Tech Explainer Skill v3.0 installer, START HERE setup guide, and 17 ready prompts for Claude & ChatGPT. Full HD 60fps commercial YouTube use included.'
+                              ? 'Includes the 3D Tech Explainer Skill v3.0 installer, START HERE setup guide, and 17 ready prompts for Claude, ChatGPT & Antigravity. Full HD 60fps commercial YouTube use included.'
                               : 'Organized in high-speed Google Drive folders. Ready to post directly to Instagram Reels, YouTube Shorts & TikTok with trending audio.'}
                           </p>
 

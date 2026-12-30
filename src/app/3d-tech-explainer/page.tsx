@@ -12,10 +12,11 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaultzet.shop
 
 export const metadata: Metadata = {
   title: {
-    absolute: '3D Tech Explainer · 3D Explainer Video Skill for Claude or ChatGPT | Vaultzet',
+    absolute:
+      '3D Tech Explainer · 3D Explainer Video Skill for Claude, ChatGPT or Antigravity | Vaultzet',
   },
   description:
-    '3D explainer Shorts for faceless YouTube channels, made by asking Claude or ChatGPT. Type a topic and get the video with captions, sound effects and camera moves. One-time payment of ₹299.',
+    '3D explainer Shorts for faceless YouTube channels, made by asking Claude, ChatGPT or Antigravity. Type a topic and get the video with captions, sound effects and camera moves. One-time payment of ₹299.',
   alternates: {
     canonical: `${SITE_URL}/3d-tech-explainer`,
   },
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: `${SITE_URL}/3d-tech-explainer`,
     siteName: 'Vaultzet Store',
-    title: '3D Tech Explainer · 3D Explainer Video Skill for Claude or ChatGPT',
+    title: '3D Tech Explainer · 3D Explainer Video Skill for Claude, ChatGPT or Antigravity',
     description:
       'Type a topic. Get a 3D Short for your YouTube channel with auto captions, sound effects & camera moves. One-time payment of ₹299.',
     images: [
