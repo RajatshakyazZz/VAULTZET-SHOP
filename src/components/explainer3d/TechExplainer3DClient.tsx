@@ -30,9 +30,9 @@ interface SampleShort {
 }
 
 const ALL_SHORTS: SampleShort[] = [
-  { key: 'airplane', title: 'Can a plane fly without thrust?', duration: '0:38' },
-  { key: 'satellite', title: 'Why don’t satellites fall to Earth?', duration: '0:44' },
-  { key: 'keyboard', title: 'What happens when you press a key?', duration: '0:41' },
+  { key: 'ship-of-theseus', title: 'The Ship of Theseus Paradox explained in 3D', duration: '0:18' },
+  { key: 'bullet-train', title: 'How does a 320 km/h Bullet Train work?', duration: '2:32' },
+  { key: 'hydro-dam', title: 'What does it take to charge your phone?', duration: '1:14' },
   { key: 'elevator', title: 'How does an elevator find your floor?', duration: '1:07' },
   { key: 'taipei-101', title: 'Why does Taipei 101 sway?', duration: '0:46' },
   { key: 'camera', title: 'How does a phone steady your video?', duration: '0:39' },
@@ -40,8 +40,8 @@ const ALL_SHORTS: SampleShort[] = [
 ];
 
 const DEMO_ITEMS: Array<{ key: string; topic: string }> = [
-  { key: 'satellite', topic: 'Why don’t satellites fall to Earth?' },
-  { key: 'keyboard', topic: 'What happens when you press a key?' },
+  { key: 'bullet-train', topic: 'How does a 320 km/h Bullet Train work?' },
+  { key: 'hydro-dam', topic: 'What does it take to charge your phone?' },
   { key: 'taipei-101', topic: 'Why does Taipei 101 sway?' },
 ];
 

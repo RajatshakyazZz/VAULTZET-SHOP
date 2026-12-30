@@ -30,7 +30,7 @@ export const metadata: Metadata = {
       'Type a topic. Get a 3D Short for your YouTube channel with auto captions, sound effects & camera moves. One-time payment of ₹299.',
     images: [
       {
-        url: `${SITE_URL}/3d-explainer-media/airplane-m.webp`,
+        url: `${SITE_URL}/3d-explainer-media/ship-of-theseus-m.webp`,
         width: 540,
         height: 960,
         alt: '3D Tech Explainer Video Skill by Vaultzet',
