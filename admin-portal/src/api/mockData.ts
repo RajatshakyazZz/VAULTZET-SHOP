@@ -52,6 +52,77 @@ export const initialSummary: DailySummary = {
 // All full published products matching store catalog
 export const initialProducts: Product[] = [
   {
+    "id": "rb-3d-tech-explainer",
+    "name": "3D Tech Explainer – 3D Explainer Video Skill for Claude or ChatGPT",
+    "slug": "3d-tech-explainer",
+    "status": "publish",
+    "price": 299,
+    "regular_price": 599,
+    "sale_price": 299,
+    "reseller_price": 599,
+    "reseller_regular_price": 999,
+    "stock_status": "instock",
+    "stock_remaining": 24,
+    "stock_total": 100,
+    "categories": [
+      "AI Reels"
+    ],
+    "reel_count": 17,
+    "format": "Skill + Guide",
+    "resolution": "1080P Full HD 60fps",
+    "featured_image": "/3d-explainer-media/airplane-m.webp",
+    "gallery_images": [
+      "/3d-explainer-media/airplane-m.webp",
+      "/3d-explainer-media/satellite-m.webp",
+      "/3d-explainer-media/keyboard-m.webp",
+      "/3d-explainer-media/elevator-m.webp",
+      "/3d-explainer-media/taipei-101-m.webp",
+      "/3d-explainer-media/camera-m.webp",
+      "/3d-explainer-media/laptop-m.webp"
+    ],
+    "preview_video_url": "/3d-explainer-media/airplane-loop.mp4",
+    "preview_video_urls": [],
+    "google_drive_link": "",
+    "short_description": "Type a topic. Get a Full HD 60 fps 3D explainer Short for your YouTube channel with auto captions, sound effects and camera moves. No AI video model required. One-time payment of ₹299.",
+    "description": "3D Explainer Video Skill for Claude or ChatGPT (Version 3.0) with easy installer, START HERE guide, 17 ready prompts, free updates, and commercial YouTube monetization rights.",
+    "tags": [
+      "3D EXPLAINER SKILL",
+      "CLAUDE & CHATGPT",
+      "NO AI VIDEO MODEL",
+      "FULL HD 60 FPS",
+      "INSTANT ACCESS"
+    ],
+    "is_hot": true,
+    "is_trending": true,
+    "rating": 5,
+    "review_count": 310,
+    "features": [
+      "The 3D Tech Explainer skill (Version 3.0) with an easy installer",
+      "START HERE guide and 17 ready prompts",
+      "Auto captions, sound effects, camera moves & real 3D scenes",
+      "Full HD 60 fps vertical YouTube Shorts — no AI video model needed",
+      "Works on PC and mobile · Free updates · Commercial use, no watermark",
+      "Instant download on order confirmation + private link sent to email"
+    ],
+    "faqs": [
+      {
+        "question": "Do I need editing or 3D experience?",
+        "answer": "No. Type the topic. It builds the 3D scene, moves the camera and hands you the finished video."
+      },
+      {
+        "question": "Does it work on mobile?",
+        "answer": "Yes. It works on PC and on mobile."
+      },
+      {
+        "question": "Can I post and monetise the videos on YouTube?",
+        "answer": "Yes. The videos you make are yours to post, monetise and deliver to clients, with no watermark and no credit needed."
+      }
+    ],
+    "downloadable": true,
+    "downloads_count": 0,
+    "files": []
+  },
+  {
     "id": "rb-600k-premium-ai-reels",
     "name": "10 Lakh+ Premium AI Reels Bundle – Ready-to-Post Viral HD Reels + 4 Bonuses",
     "slug": "10-lakh-premium-ai-reels-bundle",

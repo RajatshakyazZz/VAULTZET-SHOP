@@ -126,6 +126,15 @@ export function is600kBundleIdentifier(value?: string | null): boolean {
   );
 }
 
+export function is3dTechExplainerIdentifier(value?: string | null): boolean {
+  if (!value) return false;
+  const clean = String(value).trim().toLowerCase();
+  return (
+    clean === 'rb-3d-tech-explainer' ||
+    clean === '3d-tech-explainer'
+  );
+}
+
 export function isGta6Identifier(value?: string | null): boolean {
   if (!value) return false;
   const clean = String(value).trim().toLowerCase();
@@ -220,6 +229,78 @@ export function getOrderBumpForContext(
 }
 
 export const BUNDLE_PRODUCTS: BundleProduct[] = [
+  {
+    "id": "rb-3d-tech-explainer",
+    "slug": "3d-tech-explainer",
+    "aliases": [],
+    "title": "3D Tech Explainer – 3D Explainer Video Skill for Claude or ChatGPT",
+    "shortDescription": "Type a topic. Get a Full HD 60 fps 3D explainer Short for your YouTube channel with auto captions, sound effects and camera moves. No AI video model required. Works on PC & mobile. One-time payment of ₹299.",
+    "description": "3D Explainer Video Skill for Claude or ChatGPT.\n\nType a topic. Get a 3D Short for your YouTube channel — with auto captions, sound effects, camera moves, real 3D scenes, and Full HD 60 fps rendering. No AI video model required.\n\nWhat You Get:\n• The 3D Tech Explainer skill (Version 3.0) with an easy installer\n• START HERE guide and 17 ready prompts\n• Free updates\n• Commercial use, no watermark\n• Instant download, plus the link by email\n\nWhat You Need:\n• A PC or a phone\n• Internet (Claude or ChatGPT paid plan)\n\nOne-time payment. Instant automated delivery from Vaultzet.",
+    "category": "AI Reels",
+    "categorySlug": "ai-reels",
+    "reelCount": 17,
+    "stockTotal": 100,
+    "stockRemaining": 24,
+    "personalPrice": 299,
+    "personalOriginalPrice": 599,
+    "resellerPrice": 599,
+    "resellerOriginalPrice": 999,
+    "thumbnail": "/3d-explainer-media/airplane-m.webp",
+    "galleryImages": [
+      "/3d-explainer-media/airplane-m.webp",
+      "/3d-explainer-media/satellite-m.webp",
+      "/3d-explainer-media/keyboard-m.webp",
+      "/3d-explainer-media/elevator-m.webp",
+      "/3d-explainer-media/taipei-101-m.webp",
+      "/3d-explainer-media/camera-m.webp",
+      "/3d-explainer-media/laptop-m.webp"
+    ],
+    "previewVideoUrl": "/3d-explainer-media/airplane-loop.mp4",
+    "previewVideoEnabled": true,
+    "tags": [
+      "3D EXPLAINER SKILL",
+      "CLAUDE & CHATGPT",
+      "NO AI VIDEO MODEL",
+      "FULL HD 60 FPS",
+      "INSTANT ACCESS"
+    ],
+    "isHot": true,
+    "isTrending": true,
+    "rating": 5,
+    "reviewCount": 310,
+    "resolution": "1080P Full HD 60fps",
+    "aspectRatio": "9:16 Vertical",
+    "format": "Skill + Guide",
+    "audioIncluded": true,
+    "googleDriveLink": "",
+    "files": [],
+    "features": [
+      "The 3D Tech Explainer skill (Version 3.0) with an easy installer",
+      "START HERE guide and 17 ready prompts",
+      "Auto captions, sound effects, camera moves & real 3D scenes",
+      "Full HD 60 fps vertical YouTube Shorts — no AI video model needed",
+      "Works on PC and mobile · Free updates · Commercial use, no watermark",
+      "Instant download on order confirmation + private link sent to email"
+    ],
+    "faqs": [
+      {
+        "question": "Do I need editing or 3D experience?",
+        "answer": "No. Type the topic. It builds the 3D scene, moves the camera and hands you the finished video."
+      },
+      {
+        "question": "Does it work on mobile?",
+        "answer": "Yes. It works on PC and on mobile."
+      },
+      {
+        "question": "Claude or ChatGPT: which one?",
+        "answer": "Either. You add the skill to Claude or ChatGPT; a paid plan is needed. The START HERE guide walks you through it."
+      },
+      {
+        "question": "Can I post and monetise the videos on YouTube?",
+        "answer": "Yes. The videos you make are yours to post, monetise and deliver to clients, with no watermark and no credit needed."
+      }
+    ]
+  },
   {
     "id": "rb-600k-premium-ai-reels",
     "slug": "10-lakh-premium-ai-reels-bundle",

@@ -32,6 +32,8 @@ export default function TrendingPopupModal() {
       pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
       pathname?.startsWith('/kids-sheet') ||
       pathname?.startsWith('/store-build') ||
+      pathname?.startsWith('/3d-tech-explainer') ||
+      pathname?.includes('/product/3d-tech-explainer') ||
       pathname?.includes('/product/2000-gta-6') ||
       isGta6ProductPathname(pathname) ||
       pathname?.includes('/checkout') ||
