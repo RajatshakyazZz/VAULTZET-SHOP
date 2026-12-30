@@ -407,7 +407,7 @@ export default function Header() {
                           </h4>
                           <div className="flex items-center gap-2 mt-0.5">
                             <span className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-200/70 px-1.5 py-0.5 rounded">
-                              {bundle.reelCount}+ Reels
+                              {bundle.unitLabel || `${bundle.reelCount}+ Reels`}
                             </span>
                             <span className="text-xs font-black text-zinc-950">
                               ₹{bundle.personalPrice || 49}
@@ -577,7 +577,7 @@ export default function Header() {
                         </h4>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           <span className="text-[9px] font-bold text-red-700 bg-red-50 px-1 py-0.5 rounded">
-                            {bundle.reelCount}+ Reels
+                            {bundle.unitLabel || `${bundle.reelCount}+ Reels`}
                           </span>
                           <span className="text-xs font-black text-zinc-950">
                             ₹{bundle.personalPrice || 49}

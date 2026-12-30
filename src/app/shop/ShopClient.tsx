@@ -811,7 +811,7 @@ export default function ShopClient({
                       </span>
                       <span className="px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-semibold bg-zinc-100 text-zinc-600 flex items-center gap-0.5">
                         <Film className="w-2.5 h-2.5" />
-                        <span>MP4</span>
+                        <span>{bundle.formatLabel || 'MP4'}</span>
                       </span>
                     </div>
                   </div>

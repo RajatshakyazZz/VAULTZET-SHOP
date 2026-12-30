@@ -799,6 +799,26 @@ export default function Products() {
     });
   }, [products, driveTabSearch]);
 
+  const resolveStoreMediaUrl = (url?: string) => {
+    const clean = String(url || '').trim();
+    if (!clean) return 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100';
+    if (clean.startsWith('/')) return `https://www.vaultzet.shop${clean}`;
+    return clean;
+  };
+
+  const isSkillProduct = (slug?: string, id?: string | number, productType?: string) => {
+    const s = String(slug || '').trim().toLowerCase();
+    const i = String(id || '').trim().toLowerCase();
+    return (
+      productType === 'software' ||
+      s === '3d-tech-explainer' ||
+      i === 'rb-3d-tech-explainer'
+    );
+  };
+
+  const isEditSkill = isSkillProduct(editForm.slug, editingProduct?.id, editForm.product_type);
+  const isCreateSkill = createForm.product_type === 'software';
+
   // ==========================================
   // 7. TABLE COLUMNS
   // ==========================================
@@ -808,7 +828,7 @@ export default function Products() {
       cell: (p) => (
         <div className="flex items-center gap-3">
           <img
-            src={p.featured_image || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100'}
+            src={resolveStoreMediaUrl(p.featured_image)}
             alt={p.name}
             className="w-12 h-12 rounded-md object-cover border border-zinc-200 shrink-0 shadow-md"
             onError={(e) => {
@@ -836,10 +856,12 @@ export default function Products() {
               </span>
               <span className="text-[10px] text-zinc-500">•</span>
               <span className="text-[10px] text-zinc-500 font-mono">
-                {p.reel_count || 1000}+ Reels
+                {p.unit_label || (isSkillProduct(p.slug, p.id, p.product_type) ? 'AI Skill File' : `${p.reel_count || 1000}+ Reels`)}
               </span>
               <span className="text-[10px] text-zinc-500">•</span>
-              <span className="text-[10px] text-emerald-700 font-semibold">{p.resolution || '1080P'}</span>
+              <span className="text-[10px] text-emerald-700 font-semibold">
+                {p.spec_badge || p.resolution || '1080P'}
+              </span>
             </div>
           </div>
         </div>
@@ -1373,14 +1395,18 @@ export default function Products() {
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-zinc-200 shrink-0">
               <div className="flex items-center gap-3">
                 <img
-                  src={editForm.featured_image || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100'}
+                  src={resolveStoreMediaUrl(editForm.featured_image)}
                   alt={editForm.name}
                   className="w-12 h-12 rounded-md object-cover border border-zinc-300 shrink-0"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src =
+                      'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100';
+                  }}
                 />
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-lg sm:text-xl font-black text-zinc-950">
-                      Edit Product Page
+                      {isEditSkill ? 'Edit AI Skill File Product' : 'Edit Product Page'}
                     </h2>
                     <span className="text-[10px] font-mono text-red-600 bg-red-50 px-2 py-0.5 rounded">
                       #{editingProduct.id}
@@ -1455,7 +1481,9 @@ export default function Products() {
                     : 'text-zinc-500 hover:text-zinc-950 bg-zinc-50'
                 }`}
               >
-                4. Google Drive Download Links ({editForm.drive_files.length})
+                {isEditSkill
+                  ? `4. Skill File Download Links (${editForm.drive_files.length})`
+                  : `4. Google Drive Download Links (${editForm.drive_files.length})`}
               </button>
             </div>
 
@@ -1468,7 +1496,7 @@ export default function Products() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold text-zinc-700 mb-1.5">
-                        Bundle Name *
+                        {isEditSkill ? 'Skill File Name *' : 'Bundle Name *'}
                       </label>
                       <input
                         type="text"
@@ -1559,7 +1587,7 @@ export default function Products() {
                           <option value="course">Course (Multi-Tier Plans)</option>
                           <option value="ebook">Ebook / PDF</option>
                           <option value="template">Template</option>
-                          <option value="software">Software / Tool</option>
+                          <option value="software">AI Skill File / Software Tool</option>
                           <option value="printable">Printable</option>
                         </select>
                       </div>
@@ -1734,11 +1762,11 @@ export default function Products() {
               {/* TAB C: CONTENT & DESCRIPTIONS */}
               {editTab === 'details' && (
                 <div className="space-y-4">
-                  {/* Reel Count, Resolution, Format */}
+                  {/* Spec Fields (Adapts for AI Skill File vs Reels Bundle) */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                       <label className="block text-xs font-bold text-zinc-700 mb-1.5">
-                        Total Reels Count
+                        {isEditSkill ? 'Included Prompts Count' : 'Total Reels Count'}
                       </label>
                       <input
                         type="number"
@@ -1751,24 +1779,26 @@ export default function Products() {
 
                     <div>
                       <label className="block text-xs font-bold text-zinc-700 mb-1.5">
-                        Resolution
+                        {isEditSkill ? 'Compatible AI & Output' : 'Resolution'}
                       </label>
                       <input
                         type="text"
                         value={editForm.resolution}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, resolution: e.target.value }))}
+                        placeholder={isEditSkill ? 'Claude & ChatGPT · Full HD 60fps Output' : '1080P Full HD'}
                         className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       />
                     </div>
 
                     <div>
                       <label className="block text-xs font-bold text-zinc-700 mb-1.5">
-                        Video Format
+                        {isEditSkill ? 'Skill Package Format' : 'Video Format'}
                       </label>
                       <input
                         type="text"
                         value={editForm.format}
                         onChange={(e) => setEditForm((prev) => ({ ...prev, format: e.target.value }))}
+                        placeholder={isEditSkill ? 'Skill File + START HERE Guide' : 'MP4'}
                         className="w-full px-3.5 py-2 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs font-semibold text-zinc-950 focus:outline-none"
                       />
                     </div>
@@ -1815,7 +1845,11 @@ export default function Products() {
                       rows={2}
                       value={editForm.short_description}
                       onChange={(e) => setEditForm((prev) => ({ ...prev, short_description: e.target.value }))}
-                      placeholder="High quality viral reels bundle ready to upload on Instagram, YouTube Shorts, and Facebook..."
+                      placeholder={
+                        isEditSkill
+                          ? 'Type a topic in Claude or ChatGPT to generate Full HD 60fps 3D explainer Shorts with auto captions, sound effects and camera moves...'
+                          : 'High quality viral reels bundle ready to upload on Instagram, YouTube Shorts, and Facebook...'
+                      }
                       className="w-full px-3.5 py-2.5 rounded-md bg-zinc-50 border border-zinc-200 focus:border-red-600 text-xs text-zinc-900 focus:outline-none"
                     />
                   </div>
@@ -1858,14 +1892,27 @@ export default function Products() {
                     <div className="font-bold flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <FolderOpen className="w-4 h-4 text-amber-700" />
-                        <span>Customer Download Delivery Links (Multiple Files Supported)</span>
+                        <span>
+                          {isEditSkill
+                            ? 'Skill File & START HERE Guide Download Links'
+                            : 'Customer Download Delivery Links (Multiple Files Supported)'}
+                        </span>
                       </div>
                       <span className="text-[10px] font-bold px-2.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
-                        {editForm.drive_files.length} {editForm.drive_files.length === 1 ? 'Drive File' : 'Drive Files'}
+                        {editForm.drive_files.length}{' '}
+                        {isEditSkill
+                          ? editForm.drive_files.length === 1
+                            ? 'Skill File'
+                            : 'Skill Files'
+                          : editForm.drive_files.length === 1
+                            ? 'Drive File'
+                            : 'Drive Files'}
                       </span>
                     </div>
                     <p className="text-[11px] text-zinc-500 leading-relaxed">
-                      Ek product ki multiple Google Drive / Mega files yaha add karein (jaise Part 1, Part 2, Bonus Zip). Jab customer Cashfree se payment complete karega, to confirmation page aur download portal par ye saare download links unlock ho jayenge!
+                      {isEditSkill
+                        ? 'Yahan apni 3D Tech Explainer Skill (.zip / installer), START HERE guide aur 17 ready prompts ka Google Drive / direct download link paste karein. Payment complete hote hi buyer ko confirmation page aur email par instant download access mil jayega!'
+                        : 'Ek product ki multiple Google Drive / Mega files yaha add karein (jaise Part 1, Part 2, Bonus Zip). Jab customer Cashfree se payment complete karega, to confirmation page aur download portal par ye saare download links unlock ho jayenge!'}
                     </p>
                     <p className="text-[11px] text-emerald-700 font-bold pt-0.5">
                       🔒 Security: Download links database me direct secure rehte hain aur payment se pehle kabhi frontend code me expose nahi hote.
@@ -1940,7 +1987,15 @@ export default function Products() {
                             type="text"
                             value={file.name}
                             onChange={(e) => handleUpdateEditDriveFile(idx, 'name', e.target.value)}
-                            placeholder={idx === 0 ? "e.g. Part 1: 500+ AI Reels (Google Drive Access)" : `e.g. Part ${idx + 1}: 500+ Luxury Reels & Bonus Assets`}
+                            placeholder={
+                              isEditSkill
+                                ? idx === 0
+                                  ? 'e.g. 3D Tech Explainer Skill v3.0 + Installer + START HERE Guide'
+                                  : `e.g. Bonus File #${idx + 1}: 17 Ready Prompts & Updates`
+                                : idx === 0
+                                  ? 'e.g. Part 1: 500+ AI Reels (Google Drive Access)'
+                                  : `e.g. Part ${idx + 1}: 500+ Luxury Reels & Bonus Assets`
+                            }
                             className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-xs text-zinc-950 focus:outline-none"
                           />
                         </div>
@@ -2347,7 +2402,7 @@ export default function Products() {
                           <option value="course">Course (Multi-Tier Plans)</option>
                           <option value="ebook">Ebook / PDF</option>
                           <option value="template">Template</option>
-                          <option value="software">Software / Tool</option>
+                          <option value="software">AI Skill File / Software Tool</option>
                           <option value="printable">Printable</option>
                         </select>
                       </div>
@@ -2533,7 +2588,7 @@ export default function Products() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                       <label className="block text-xs font-bold text-zinc-700 mb-1.5">
-                        Total Reels Count
+                        {isCreateSkill ? 'Included Prompts Count' : 'Total Reels Count'}
                       </label>
                       <input
                         type="number"
@@ -2546,7 +2601,7 @@ export default function Products() {
 
                     <div>
                       <label className="block text-xs font-bold text-zinc-700 mb-1.5">
-                        Resolution
+                        {isCreateSkill ? 'Compatible AI & Output' : 'Resolution'}
                       </label>
                       <input
                         type="text"
@@ -2558,7 +2613,7 @@ export default function Products() {
 
                     <div>
                       <label className="block text-xs font-bold text-zinc-700 mb-1.5">
-                        Video Format
+                        {isCreateSkill ? 'Skill Package Format' : 'Video Format'}
                       </label>
                       <input
                         type="text"
@@ -2735,7 +2790,15 @@ export default function Products() {
                             type="text"
                             value={file.name}
                             onChange={(e) => handleUpdateCreateDriveFile(idx, 'name', e.target.value)}
-                            placeholder={idx === 0 ? "e.g. Part 1: 500+ AI Reels (Google Drive Access)" : `e.g. Part ${idx + 1}: 500+ Luxury Reels & Bonus Assets`}
+                            placeholder={
+                              isEditSkill
+                                ? idx === 0
+                                  ? 'e.g. 3D Tech Explainer Skill v3.0 + Installer + START HERE Guide'
+                                  : `e.g. Bonus File #${idx + 1}: 17 Ready Prompts & Updates`
+                                : idx === 0
+                                  ? 'e.g. Part 1: 500+ AI Reels (Google Drive Access)'
+                                  : `e.g. Part ${idx + 1}: 500+ Luxury Reels & Bonus Assets`
+                            }
                             className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-xs text-zinc-950 focus:outline-none"
                           />
                         </div>

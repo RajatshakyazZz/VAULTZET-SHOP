@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useCart } from '@/context/CartContext';
-import { ALL_ACCESS_PLANS } from '@/data/bundles';
+import { ALL_ACCESS_PLANS, is3dTechExplainerIdentifier } from '@/data/bundles';
 import { BundleProduct } from '@/types';
 import { track, setKidsMetaPixelIdInBrowser } from '@/lib/analytics';
 import { STATIC_STORE_METRICS, getLiveStoreMetrics } from '@/lib/storeMetrics';
@@ -286,6 +286,15 @@ function OrderSuccessContent() {
         (typeof it?.title === 'string' && it.title.toLowerCase().includes('all bundles'))
     );
 
+  const is3dSkillOrder =
+    Array.isArray(verifiedData?.items) &&
+    verifiedData.items.some(
+      (it: any) =>
+        is3dTechExplainerIdentifier(it?.id) ||
+        is3dTechExplainerIdentifier(it?.slug) ||
+        /3d tech explainer|skill file/i.test(`${it?.title || ''} ${it?.format || ''}`)
+    );
+
   const cleanWhatsappNumber = (settings?.supportWhatsapp || '+91 7895317940').replace(/[^0-9]/g, '');
 
   return (
@@ -396,7 +405,9 @@ function OrderSuccessContent() {
                   Thank You for Your Order!
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-md mx-auto leading-relaxed">
-                  Your payment was confirmed. Your reels bundle is ready for instant access below
+                  {is3dSkillOrder
+                    ? 'Your payment was confirmed. Your 3D Tech Explainer skill file & START HERE guide are ready for instant download below'
+                    : 'Your payment was confirmed. Your reels bundle is ready for instant access below'}
                   {verifiedData?.customer?.email && (
                     <> and has been sent to <strong className="text-slate-900">{verifiedData.customer.email}</strong></>
                   )}.
@@ -412,7 +423,11 @@ function OrderSuccessContent() {
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-sm shadow-xl shadow-emerald-600/25 transition-transform hover:scale-[1.02] active:scale-[0.98]"
                 >
                   <Download className="w-5 h-5 stroke-[2.5]" />
-                  <span>Open Google Drive & Access Reels Now</span>
+                  <span>
+                    {is3dSkillOrder
+                      ? 'Download Skill File & START HERE Guide'
+                      : 'Open Google Drive & Access Reels Now'}
+                  </span>
                   <ExternalLink className="w-4 h-4 opacity-80" />
                 </a>
 
@@ -443,7 +458,7 @@ function OrderSuccessContent() {
             {/* Purchased Items Card */}
             <div className="rounded-3xl p-6 bg-white border border-slate-200 shadow-sm space-y-4">
               <h2 className="text-sm font-black uppercase tracking-wider text-slate-700 pb-3 border-b border-slate-100 flex items-center justify-between">
-                <span>Purchased Bundle</span>
+                <span>{is3dSkillOrder ? 'Purchased AI Skill File' : 'Purchased Bundle'}</span>
                 <span className="text-xs text-emerald-600 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100">
                   Instant Access Unlocked
                 </span>
@@ -469,10 +484,10 @@ function OrderSuccessContent() {
                         </h4>
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
                           <span className="bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded">
-                            1080x1920 HD
+                            {is3dSkillOrder ? 'AI Skill v3.0' : '1080x1920 HD'}
                           </span>
                           <span className="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">
-                            Zero Watermarks
+                            {is3dSkillOrder ? 'Claude & ChatGPT' : 'Zero Watermarks'}
                           </span>
                           {item.isFreeBonus && (
                             <span className="bg-emerald-100 text-[#076647] font-black px-2 py-0.5 rounded">
@@ -897,7 +912,11 @@ function OrderSuccessContent() {
                           </h3>
 
                           <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                            Organized in high-speed Google Drive folders. Ready to post directly to Instagram Reels, YouTube Shorts &amp; TikTok with trending audio.
+                            {is3dTechExplainerIdentifier(item?.id) ||
+                            is3dTechExplainerIdentifier(item?.slug) ||
+                            /3d tech explainer|skill file/i.test(`${item?.title || ''} ${item?.format || ''}`)
+                              ? 'Includes the 3D Tech Explainer Skill v3.0 installer, START HERE setup guide, and 17 ready prompts for Claude & ChatGPT. Full HD 60fps commercial YouTube use included.'
+                              : 'Organized in high-speed Google Drive folders. Ready to post directly to Instagram Reels, YouTube Shorts & TikTok with trending audio.'}
                           </p>
 
                           <div className="flex items-center gap-4 text-xs font-bold text-slate-600 pt-1">

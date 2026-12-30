@@ -112,7 +112,7 @@ export default function CartDrawer() {
                               : 'Personal Use'}
                           </span>
                           <span className="text-[11px] text-slate-400">
-                            {item.product.reelCount}+ Reels
+                            {item.product.unitLabel || `${item.product.reelCount}+ Reels`}
                           </span>
                         </div>
                       </div>
