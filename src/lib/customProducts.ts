@@ -36,6 +36,12 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
       ? text.replace(/600,000\+/gi, '10 Lakh+').replace(/600K\+/gi, '10 Lakh+')
       : text;
 
+  const remapRetired3dMediaUrl = (url: string) =>
+    String(url || '')
+      .replace(/\/3d-explainer-media\/airplane(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/ship-of-theseus$1')
+      .replace(/\/3d-explainer-media\/satellite(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/bullet-train$1')
+      .replace(/\/3d-explainer-media\/keyboard(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/hydro-dam$1');
+
   const name = replaceLegacy600kText(rawName || baseProd?.title || 'Reels Bundle');
   const slug = is10LakhBundle
     ? '10-lakh-premium-ai-reels-bundle'
@@ -152,11 +158,13 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
           (img) => !img.includes('gta6-bundle-cover') && !img.includes('gta6-mockup-1')
         )
   ).map((img) =>
-    is10LakhBundle &&
-    (img.includes('pub-7dd56fa63f144135b2b12fcca47ce7d2.r2.dev/file_00000000') ||
-      img.trim() === '/10-lakh-ai-reels-banner.jpg')
-      ? '/10-lakh-ai-reels-banner-vaultzet.jpg'
-      : img
+    remapRetired3dMediaUrl(
+      is10LakhBundle &&
+        (img.includes('pub-7dd56fa63f144135b2b12fcca47ce7d2.r2.dev/file_00000000') ||
+          img.trim() === '/10-lakh-ai-reels-banner.jpg')
+        ? '/10-lakh-ai-reels-banner-vaultzet.jpg'
+        : img
+    )
   );
 
   const defaultFeatures = [
@@ -257,10 +265,12 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
       ) {
         return '/10-lakh-ai-reels-banner-vaultzet.jpg';
       }
-      return rawThumb;
+      return remapRetired3dMediaUrl(rawThumb);
     })(),
     galleryImages,
-    previewVideoUrl: String(data.preview_video_url || data.previewVideoUrl || baseProd?.previewVideoUrl || '').trim(),
+    previewVideoUrl: remapRetired3dMediaUrl(
+      String(data.preview_video_url || data.previewVideoUrl || baseProd?.previewVideoUrl || '').trim()
+    ),
     previewVideoUrls: Array.isArray(data.preview_video_urls) && data.preview_video_urls.length > 0
       ? data.preview_video_urls.map(String).map((u: string) => u.trim()).filter(Boolean)
       : typeof data.preview_video_urls === 'string' && data.preview_video_urls.trim()
@@ -300,11 +310,11 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
             file_url: '',
           }))
       : [],
-    productType: data.product_type || data.productType || 'reels_bundle',
-    unitLabel: data.unit_label || data.unitLabel || '',
-    formatLabel: data.format_label || data.formatLabel || '',
-    specBadge: data.spec_badge || data.specBadge || '',
-    deliveryLabel: data.delivery_label || data.deliveryLabel || '',
+    productType: data.product_type || data.productType || baseProd?.productType || 'reels_bundle',
+    unitLabel: data.unit_label || data.unitLabel || baseProd?.unitLabel || '',
+    formatLabel: data.format_label || data.formatLabel || baseProd?.formatLabel || '',
+    specBadge: data.spec_badge || data.specBadge || baseProd?.specBadge || '',
+    deliveryLabel: data.delivery_label || data.deliveryLabel || baseProd?.deliveryLabel || '',
     pricingPlans: Array.isArray(data.pricing_plans)
       ? data.pricing_plans
           .filter((pl: any) => pl && pl.name && Number(pl.price) >= 0)
