@@ -43,11 +43,12 @@ export async function GET() {
       ? `\n    <image:image>\n      <image:loc>${escapeXml(imageLoc)}</image:loc>\n      <image:title>${escapeXml(p.title || slug)}</image:title>\n    </image:image>`
       : '';
 
+    const isPriorityFlagship = slug.includes('gta') || slug === '3d-tech-explainer';
     urls.push(`  <url>
     <loc>${baseUrl}/product/${encodeURIComponent(slug)}</loc>
     <lastmod>${getProductLastmod(slug, p.updatedAt, p.createdAt)}</lastmod>
-    <changefreq>${slug.includes('gta') ? 'daily' : 'weekly'}</changefreq>
-    <priority>${slug.includes('gta') ? '1.0' : p.isHot || p.isTrending ? '0.9' : '0.8'}</priority>${imageBlock}
+    <changefreq>${isPriorityFlagship ? 'daily' : 'weekly'}</changefreq>
+    <priority>${isPriorityFlagship ? '1.0' : p.isHot || p.isTrending ? '0.9' : '0.8'}</priority>${imageBlock}
   </url>`);
   }
 

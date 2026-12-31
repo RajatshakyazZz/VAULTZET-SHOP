@@ -29,6 +29,7 @@ import TrendingPopupModal from '@/components/TrendingPopupModal';
 import FloatingSheruButton from '@/components/FloatingSheruButton';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
 import MetaPixelScript from '@/components/MetaPixelScript';
+import SupportButton from '@/components/SupportButton';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import GrowthRuntime from '@/components/GrowthRuntime';
 import { getLiveStoreMetrics } from '@/lib/storeMetrics';
@@ -183,6 +184,8 @@ export default function RootLayout({
         knowsAbout: [
           'Instagram Reels Bundles',
           'YouTube Shorts Video Packs',
+          '3D Tech Explainer Video Skill for Claude, ChatGPT & Antigravity',
+          'Faceless 3D YouTube Shorts Automation',
           'Faceless Content Creation',
           'Printable Kids Worksheets',
           'Digital Product Reselling India',
@@ -230,6 +233,11 @@ export default function RootLayout({
               '@type': 'OfferCatalog',
               name: 'Instagram Reels & YouTube Shorts Video Bundles',
               url: `${SITE_URL}/shop`,
+            },
+            {
+              '@type': 'OfferCatalog',
+              name: '3D Tech Explainer Video Skill for Claude, ChatGPT & Antigravity',
+              url: `${SITE_URL}/product/3d-tech-explainer`,
             },
             {
               '@type': 'OfferCatalog',
@@ -344,6 +352,7 @@ export default function RootLayout({
               <TrendingPopupModal />
               <FloatingSheruButton />
               <MobileBottomNav />
+              <SupportButton />
               <GrowthRuntime />
               <CookieConsentBanner />
             </CartProvider>
