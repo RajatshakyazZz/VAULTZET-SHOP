@@ -292,7 +292,7 @@ export default function Footer() {
           {/* Bottom Copyright */}
           <div className="pt-4 border-t border-zinc-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-600 text-center">
             <p suppressHydrationWarning>
-              © {new Date().getFullYear()} <strong>Vaultzet Store</strong> (Legal Entity / Proprietor: <strong className="text-zinc-800">RAJAT SHAKYA</strong>) • Digital Storefront, India. All rights reserved.
+              © {new Date().getFullYear()} <strong>Vaultzet Store</strong> • Digital Storefront, India. All rights reserved.
             </p>
             <p className="font-medium text-zinc-600">
               Support: <a href="mailto:support@vaultzet.shop" className="text-zinc-800 underline hover:text-red-600">support@vaultzet.shop</a>
