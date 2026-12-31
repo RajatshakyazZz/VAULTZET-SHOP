@@ -162,10 +162,10 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                 (f, fIdx) => `
               <div style="margin-bottom: 8px; padding-bottom: 6px; ${fIdx < extraFilesToRender.length - 1 ? 'border-bottom: 1px solid #1e293b;' : ''}">
                 <a href="${f.url}" target="_blank" style="color: #f1f5f9; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-block;">
-                  ${f.kind === 'skill' ? '⬇️' : f.kind === 'tutorial' ? '🎬' : '📁'} ${f.label} &rarr;
+                  ${f.kind === 'skill' ? '⬇️' : f.kind === 'tutorial' ? '📖' : '📁'} ${f.label} &rarr;
                 </a>
                 <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
-                  <a href="${f.url}" target="_blank" style="color: #38bdf8; text-decoration: underline;">${f.kind === 'skill' ? 'Direct Skill Download' : f.kind === 'tutorial' ? 'Watch Video Tutorial' : 'Open Drive Link'}</a>
+                  <a href="${f.url}" target="_blank" style="color: #38bdf8; text-decoration: underline;">${f.kind === 'skill' ? 'Direct Skill Download' : f.kind === 'tutorial' ? 'Open Setup Guide (PDF)' : 'Open Drive Link'}</a>
                 </div>
               </div>`
               )
@@ -181,7 +181,7 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                       <tr>
                         <td align="center" style="border-radius: 8px; background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);">
                           <a href="${itemTutorialUrl}" target="_blank" style="display: block; width: 100%; box-sizing: border-box; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none; padding: 13px 20px; border-radius: 8px; text-align: center;">
-                            🎬 Watch Setup Video Tutorial &rarr;
+                            📖 Open Setup Guide (PDF) &rarr;
                           </a>
                         </td>
                       </tr>
@@ -247,7 +247,7 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
               ${
                 itemTutorialUrl
                   ? `<p style="margin: 6px 0 0 0; font-size: 11px; color: #818cf8; word-break: break-all; text-align: center;">
-                Video Tutorial Link: <a href="${itemTutorialUrl}" target="_blank" style="color: #818cf8; text-decoration: underline;">${itemTutorialUrl}</a>
+                Setup Guide (PDF) Link: <a href="${itemTutorialUrl}" target="_blank" style="color: #818cf8; text-decoration: underline;">${itemTutorialUrl}</a>
               </p>`
                   : ''
               }
@@ -385,12 +385,12 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
 
                     ${
                       primaryTutorialUrl
-                        ? `<!-- Separate Button: Video Tutorial -->
+                        ? `<!-- Separate Button: Setup Guide (PDF) -->
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 10px;">
                       <tr>
                         <td align="center" style="border-radius: 10px; background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); box-shadow: 0 6px 18px rgba(79, 70, 229, 0.4);">
                           <a href="${primaryTutorialUrl}" target="_blank" style="display: block; width: 100%; box-sizing: border-box; font-size: 14px; font-weight: 800; color: #ffffff; text-decoration: none; padding: 13px 22px; border-radius: 10px; text-align: center; letter-spacing: 0.2px;">
-                            🎬 WATCH SETUP VIDEO TUTORIAL &rarr;
+                            📖 OPEN SETUP GUIDE (PDF) &rarr;
                           </a>
                         </td>
                       </tr>

@@ -67,9 +67,15 @@ export interface ClassifiedOrderFiles {
 
 const VIDEO_TUTORIAL_HOST_REGEX =
   /(?:^https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com|youtu\.be|vimeo\.com|loom\.com|dailymotion\.com|tella\.tv|drive\.google\.com\/file\/)/i;
-const VIDEO_FILE_EXT_REGEX = /\.(?:mp4|mov|webm|m4v)(?:[?#].*)?$/i;
+const GUIDE_OR_MEDIA_EXT_REGEX = /\.(?:pdf|html|htm|mp4|mov|webm|m4v)(?:[?#].*)?$/i;
 const TUTORIAL_NAME_REGEX =
-  /\b(?:tutorial|video|how\s*to|walkthrough|watch|setup\s*guide|install\s*guide|demo|training)\b/i;
+  /\b(?:tutorial|guide|manual|pdf|how\s*to|walkthrough|setup|install|start\s*here|instructions)\b/i;
+
+export function isGuideDocName(name?: string | null): boolean {
+  const clean = String(name || '').trim();
+  if (!clean) return false;
+  return /\.(?:pdf|html|htm)$/i.test(clean) || TUTORIAL_NAME_REGEX.test(clean);
+}
 
 export function isTutorialFileEntry(
   file: { name?: string; file_url?: string; url?: string },
@@ -77,13 +83,15 @@ export function isTutorialFileEntry(
 ): boolean {
   const url = String(file?.file_url || file?.url || '').trim();
   if (!url) return false;
-  if (isDirectSkillDownloadUrl(url)) return false;
+  if (isDirectSkillDownloadUrl(url)) {
+    // If a PDF/HTML guide was uploaded directly alongside a .zip/.skill archive, classify it as the Setup Guide
+    return Boolean(hasSiblingDirectSkillFile && isGuideDocName(file?.name));
+  }
 
   const name = String(file?.name || '').trim();
   if (TUTORIAL_NAME_REGEX.test(name)) return true;
-  if (VIDEO_FILE_EXT_REGEX.test(url)) return true;
+  if (GUIDE_OR_MEDIA_EXT_REGEX.test(url)) return true;
   if (VIDEO_TUTORIAL_HOST_REGEX.test(url)) {
-    // Google Drive /file/ is treated as a video tutorial when paired with a direct skill file or named like a tutorial/video
     if (/drive\.google\.com\/file\//i.test(url)) {
       return hasSiblingDirectSkillFile || TUTORIAL_NAME_REGEX.test(name);
     }
@@ -91,7 +99,7 @@ export function isTutorialFileEntry(
   }
 
   // If this product already has a direct uploaded skill file, any accompanying external http(s) link
-  // is a video tutorial / setup guide link rather than the downloadable skill archive.
+  // is a setup guide / tutorial link rather than the downloadable skill archive.
   if (hasSiblingDirectSkillFile && /^https?:\/\//i.test(url)) {
     return true;
   }
@@ -99,29 +107,33 @@ export function isTutorialFileEntry(
   return false;
 }
 
-export function sortFilesDirectSkillFirst<T extends { file_url?: string; url?: string }>(
+export function sortFilesDirectSkillFirst<T extends { name?: string; file_url?: string; url?: string }>(
   files: T[]
 ): T[] {
   if (!Array.isArray(files) || files.length <= 1) return Array.isArray(files) ? [...files] : [];
-  const direct: T[] = [];
+  const directArchive: T[] = [];
+  const directGuide: T[] = [];
   const rest: T[] = [];
   for (const f of files) {
     if (isDirectSkillDownloadUrl(f?.file_url || f?.url)) {
-      direct.push(f);
+      if (isGuideDocName(f?.name)) {
+        directGuide.push(f);
+      } else {
+        directArchive.push(f);
+      }
     } else {
       rest.push(f);
     }
   }
-  return [...direct, ...rest];
+  return [...directArchive, ...directGuide, ...rest];
 }
 
 export function pickPrimaryDeliveryUrl(
-  files: Array<{ file_url?: string; url?: string }>,
+  files: Array<{ name?: string; file_url?: string; url?: string }>,
   fallbackUrl?: string | null
 ): string {
-  const directInFiles = Array.isArray(files)
-    ? files.find((f) => isDirectSkillDownloadUrl(f?.file_url || f?.url))
-    : undefined;
+  const sorted = sortFilesDirectSkillFirst(Array.isArray(files) ? files : []);
+  const directInFiles = sorted.find((f) => isDirectSkillDownloadUrl(f?.file_url || f?.url));
   if (directInFiles) {
     return String(directInFiles.file_url || directInFiles.url || '').trim();
   }
@@ -129,7 +141,7 @@ export function pickPrimaryDeliveryUrl(
   if (isDirectSkillDownloadUrl(cleanFallback)) {
     return cleanFallback;
   }
-  const firstFileUrl = String(files?.[0]?.file_url || files?.[0]?.url || '').trim();
+  const firstFileUrl = String(sorted[0]?.file_url || sorted[0]?.url || '').trim();
   return firstFileUrl || cleanFallback;
 }
 
@@ -171,22 +183,22 @@ export function classifyOrderItemFiles(item: {
     );
   }
 
-  const skillFiles: OrderDeliveryFile[] = [];
-  const nonSkillFiles: OrderDeliveryFile[] = [];
+  const directEntries = collected.filter((e) => isDirectSkillDownloadUrl(e.file_url));
+  const nonDirectEntries = collected.filter((e) => !isDirectSkillDownloadUrl(e.file_url));
 
-  for (const entry of collected) {
-    if (isDirectSkillDownloadUrl(entry.file_url)) {
-      skillFiles.push(entry);
-    } else {
-      nonSkillFiles.push(entry);
-    }
-  }
+  const directArchives = directEntries.filter((e) => !isGuideDocName(e.name));
+  const directGuides = directEntries.filter((e) => isGuideDocName(e.name));
 
+  // If there is at least one non-guide direct archive (.zip/.skill), any directly-uploaded PDF/HTML guide goes to tutorialFiles
+  const skillFiles: OrderDeliveryFile[] =
+    directArchives.length > 0 ? directArchives : directEntries;
   const hasDirectSkillFile = skillFiles.length > 0;
-  const tutorialFiles: OrderDeliveryFile[] = [];
+
+  const tutorialFiles: OrderDeliveryFile[] =
+    directArchives.length > 0 ? [...directGuides] : [];
   const otherFiles: OrderDeliveryFile[] = [];
 
-  for (const entry of nonSkillFiles) {
+  for (const entry of nonDirectEntries) {
     if (isTutorialFileEntry(entry, hasDirectSkillFile)) {
       tutorialFiles.push(entry);
     } else {

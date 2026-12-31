@@ -13,7 +13,7 @@ import {
   Sparkles,
   Loader2,
   AlertCircle,
-  Play,
+  BookOpen,
 } from 'lucide-react';
 import { hasIncludedResellRights } from '@/lib/bundleResolver';
 import { classifyOrderItemFiles } from '@/lib/skillFileUrl';
@@ -418,20 +418,20 @@ export default function MyOrdersPage() {
                                   </div>
                                 ))}
 
-                                {/* Separate Video Tutorial Links */}
+                                {/* Separate Setup Guide (PDF) Links */}
                                 {classified.tutorialFiles.map((tf, tIdx) => (
                                   <div
                                     key={`tut-${tf.id || tIdx}`}
                                     className="flex items-center justify-between p-2.5 rounded-lg bg-indigo-50/60 border border-indigo-200/80 gap-3"
                                   >
                                     <div className="flex items-center gap-2 min-w-0">
-                                      <Play className="w-4 h-4 text-indigo-600 fill-current shrink-0" />
+                                      <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
                                       <div className="min-w-0">
                                         <span className="text-xs font-bold text-indigo-950 truncate block">
-                                          {tf.name || 'Setup Video Tutorial'}
+                                          {tf.name || 'Setup Guide (PDF)'}
                                         </span>
                                         <span className="text-[10px] font-semibold text-indigo-700 block">
-                                          🎬 Step-by-step setup guide
+                                          📖 Step-by-step setup guide (PDF)
                                         </span>
                                       </div>
                                     </div>
@@ -441,8 +441,8 @@ export default function MyOrdersPage() {
                                       rel="noopener noreferrer"
                                       className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-sm shrink-0"
                                     >
-                                      <Play className="w-3 h-3 fill-current" />
-                                      <span>Watch Tutorial</span>
+                                      <BookOpen className="w-3 h-3" />
+                                      <span>Open Guide</span>
                                     </a>
                                   </div>
                                 ))}

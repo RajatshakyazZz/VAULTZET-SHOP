@@ -110,6 +110,11 @@ export default function Products() {
           file_url: uploaded.internalUrl,
         };
 
+        const isGuideName = (n?: string) =>
+          /\.(?:pdf|html|htm)$/i.test(String(n || '').trim()) ||
+          /\b(?:guide|tutorial|manual|start\s*here)\b/i.test(String(n || '').trim());
+        const uploadedIsGuide = isGuideName(uploaded.fileName);
+
         if (typeof replaceIndex === 'number' && replaceIndex >= 0 && replaceIndex < nextFiles.length) {
           const oldId = extractSkillFileIdFromUrl(nextFiles[replaceIndex]?.file_url);
           if (oldId && oldId !== uploaded.fileId) {
@@ -117,28 +122,36 @@ export default function Products() {
           }
           nextFiles[replaceIndex] = newEntry;
         } else {
-          const existingSkillIdx = nextFiles.findIndex((f) =>
-            Boolean(extractSkillFileIdFromUrl(f.file_url))
+          const matchingSlotIdx = nextFiles.findIndex(
+            (f) =>
+              Boolean(extractSkillFileIdFromUrl(f.file_url)) &&
+              isGuideName(f.name) === uploadedIsGuide
           );
           const emptyIdx = nextFiles.findIndex((f) => !String(f.file_url || '').trim());
-          if (existingSkillIdx >= 0) {
-            const oldId = extractSkillFileIdFromUrl(nextFiles[existingSkillIdx]?.file_url);
+          if (matchingSlotIdx >= 0) {
+            const oldId = extractSkillFileIdFromUrl(nextFiles[matchingSlotIdx]?.file_url);
             if (oldId && oldId !== uploaded.fileId) {
               deleteAdminSkillFile(oldId).catch(() => {});
             }
-            nextFiles[existingSkillIdx] = newEntry;
-          } else if (emptyIdx === 0) {
-            nextFiles[0] = newEntry;
+            nextFiles[matchingSlotIdx] = newEntry;
+          } else if (emptyIdx >= 0) {
+            nextFiles[emptyIdx] = newEntry;
+          } else if (uploadedIsGuide) {
+            nextFiles.push(newEntry);
           } else {
-            // Always place uploaded skill file at index 0 ahead of any video tutorial link
-            if (emptyIdx > 0) nextFiles.splice(emptyIdx, 1);
+            // Always place uploaded skill archive at index 0 ahead of any setup guide link
             nextFiles.unshift(newEntry);
           }
         }
 
-        // Keep direct skill files ordered first so google_drive_link is never a tutorial URL
+        // Keep direct skill archive(s) first, then direct PDF/HTML guide(s), then external links
         const orderedFiles = [
-          ...nextFiles.filter((f) => Boolean(extractSkillFileIdFromUrl(f.file_url))),
+          ...nextFiles.filter(
+            (f) => Boolean(extractSkillFileIdFromUrl(f.file_url)) && !isGuideName(f.name)
+          ),
+          ...nextFiles.filter(
+            (f) => Boolean(extractSkillFileIdFromUrl(f.file_url)) && isGuideName(f.name)
+          ),
           ...nextFiles.filter((f) => !extractSkillFileIdFromUrl(f.file_url)),
         ];
 
@@ -2094,7 +2107,7 @@ export default function Products() {
                                 {uploadedSkillId
                                   ? `⬇️ Skill File #${idx + 1} (Download Button)`
                                   : isEditSkill
-                                  ? '🎬 Video Tutorial Link (Separate Button)'
+                                  ? '📖 Setup Guide PDF Link (Separate Button)'
                                   : `Drive File #${idx + 1}`}
                               </span>
                               {uploadedSkillId ? (
@@ -2185,12 +2198,12 @@ export default function Products() {
                             <div>
                               <label className="block text-[11px] font-bold text-zinc-700 mb-1">
                                 {isEditSkill
-                                  ? '🎬 Video Tutorial URL (Shows as Separate "Watch Video Tutorial" Button on Success Page & Email)'
+                                  ? '📖 Setup Guide (PDF) URL (Shows as Separate "Open Setup Guide (PDF)" Button on Success Page & Email)'
                                   : 'Google Drive Folder / Download URL *'}
                               </label>
                               <div className="flex items-center rounded-md bg-white border border-zinc-200 focus-within:border-red-200 px-3 py-2">
                                 {isEditSkill ? (
-                                  <Video className="w-4 h-4 text-indigo-600 mr-2 shrink-0" />
+                                  <FileCode className="w-4 h-4 text-indigo-600 mr-2 shrink-0" />
                                 ) : (
                                   <FolderOpen className="w-4 h-4 text-amber-700 mr-2 shrink-0" />
                                 )}
@@ -2202,7 +2215,7 @@ export default function Products() {
                                   }
                                   placeholder={
                                     isEditSkill
-                                      ? 'https://youtu.be/... or Google Drive video tutorial link'
+                                      ? 'https://drive.google.com/file/d/... (PDF setup guide link)'
                                       : 'https://drive.google.com/drive/folders/... or upload directly above'
                                   }
                                   className="w-full bg-transparent text-xs text-zinc-950 placeholder-zinc-400 focus:outline-none font-mono"
@@ -2216,7 +2229,7 @@ export default function Products() {
                               {uploadedSkillId
                                 ? 'Download Button File Label'
                                 : isEditSkill
-                                ? 'Video Tutorial Button Label'
+                                ? 'Setup Guide (PDF) Button Label'
                                 : 'File Display Name / Part Label'}
                             </label>
                             <input
@@ -2229,7 +2242,7 @@ export default function Products() {
                                 isEditSkill
                                   ? uploadedSkillId
                                     ? 'e.g. 3D Tech Explainer Skill v3.0 (Do Not Extract)'
-                                    : 'e.g. Setup Video Tutorial (Claude, ChatGPT & Antigravity)'
+                                    : 'e.g. Setup Guide PDF (Claude, ChatGPT & Antigravity)'
                                   : idx === 0
                                     ? 'e.g. Part 1: 500+ AI Reels (Google Drive Access)'
                                     : `e.g. Part ${idx + 1}: 500+ Luxury Reels & Bonus Assets`
@@ -2251,7 +2264,7 @@ export default function Products() {
                     <Plus className="w-4 h-4 text-red-600" />
                     <span>
                       {isEditSkill
-                        ? '+ Add Video Tutorial Link (Separate Button)'
+                        ? '+ Add Setup Guide (PDF) Link (Separate Button)'
                         : '+ Add Another Google Drive Link / File Part'}
                     </span>
                   </button>
