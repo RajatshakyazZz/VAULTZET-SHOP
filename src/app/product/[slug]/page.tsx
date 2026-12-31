@@ -103,22 +103,22 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
     const explainerOgImages = [
       {
-        url: `${siteUrl}/3d-explainer-media/ship-of-theseus-m.webp`,
+        url: `${siteUrl}/3d-explainer-media/click-pen-m.webp`,
         width: 540,
         height: 960,
-        alt: '3D Tech Explainer Video Skill — Ship of Theseus Paradox 3D YouTube Short made with Claude, ChatGPT & Antigravity',
+        alt: '3D Tech Explainer Video Skill — How Does a Click Pen Work Inside 3D YouTube Short made with Claude, ChatGPT & Antigravity',
       },
       {
-        url: `${siteUrl}/3d-explainer-media/bullet-train-m.webp`,
+        url: `${siteUrl}/3d-explainer-media/galaxy-s25-m.webp`,
         width: 540,
         height: 960,
-        alt: '3D Tech Explainer Video Skill — 320 km/h Bullet Train 3D Explainer Short Full HD 60fps',
+        alt: '3D Tech Explainer Video Skill — Galaxy S25 Ultra 3D Hardware Teardown Short Full HD 60fps',
       },
       {
-        url: `${siteUrl}/3d-explainer-media/hydro-dam-m.webp`,
+        url: `${siteUrl}/3d-explainer-media/wooden-bridge-m.webp`,
         width: 540,
         height: 960,
-        alt: '3D Tech Explainer Video Skill — Hydroelectric Dam 3D Animation Short with Auto Captions',
+        alt: '3D Tech Explainer Video Skill — Wooden Plank to Bridge 3D Engineering Animation Short',
       },
     ];
 
@@ -144,7 +144,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
         card: 'summary_large_image',
         title: `${explainerTitle} | Vaultzet`,
         description: explainerDesc,
-        images: [`${siteUrl}/3d-explainer-media/ship-of-theseus-m.webp`],
+        images: [`${siteUrl}/3d-explainer-media/click-pen-m.webp`],
       },
       robots: {
         index: true,
@@ -488,13 +488,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
   if (isProduct3dExplainer) {
     const explainerImages = [
+      `${siteUrl}/3d-explainer-media/click-pen-m.webp`,
       `${siteUrl}/3d-explainer-media/ship-of-theseus-m.webp`,
       `${siteUrl}/3d-explainer-media/bullet-train-m.webp`,
       `${siteUrl}/3d-explainer-media/hydro-dam-m.webp`,
-      `${siteUrl}/3d-explainer-media/elevator-m.webp`,
-      `${siteUrl}/3d-explainer-media/taipei-101-m.webp`,
-      `${siteUrl}/3d-explainer-media/camera-m.webp`,
-      `${siteUrl}/3d-explainer-media/laptop-m.webp`,
+      `${siteUrl}/3d-explainer-media/wooden-bridge-m.webp`,
+      `${siteUrl}/3d-explainer-media/galaxy-s25-m.webp`,
+      `${siteUrl}/3d-explainer-media/toaster-m.webp`,
     ];
 
     productJsonLd['@type'] = ['Product', 'SoftwareApplication'];
@@ -718,6 +718,12 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   // Rich VideoObject Schema (7 Self-Hosted 3D Shorts for 3D Tech Explainer, or Verified Clips for GTA 6)
   const EXPLAINER_3D_VIDEOS = [
     {
+      key: 'click-pen',
+      name: 'How does a click pen work inside?',
+      duration: 'PT0M36S',
+      desc: 'Full HD 60fps 3D cutaway explainer animation revealing the spring, cam body, and plunger mechanism inside a retractable click pen.',
+    },
+    {
       key: 'ship-of-theseus',
       name: 'The Ship of Theseus Paradox explained in 3D',
       duration: 'PT0M18S',
@@ -736,28 +742,22 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       desc: '3D tech explainer Short breaking down how hydroelectric dams generate power to charge your smartphone, with smooth camera moves and auto captions.',
     },
     {
-      key: 'elevator',
-      name: 'How does an elevator find your floor?',
-      duration: 'PT1M07S',
-      desc: 'Vertical 60fps 3D explainer animation showing elevator counterweights, cables, and floor-scheduling mechanics.',
+      key: 'wooden-bridge',
+      name: 'How does a wooden plank become a bridge?',
+      duration: 'PT1M38S',
+      desc: 'Vertical Full HD 60fps 3D engineering animation demonstrating how simple wooden planks interlock into a self-supporting bridge structure.',
     },
     {
-      key: 'taipei-101',
-      name: 'Why does Taipei 101 sway?',
-      duration: 'PT0M46S',
-      desc: '3D structural engineering Short demonstrating the tuned mass damper inside Taipei 101 skyscraper.',
+      key: 'galaxy-s25',
+      name: 'What’s inside a Galaxy S25 Ultra?',
+      duration: 'PT1M37S',
+      desc: 'Exploded 3D smartphone teardown animation showing the periscope 5x camera, motherboard, and battery-free S Pen grid inside a Galaxy S25 Ultra.',
     },
     {
-      key: 'camera',
-      name: 'How does a phone steady your video?',
-      duration: 'PT0M39S',
-      desc: '3D tech explainer showing smartphone optical image stabilization (OIS) sensors and micro-actuators.',
-    },
-    {
-      key: 'laptop',
-      name: 'How does a laptop fit together?',
-      duration: 'PT0M33S',
-      desc: 'Exploded 3D hardware teardown animation of a modern laptop motherboard, battery, and cooling system.',
+      key: 'toaster',
+      name: 'What makes a pop-up toaster pop?',
+      duration: 'PT0M17S',
+      desc: 'Full HD 60fps 3D X-ray explainer animation showing the spring, electromagnet, and timer circuit inside a pop-up toaster.',
     },
   ];
 

@@ -38,9 +38,13 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
 
   const remapRetired3dMediaUrl = (url: string) =>
     String(url || '')
-      .replace(/\/3d-explainer-media\/airplane(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/ship-of-theseus$1')
+      .replace(/\/3d-explainer-media\/airplane(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/click-pen$1')
       .replace(/\/3d-explainer-media\/satellite(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/bullet-train$1')
-      .replace(/\/3d-explainer-media\/keyboard(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/hydro-dam$1');
+      .replace(/\/3d-explainer-media\/keyboard(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/hydro-dam$1')
+      .replace(/\/3d-explainer-media\/elevator(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/wooden-bridge$1')
+      .replace(/\/3d-explainer-media\/taipei-101(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/galaxy-s25$1')
+      .replace(/\/3d-explainer-media\/camera(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/toaster$1')
+      .replace(/\/3d-explainer-media\/laptop(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/ship-of-theseus$1');
 
   const name = replaceLegacy600kText(rawName || baseProd?.title || 'Reels Bundle');
   const slug = is10LakhBundle

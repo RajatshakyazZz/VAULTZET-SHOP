@@ -75,17 +75,17 @@ export const initialProducts: Product[] = [
     "format_label": "Claude / ChatGPT / Antigravity",
     "spec_badge": "AI Skill v3.0",
     "delivery_label": "Skill File + 17 Prompts",
-    "featured_image": "https://www.vaultzet.shop/3d-explainer-media/ship-of-theseus-m.webp",
+    "featured_image": "https://www.vaultzet.shop/3d-explainer-media/click-pen-m.webp",
     "gallery_images": [
+      "https://www.vaultzet.shop/3d-explainer-media/click-pen-m.webp",
       "https://www.vaultzet.shop/3d-explainer-media/ship-of-theseus-m.webp",
       "https://www.vaultzet.shop/3d-explainer-media/bullet-train-m.webp",
       "https://www.vaultzet.shop/3d-explainer-media/hydro-dam-m.webp",
-      "https://www.vaultzet.shop/3d-explainer-media/elevator-m.webp",
-      "https://www.vaultzet.shop/3d-explainer-media/taipei-101-m.webp",
-      "https://www.vaultzet.shop/3d-explainer-media/camera-m.webp",
-      "https://www.vaultzet.shop/3d-explainer-media/laptop-m.webp"
+      "https://www.vaultzet.shop/3d-explainer-media/wooden-bridge-m.webp",
+      "https://www.vaultzet.shop/3d-explainer-media/galaxy-s25-m.webp",
+      "https://www.vaultzet.shop/3d-explainer-media/toaster-m.webp"
     ],
-    "preview_video_url": "https://www.vaultzet.shop/3d-explainer-media/ship-of-theseus-loop.mp4",
+    "preview_video_url": "https://www.vaultzet.shop/3d-explainer-media/click-pen-loop.mp4",
     "preview_video_urls": [],
     "google_drive_link": "",
     "short_description": "Type a topic. Get a Full HD 60 fps 3D explainer Short for your YouTube channel with auto captions, sound effects and camera moves. No AI video model required. One-time payment of ₹299.",

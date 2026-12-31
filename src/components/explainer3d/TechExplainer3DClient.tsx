@@ -30,26 +30,26 @@ interface SampleShort {
 }
 
 const ALL_SHORTS: SampleShort[] = [
+  { key: 'click-pen', title: 'How does a click pen work inside?', duration: '0:36' },
   { key: 'ship-of-theseus', title: 'The Ship of Theseus Paradox explained in 3D', duration: '0:18' },
   { key: 'bullet-train', title: 'How does a 320 km/h Bullet Train work?', duration: '2:32' },
   { key: 'hydro-dam', title: 'What does it take to charge your phone?', duration: '1:14' },
-  { key: 'elevator', title: 'How does an elevator find your floor?', duration: '1:07' },
-  { key: 'taipei-101', title: 'Why does Taipei 101 sway?', duration: '0:46' },
-  { key: 'camera', title: 'How does a phone steady your video?', duration: '0:39' },
-  { key: 'laptop', title: 'How does a laptop fit together?', duration: '0:33' },
+  { key: 'wooden-bridge', title: 'How does a wooden plank become a bridge?', duration: '1:38' },
+  { key: 'galaxy-s25', title: 'What’s inside a Galaxy S25 Ultra?', duration: '1:37' },
+  { key: 'toaster', title: 'What makes a pop-up toaster pop?', duration: '0:17' },
 ];
 
 const DEMO_ITEMS: Array<{ key: string; topic: string }> = [
-  { key: 'bullet-train', topic: 'How does a 320 km/h Bullet Train work?' },
-  { key: 'hydro-dam', topic: 'What does it take to charge your phone?' },
-  { key: 'taipei-101', topic: 'Why does Taipei 101 sway?' },
+  { key: 'click-pen', topic: 'How does a click pen work inside?' },
+  { key: 'galaxy-s25', topic: 'What’s inside a Galaxy S25 Ultra?' },
+  { key: 'toaster', topic: 'What makes a pop-up toaster pop?' },
 ];
 
 const MID_SHORTS: SampleShort[] = [
-  ALL_SHORTS[0], // airplane
-  ALL_SHORTS[3], // elevator
-  ALL_SHORTS[5], // camera
-  ALL_SHORTS[6], // laptop
+  ALL_SHORTS[0], // click-pen
+  ALL_SHORTS[4], // wooden-bridge
+  ALL_SHORTS[5], // galaxy-s25
+  ALL_SHORTS[6], // toaster
 ];
 
 const ROTATING_PAINS = [

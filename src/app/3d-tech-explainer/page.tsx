@@ -30,7 +30,7 @@ export const metadata: Metadata = {
       'Type a topic in Claude, ChatGPT or Antigravity. Get a Full HD 60fps 3D Short for your YouTube channel with auto captions, sound effects & camera moves.',
     images: [
       {
-        url: `${SITE_URL}/3d-explainer-media/ship-of-theseus-m.webp`,
+        url: `${SITE_URL}/3d-explainer-media/click-pen-m.webp`,
         width: 540,
         height: 960,
         alt: '3D Tech Explainer Video Skill for Claude, ChatGPT & Antigravity by Vaultzet',

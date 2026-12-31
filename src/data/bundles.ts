@@ -245,17 +245,17 @@ export const BUNDLE_PRODUCTS: BundleProduct[] = [
     "personalOriginalPrice": 599,
     "resellerPrice": 599,
     "resellerOriginalPrice": 999,
-    "thumbnail": "/3d-explainer-media/ship-of-theseus-m.webp",
+    "thumbnail": "/3d-explainer-media/click-pen-m.webp",
     "galleryImages": [
+      "/3d-explainer-media/click-pen-m.webp",
       "/3d-explainer-media/ship-of-theseus-m.webp",
       "/3d-explainer-media/bullet-train-m.webp",
       "/3d-explainer-media/hydro-dam-m.webp",
-      "/3d-explainer-media/elevator-m.webp",
-      "/3d-explainer-media/taipei-101-m.webp",
-      "/3d-explainer-media/camera-m.webp",
-      "/3d-explainer-media/laptop-m.webp"
+      "/3d-explainer-media/wooden-bridge-m.webp",
+      "/3d-explainer-media/galaxy-s25-m.webp",
+      "/3d-explainer-media/toaster-m.webp"
     ],
-    "previewVideoUrl": "/3d-explainer-media/ship-of-theseus-loop.mp4",
+    "previewVideoUrl": "/3d-explainer-media/click-pen-loop.mp4",
     "previewVideoEnabled": true,
     "tags": [
       "3D EXPLAINER SKILL",
