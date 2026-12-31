@@ -33,6 +33,7 @@ import { ALL_ACCESS_PLANS, is3dTechExplainerIdentifier } from '@/data/bundles';
 import { BundleProduct } from '@/types';
 import { track, setKidsMetaPixelIdInBrowser } from '@/lib/analytics';
 import { STATIC_STORE_METRICS, getLiveStoreMetrics } from '@/lib/storeMetrics';
+import { classifyOrderItemFiles } from '@/lib/skillFileUrl';
 
 function OrderSuccessContent() {
   const searchParams = useSearchParams();
@@ -314,6 +315,20 @@ function OrderSuccessContent() {
 
   const supportEmail = settings?.supportEmail || 'support@vaultzet.shop';
 
+  const heroClassifiedList = Array.isArray(verifiedData?.items)
+    ? verifiedData.items.map((it: any) => classifyOrderItemFiles(it))
+    : [];
+  const heroPrimarySkillFile =
+    heroClassifiedList.find((c: any) => Boolean(c.primarySkillFile))?.primarySkillFile || null;
+  const heroPrimaryTutorialFile =
+    heroClassifiedList.find((c: any) => Boolean(c.primaryTutorialFile))?.primaryTutorialFile || null;
+  const heroDownloadUrl =
+    heroPrimarySkillFile?.file_url ||
+    heroClassifiedList[0]?.otherFiles?.[0]?.file_url ||
+    verifiedData?.items?.[0]?.googleDriveLink ||
+    'https://drive.google.com';
+  const heroHasDirectSkill = Boolean(heroPrimarySkillFile);
+
   return (
     <div className="rbt-page py-6 sm:py-12 bg-transparent min-h-screen text-slate-950">
       <div className="rbt-container max-w-[1180px] mx-auto px-4 sm:px-6 space-y-6 sm:space-y-8">
@@ -443,38 +458,65 @@ function OrderSuccessContent() {
                 </p>
               </div>
 
-              {/* Direct Instant Download / Open Drive CTA */}
-              <div className="pt-2 space-y-2.5">
-                <a
-                  href={verifiedData?.items?.[0]?.googleDriveLink || 'https://drive.google.com'}
-                  {...(is3dSkillOrder ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-sm shadow-xl shadow-emerald-600/25 transition-transform hover:scale-[1.02] active:scale-[0.98]"
-                >
-                  <Download className="w-5 h-5 stroke-[2.5]" />
-                  <span>
-                    {is3dSkillOrder
-                      ? 'Download Skill File Now (Do Not Extract)'
-                      : 'Open Google Drive & Access Reels Now'}
-                  </span>
-                  {!is3dSkillOrder && <ExternalLink className="w-4 h-4 opacity-80" />}
-                </a>
+              {/* Direct Instant Download / Open Drive CTA + Separate Video Tutorial CTA */}
+              <div className="pt-2 space-y-3">
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <a
+                    href={heroDownloadUrl}
+                    {...(heroHasDirectSkill || is3dSkillOrder
+                      ? { download: '' }
+                      : { target: '_blank', rel: 'noopener noreferrer' })}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-sm shadow-xl shadow-emerald-600/25 transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                  >
+                    <Download className="w-5 h-5 stroke-[2.5]" />
+                    <span>
+                      {heroHasDirectSkill || is3dSkillOrder
+                        ? 'Download Skill File Now (Do Not Extract)'
+                        : 'Open Google Drive & Access Reels Now'}
+                    </span>
+                    {!(heroHasDirectSkill || is3dSkillOrder) && (
+                      <ExternalLink className="w-4 h-4 opacity-80" />
+                    )}
+                  </a>
 
-                {verifiedData?.items?.[0]?.googleDriveLink && (
+                  {heroPrimaryTutorialFile && (
+                    <a
+                      href={heroPrimaryTutorialFile.file_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-black text-sm shadow-lg shadow-indigo-600/25 transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                    >
+                      <Play className="w-4 h-4 fill-current" />
+                      <span>Watch Video Tutorial</span>
+                      <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+                    </a>
+                  )}
+                </div>
+
+                {heroDownloadUrl && heroDownloadUrl !== 'https://drive.google.com' && (
                   <div>
                     <button
                       type="button"
-                      onClick={() => handleCopyLink(verifiedData.items[0].googleDriveLink, 'reseller-drive-link')}
+                      onClick={() => handleCopyLink(heroDownloadUrl, 'reseller-drive-link')}
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors py-1"
                     >
                       {copiedKey === 'reseller-drive-link' ? (
                         <>
                           <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span className="text-emerald-700">Google Drive Link Copied!</span>
+                          <span className="text-emerald-700">
+                            {heroHasDirectSkill || is3dSkillOrder
+                              ? 'Skill Download Link Copied!'
+                              : 'Google Drive Link Copied!'}
+                          </span>
                         </>
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" />
-                          <span>Copy Google Drive Link</span>
+                          <span>
+                            {heroHasDirectSkill || is3dSkillOrder
+                              ? 'Copy Skill Download Link'
+                              : 'Copy Google Drive Link'}
+                          </span>
                         </>
                       )}
                     </button>
@@ -493,50 +535,78 @@ function OrderSuccessContent() {
               </h2>
 
               <div className="space-y-3">
-                {verifiedData?.items?.map((item: any, idx: number) => (
-                  <div
-                    key={idx}
-                    className="flex flex-col sm:flex-row gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 items-start sm:items-center justify-between"
-                  >
-                    <div className="flex gap-3 items-center min-w-0">
-                      {item.thumbnail && (
-                        <img
-                          src={item.thumbnail}
-                          alt={item.title}
-                          className="w-14 h-16 object-cover rounded-xl shrink-0 border border-slate-200"
-                        />
-                      )}
-                      <div className="min-w-0 space-y-1">
-                        <h4 className="font-bold text-xs sm:text-sm text-slate-950 leading-snug">
-                          {item.title}
-                        </h4>
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-                          <span className="bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded">
-                            {is3dSkillOrder ? 'AI Skill v3.0' : '1080x1920 HD'}
-                          </span>
-                          <span className="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">
-                            {is3dSkillOrder ? 'Claude, ChatGPT & Antigravity' : 'Zero Watermarks'}
-                          </span>
-                          {item.isFreeBonus && (
-                            <span className="bg-emerald-100 text-[#076647] font-black px-2 py-0.5 rounded">
-                              🎁 Free Bonus Gift
+                {verifiedData?.items?.map((item: any, idx: number) => {
+                  const classified = classifyOrderItemFiles(item);
+                  const itemSkillUrl =
+                    classified.primarySkillFile?.file_url ||
+                    classified.otherFiles[0]?.file_url ||
+                    item.googleDriveLink ||
+                    'https://drive.google.com';
+                  const itemHasDirect = classified.hasDirectSkillFile || isDirectSkillItem(item);
+                  return (
+                    <div
+                      key={idx}
+                      className="flex flex-col sm:flex-row gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 items-start sm:items-center justify-between"
+                    >
+                      <div className="flex gap-3 items-center min-w-0">
+                        {item.thumbnail && (
+                          <img
+                            src={item.thumbnail}
+                            alt={item.title}
+                            className="w-14 h-16 object-cover rounded-xl shrink-0 border border-slate-200"
+                          />
+                        )}
+                        <div className="min-w-0 space-y-1">
+                          <h4 className="font-bold text-xs sm:text-sm text-slate-950 leading-snug">
+                            {item.title}
+                          </h4>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                            <span className="bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded">
+                              {itemHasDirect ? 'AI Skill v3.0' : '1080x1920 HD'}
                             </span>
-                          )}
+                            <span className="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">
+                              {itemHasDirect ? 'Claude, ChatGPT & Antigravity' : 'Zero Watermarks'}
+                            </span>
+                            {item.isFreeBonus && (
+                              <span className="bg-emerald-100 text-[#076647] font-black px-2 py-0.5 rounded">
+                                🎁 Free Bonus Gift
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <a
-                      href={item.googleDriveLink || 'https://drive.google.com'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-red-500/20 transition-all"
-                    >
-                      <FolderOpen className="w-4 h-4" />
-                      <span>Open Folder</span>
-                    </a>
-                  </div>
-                ))}
+                      <div className="w-full sm:w-auto flex flex-col sm:flex-row gap-2 shrink-0">
+                        <a
+                          href={itemSkillUrl}
+                          {...(itemHasDirect
+                            ? { download: '' }
+                            : { target: '_blank', rel: 'noopener noreferrer' })}
+                          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-red-500/20 transition-all"
+                        >
+                          {itemHasDirect ? (
+                            <Download className="w-4 h-4" />
+                          ) : (
+                            <FolderOpen className="w-4 h-4" />
+                          )}
+                          <span>{itemHasDirect ? 'Download Skill File' : 'Open Folder'}</span>
+                        </a>
+
+                        {classified.primaryTutorialFile && (
+                          <a
+                            href={classified.primaryTutorialFile.file_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-indigo-500/20 transition-all"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                            <span>Watch Tutorial</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Order Meta details */}
@@ -675,8 +745,19 @@ function OrderSuccessContent() {
             {Array.isArray(verifiedData?.items) && verifiedData.items.length > 0 && (
               <section className="space-y-3">
                 {verifiedData.items.map((item: any, idx: number) => {
-                  const driveUrl = item.googleDriveLink || item.files?.[0]?.file_url || 'https://drive.google.com';
-                  const itemIsDirect = isDirectSkillItem(item);
+                  const classified = classifyOrderItemFiles(item);
+                  const primaryDownloadUrl =
+                    classified.primarySkillFile?.file_url ||
+                    classified.otherFiles[0]?.file_url ||
+                    item.googleDriveLink ||
+                    item.files?.[0]?.file_url ||
+                    'https://drive.google.com';
+                  const itemIsDirect = classified.hasDirectSkillFile || isDirectSkillItem(item);
+                  const hasSeparateTutorial = Boolean(classified.primaryTutorialFile);
+                  const hasSkillOrDriveButton =
+                    Boolean(classified.primarySkillFile) ||
+                    classified.otherFiles.length > 0 ||
+                    !hasSeparateTutorial;
                   return (
                     <div
                       key={`quick-${idx}`}
@@ -703,6 +784,11 @@ function OrderSuccessContent() {
                           <span className="px-2 py-0.5 rounded bg-red-50 text-red-700 text-[10px] font-bold">
                             {itemIsDirect ? '⚠️ Do Not Extract' : item.format || 'MP4'}
                           </span>
+                          {hasSeparateTutorial && (
+                            <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">
+                              🎬 Video Tutorial Included
+                            </span>
+                          )}
                           {item.isFreeBonus && (
                             <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-black uppercase">
                               FREE BONUS
@@ -713,15 +799,36 @@ function OrderSuccessContent() {
                           {item.title || 'Digital Bundle'}
                         </h2>
                       </div>
-                      <div className="flex sm:flex-col gap-2 shrink-0">
-                        <a
-                          href={driveUrl}
-                          {...(itemIsDirect ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
-                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-sm transition-colors"
-                        >
-                          {itemIsDirect ? <Download className="w-4 h-4" /> : <FolderOpen className="w-4 h-4" />}
-                          <span>{itemIsDirect ? 'Download Skill File' : 'Open Google Drive'}</span>
-                        </a>
+                      <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+                        {hasSkillOrDriveButton && (
+                          <a
+                            href={primaryDownloadUrl}
+                            {...(itemIsDirect
+                              ? { download: '' }
+                              : { target: '_blank', rel: 'noopener noreferrer' })}
+                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-sm transition-colors"
+                          >
+                            {itemIsDirect ? (
+                              <Download className="w-4 h-4" />
+                            ) : (
+                              <FolderOpen className="w-4 h-4" />
+                            )}
+                            <span>{itemIsDirect ? 'Download Skill File' : 'Open Google Drive'}</span>
+                          </a>
+                        )}
+
+                        {classified.primaryTutorialFile && (
+                          <a
+                            href={classified.primaryTutorialFile.file_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition-colors"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                            <span>Watch Video Tutorial</span>
+                            <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+                          </a>
+                        )}
                       </div>
                     </div>
                   );
@@ -985,113 +1092,238 @@ function OrderSuccessContent() {
 
                         {/* 3. Right Access Card (.rbt-access) */}
                         <div className="md:col-span-4">
-                          <div className="rounded-2xl border border-[#dcefe4] bg-gradient-to-r from-[#f2fff8] to-[#f8fffb] p-4 sm:p-5 space-y-3.5">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-xl bg-[#16aa5d] text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-600/20">
-                                {isDirectSkillItem(item) ? (
-                                  <Download className="w-5 h-5 stroke-[2.5]" />
-                                ) : (
-                                  <FolderOpen className="w-5 h-5 stroke-[2.5]" />
-                                )}
-                              </div>
-                              <div>
-                                <strong className="block text-xs sm:text-sm font-black text-[#16894e]">
-                                  {isDirectSkillItem(item) ? 'Skill File Ready to Download' : 'Google Drive Unlocked'}
-                                </strong>
-                                <span className="block text-[11px] text-[#63708b] font-medium">
-                                  {isDirectSkillItem(item)
-                                    ? '⚠️ Do NOT extract after download'
-                                    : Array.isArray(item.files) && item.files.length > 1
-                                    ? `${item.files.length} shared folders ready`
-                                    : 'Your shared link is ready to open'}
-                                </span>
-                              </div>
-                            </div>
+                          {(() => {
+                            const classified = classifyOrderItemFiles(item);
+                            const itemIsSkill = classified.hasDirectSkillFile || isDirectSkillItem(item);
+                            const useSplitSkillLayout =
+                              classified.hasDirectSkillFile || classified.tutorialFiles.length > 0;
 
-                            {Array.isArray(item.files) && item.files.length > 1 ? (
-                              <div className="space-y-2.5 pt-1">
-                                {item.files.map((f: any, fIdx: number) => {
-                                  const fUrl = f.file_url || f.url || driveUrl;
-                                  const fCopyKey = `item-${idx}-file-${fIdx}`;
-                                  const isFileDirect =
-                                    isDirectSkillItem(item) || String(fUrl).includes('/api/orders/download');
-                                  return (
-                                    <div
-                                      key={f.id || fIdx}
-                                      className="p-2.5 rounded-xl bg-white border border-emerald-100 shadow-sm space-y-1.5"
-                                    >
-                                      <div className="flex items-center justify-between gap-1 text-[11px]">
-                                        <span className="font-bold text-slate-950 truncate">
-                                          {f.name || (isFileDirect ? `Skill File #${fIdx + 1}` : `Drive File #${fIdx + 1}`)}
-                                        </span>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleCopyLink(fUrl, fCopyKey)}
-                                          className="text-[10px] font-bold text-slate-500 hover:text-red-700 shrink-0"
-                                        >
-                                          {copiedKey === fCopyKey ? 'Copied' : 'Copy'}
-                                        </button>
+                            if (useSplitSkillLayout) {
+                              return (
+                                <div className="rounded-2xl border border-[#dcefe4] bg-gradient-to-r from-[#f2fff8] to-[#f8fffb] p-4 sm:p-5 space-y-3.5">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-xl bg-[#16aa5d] text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-600/20">
+                                      <Download className="w-5 h-5 stroke-[2.5]" />
+                                    </div>
+                                    <div>
+                                      <strong className="block text-xs sm:text-sm font-black text-[#16894e]">
+                                        Skill File Ready to Download
+                                      </strong>
+                                      <span className="block text-[11px] text-[#63708b] font-medium">
+                                        ⚠️ Do NOT extract after download
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* Skill File Download Button(s) */}
+                                  {classified.skillFiles.length > 0 && (
+                                    <div className="space-y-2.5 pt-1">
+                                      {classified.skillFiles.map((f, fIdx) => {
+                                        const fCopyKey = `item-${idx}-skill-${fIdx}`;
+                                        return (
+                                          <div
+                                            key={f.id || fIdx}
+                                            className="p-2.5 rounded-xl bg-white border border-emerald-200 shadow-xs space-y-2"
+                                          >
+                                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                                              <span className="font-extrabold text-slate-950 truncate">
+                                                ⬇️ {f.name || `Skill File #${fIdx + 1}`}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleCopyLink(f.file_url, fCopyKey)}
+                                                className="text-[10px] font-bold text-slate-500 hover:text-red-700 shrink-0"
+                                              >
+                                                {copiedKey === fCopyKey ? 'Copied!' : 'Copy'}
+                                              </button>
+                                            </div>
+                                            <a
+                                              href={f.file_url}
+                                              download=""
+                                              className="w-full py-2.5 px-3 rounded-lg bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-transform hover:scale-[1.01]"
+                                            >
+                                              <Download className="w-3.5 h-3.5 stroke-[2.5]" />
+                                              <span>Download Skill File Now</span>
+                                              <ArrowRight className="w-3.5 h-3.5" />
+                                            </a>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+
+                                  {/* Separate Video Tutorial Button(s) */}
+                                  {classified.tutorialFiles.length > 0 && (
+                                    <div className="space-y-2 pt-1 border-t border-emerald-200/70">
+                                      <div className="text-[10px] font-black uppercase tracking-wider text-indigo-700 flex items-center gap-1 pt-1">
+                                        <Play className="w-3 h-3 fill-current" />
+                                        <span>Setup Video Tutorial</span>
                                       </div>
-                                      <a
-                                        href={fUrl}
-                                        {...(isFileDirect ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
-                                        className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-transform hover:scale-[1.01]"
+                                      {classified.tutorialFiles.map((tf, tIdx) => {
+                                        const tCopyKey = `item-${idx}-tut-${tIdx}`;
+                                        return (
+                                          <div
+                                            key={tf.id || tIdx}
+                                            className="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200 shadow-xs space-y-2"
+                                          >
+                                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                                              <span className="font-bold text-indigo-950 truncate">
+                                                🎬 {tf.name || 'Watch Setup Video Tutorial'}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleCopyLink(tf.file_url, tCopyKey)}
+                                                className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 shrink-0"
+                                              >
+                                                {copiedKey === tCopyKey ? 'Copied!' : 'Copy'}
+                                              </button>
+                                            </div>
+                                            <a
+                                              href={tf.file_url}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="w-full py-2.5 px-3 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-transform hover:scale-[1.01]"
+                                            >
+                                              <Play className="w-3.5 h-3.5 fill-current" />
+                                              <span>Watch Video Tutorial</span>
+                                              <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+                                            </a>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+
+                                  {/* Any Additional Non-Tutorial Drive Files */}
+                                  {classified.otherFiles.length > 0 && (
+                                    <div className="space-y-2 pt-1 border-t border-emerald-200/70">
+                                      {classified.otherFiles.map((of, oIdx) => (
+                                        <a
+                                          key={of.id || oIdx}
+                                          href={of.file_url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="w-full py-2 px-3 rounded-lg bg-white border border-slate-200 hover:border-red-300 text-slate-900 font-bold text-xs flex items-center justify-between gap-2"
+                                        >
+                                          <span className="truncate">📁 {of.name}</span>
+                                          <ExternalLink className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                                        </a>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <div className="rounded-2xl border border-[#dcefe4] bg-gradient-to-r from-[#f2fff8] to-[#f8fffb] p-4 sm:p-5 space-y-3.5">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-10 h-10 rounded-xl bg-[#16aa5d] text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-600/20">
+                                    {itemIsSkill ? (
+                                      <Download className="w-5 h-5 stroke-[2.5]" />
+                                    ) : (
+                                      <FolderOpen className="w-5 h-5 stroke-[2.5]" />
+                                    )}
+                                  </div>
+                                  <div>
+                                    <strong className="block text-xs sm:text-sm font-black text-[#16894e]">
+                                      {itemIsSkill ? 'Skill File Ready to Download' : 'Google Drive Unlocked'}
+                                    </strong>
+                                    <span className="block text-[11px] text-[#63708b] font-medium">
+                                      {itemIsSkill
+                                        ? '⚠️ Do NOT extract after download'
+                                        : Array.isArray(item.files) && item.files.length > 1
+                                        ? `${item.files.length} shared folders ready`
+                                        : 'Your shared link is ready to open'}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {Array.isArray(item.files) && item.files.length > 1 ? (
+                                  <div className="space-y-2.5 pt-1">
+                                    {item.files.map((f: any, fIdx: number) => {
+                                      const fUrl = f.file_url || f.url || driveUrl;
+                                      const fCopyKey = `item-${idx}-file-${fIdx}`;
+                                      return (
+                                        <div
+                                          key={f.id || fIdx}
+                                          className="p-2.5 rounded-xl bg-white border border-emerald-100 shadow-sm space-y-1.5"
+                                        >
+                                          <div className="flex items-center justify-between gap-1 text-[11px]">
+                                            <span className="font-bold text-slate-950 truncate">
+                                              {f.name || `Drive File #${fIdx + 1}`}
+                                            </span>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleCopyLink(fUrl, fCopyKey)}
+                                              className="text-[10px] font-bold text-slate-500 hover:text-red-700 shrink-0"
+                                            >
+                                              {copiedKey === fCopyKey ? 'Copied' : 'Copy'}
+                                            </button>
+                                          </div>
+                                          <a
+                                            href={fUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-transform hover:scale-[1.01]"
+                                          >
+                                            <Download className="w-3.5 h-3.5 stroke-[2.5]" />
+                                            <span>Open Drive Folder</span>
+                                            <ArrowRight className="w-3.5 h-3.5" />
+                                          </a>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                ) : (
+                                  <>
+                                    <a
+                                      href={driveUrl}
+                                      {...(itemIsSkill ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
+                                      className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_10px_22px_rgba(239,68,68,0.25)] transition-transform hover:scale-[1.02]"
+                                    >
+                                      <Download className="w-4 h-4 stroke-[2.5]" />
+                                      <span>
+                                        {itemIsSkill
+                                          ? 'Download Skill File Now'
+                                          : 'Open Google Drive Folder'}
+                                      </span>
+                                      <ArrowRight className="w-4 h-4" />
+                                    </a>
+
+                                    <div className="flex items-center justify-between gap-2 pt-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleCopyLink(driveUrl, copyKey)}
+                                        className="text-[11px] font-bold text-slate-500 hover:text-red-700 flex items-center gap-1 transition-colors"
                                       >
-                                        <Download className="w-3.5 h-3.5 stroke-[2.5]" />
-                                        <span>{isFileDirect ? 'Download File' : 'Open Drive Folder'}</span>
-                                        <ArrowRight className="w-3.5 h-3.5" />
+                                        {copiedKey === copyKey ? (
+                                          <>
+                                            <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
+                                            <span className="text-emerald-600">Copied to Clipboard!</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Copy className="w-3 h-3" />
+                                            <span>{itemIsSkill ? 'Copy Download Link' : 'Copy Drive Link'}</span>
+                                          </>
+                                        )}
+                                      </button>
+
+                                      <a
+                                        href={driveUrl}
+                                        {...(itemIsSkill ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
+                                        className="text-[11px] font-bold text-red-600 hover:underline flex items-center gap-1"
+                                      >
+                                        <span>Direct Link</span>
+                                        <ExternalLink className="w-3 h-3" />
                                       </a>
                                     </div>
-                                  );
-                                })}
+                                  </>
+                                )}
                               </div>
-                            ) : (
-                              <>
-                                <a
-                                  href={driveUrl}
-                                  {...(isDirectSkillItem(item) ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
-                                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_10px_22px_rgba(239,68,68,0.25)] transition-transform hover:scale-[1.02]"
-                                >
-                                  <Download className="w-4 h-4 stroke-[2.5]" />
-                                  <span>
-                                    {isDirectSkillItem(item)
-                                      ? 'Download Skill File Now'
-                                      : 'Open Google Drive Folder'}
-                                  </span>
-                                  <ArrowRight className="w-4 h-4" />
-                                </a>
-
-                                <div className="flex items-center justify-between gap-2 pt-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyLink(driveUrl, copyKey)}
-                                    className="text-[11px] font-bold text-slate-500 hover:text-red-700 flex items-center gap-1 transition-colors"
-                                  >
-                                    {copiedKey === copyKey ? (
-                                      <>
-                                        <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
-                                        <span className="text-emerald-600">Copied to Clipboard!</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Copy className="w-3 h-3" />
-                                        <span>{isDirectSkillItem(item) ? 'Copy Download Link' : 'Copy Drive Link'}</span>
-                                      </>
-                                    )}
-                                  </button>
-
-                                  <a
-                                    href={driveUrl}
-                                    {...(isDirectSkillItem(item) ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
-                                    className="text-[11px] font-bold text-red-600 hover:underline flex items-center gap-1"
-                                  >
-                                    <span>Direct Link</span>
-                                    <ExternalLink className="w-3 h-3" />
-                                  </a>
-                                </div>
-                              </>
-                            )}
-                          </div>
+                            );
+                          })()}
                         </div>
 
                       </div>

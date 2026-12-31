@@ -4,6 +4,9 @@ import { BUNDLE_PRODUCTS, isSheruBhaiIdentifier } from '@/data/bundles';
 import {
   buildSignedSkillDownloadUrl,
   extractSkillFileId,
+  isDirectSkillDownloadUrl,
+  pickPrimaryDeliveryUrl,
+  sortFilesDirectSkillFirst,
 } from '@/lib/skillFileUrl';
 import {
   EBOOK_PRODUCT_ID,
@@ -38,7 +41,7 @@ export function attachOrderDownloadTokensToItems<
 
   return items.map((item) => {
     let hasDirect = Boolean(item.isDirectDownload || extractSkillFileId(item.googleDriveLink));
-    const nextFiles = Array.isArray(item.files)
+    const rewrittenFiles = Array.isArray(item.files)
       ? item.files.map((f) => {
           const fid = extractSkillFileId(f.file_url);
           if (fid) hasDirect = true;
@@ -49,9 +52,15 @@ export function attachOrderDownloadTokensToItems<
         })
       : item.files;
 
+    const nextFiles = Array.isArray(rewrittenFiles)
+      ? sortFilesDirectSkillFirst(rewrittenFiles)
+      : rewrittenFiles;
+    const rewrittenPrimary = rewrite(item.googleDriveLink);
+    const prioritizedPrimary = pickPrimaryDeliveryUrl(nextFiles || [], rewrittenPrimary);
+
     return {
       ...item,
-      googleDriveLink: rewrite(item.googleDriveLink),
+      googleDriveLink: prioritizedPrimary,
       files: nextFiles,
       ...(hasDirect ? { isDirectDownload: true } : {}),
     };
@@ -245,7 +254,7 @@ export async function resolveDriveFilesForProduct(
             };
           }
         }
-        const filesList: any[] = Array.isArray(data.files) && data.files.length > 0
+        const rawFilesList: any[] = Array.isArray(data.files) && data.files.length > 0
           ? data.files
               .filter((f: any) => f && (f.file_url || f.url))
               .map((f: any, idx: number) => ({
@@ -255,11 +264,20 @@ export async function resolveDriveFilesForProduct(
               }))
           : [];
 
-        const primaryLink =
-          filesList[0]?.file_url ||
-          data.google_drive_link ||
-          data.googleDriveLink ||
-          '';
+        const rawPrimaryFallback = data.google_drive_link || data.googleDriveLink || '';
+        if (
+          isValidDeliveryUrl(rawPrimaryFallback) &&
+          !rawFilesList.some((f) => f.file_url === rawPrimaryFallback)
+        ) {
+          rawFilesList.push({
+            id: 'primary-link',
+            name: `${item.title || data.name || 'Digital Download'}`,
+            file_url: rawPrimaryFallback,
+          });
+        }
+
+        const filesList = sortFilesDirectSkillFirst(rawFilesList);
+        const primaryLink = pickPrimaryDeliveryUrl(filesList, rawPrimaryFallback);
 
         if (filesList.length > 0 || isValidDeliveryUrl(primaryLink)) {
           const finalFiles = appendSheruBonusesIfNeeded(
@@ -269,7 +287,7 @@ export async function resolveDriveFilesForProduct(
               : [{ name: `${item.title || 'Digital Download'}`, file_url: primaryLink }]
           );
           return {
-            primaryLink: primaryLink || finalFiles[0]?.file_url,
+            primaryLink: pickPrimaryDeliveryUrl(finalFiles, primaryLink),
             files: finalFiles,
           };
         }
@@ -293,7 +311,7 @@ export async function resolveDriveFilesForProduct(
             (cleanSlug && data.slug.toLowerCase() === cleanSlug) ||
             cleanTitle.includes(data.slug));
         if (matchesDocId || matchesName || matchesSlug) {
-          const filesList: any[] = Array.isArray(data.files) && data.files.length > 0
+          const rawFilesList: any[] = Array.isArray(data.files) && data.files.length > 0
             ? data.files
                 .filter((f: any) => f && (f.file_url || f.url))
                 .map((f: any, idx: number) => ({
@@ -303,11 +321,20 @@ export async function resolveDriveFilesForProduct(
                 }))
             : [];
 
-          const primaryLink =
-            filesList[0]?.file_url ||
-            data.google_drive_link ||
-            data.googleDriveLink ||
-            '';
+          const rawPrimaryFallback = data.google_drive_link || data.googleDriveLink || '';
+          if (
+            isValidDeliveryUrl(rawPrimaryFallback) &&
+            !rawFilesList.some((f) => f.file_url === rawPrimaryFallback)
+          ) {
+            rawFilesList.push({
+              id: 'primary-link',
+              name: `${data.name || item.title || 'Digital Download'}`,
+              file_url: rawPrimaryFallback,
+            });
+          }
+
+          const filesList = sortFilesDirectSkillFirst(rawFilesList);
+          const primaryLink = pickPrimaryDeliveryUrl(filesList, rawPrimaryFallback);
 
           if (filesList.length > 0 || isValidDeliveryUrl(primaryLink)) {
             const finalFiles = appendSheruBonusesIfNeeded(
@@ -317,7 +344,7 @@ export async function resolveDriveFilesForProduct(
                 : [{ name: `${data.name || item.title || 'Digital Download'}`, file_url: primaryLink }]
             );
             return {
-              primaryLink: primaryLink || finalFiles[0]?.file_url,
+              primaryLink: pickPrimaryDeliveryUrl(finalFiles, primaryLink),
               files: finalFiles,
             };
           }
@@ -510,7 +537,19 @@ export async function expandAndResolveOrderItems(
           ? it.googleDriveLink
           : '';
 
-      if (existingFiles.length > 0 && existingDirect) {
+      const dbHasDirectSkill = Boolean(
+        dbMatch &&
+          (isDirectSkillDownloadUrl(dbMatch.google_drive_link) ||
+            (Array.isArray(dbMatch.files) &&
+              dbMatch.files.some((f: any) => isDirectSkillDownloadUrl(f?.file_url || f?.url))))
+      );
+      const existingHasDirectSkill =
+        isDirectSkillDownloadUrl(existingDirect) ||
+        existingFiles.some((f) => isDirectSkillDownloadUrl(f.file_url));
+
+      if (existingFiles.length > 0 && existingDirect && (!dbHasDirectSkill || existingHasDirectSkill)) {
+        const sortedExisting = sortFilesDirectSkillFirst(existingFiles);
+        const primaryExisting = pickPrimaryDeliveryUrl(sortedExisting, existingDirect);
         return {
           id: String(it.id || it.slug || 'bundle'),
           slug: it.slug,
@@ -521,8 +560,8 @@ export async function expandAndResolveOrderItems(
           resolution: resolvedResolution,
           format: resolvedFormat,
           isFreeBonus,
-          googleDriveLink: existingDirect || existingFiles[0].file_url,
-          files: existingFiles,
+          googleDriveLink: primaryExisting,
+          files: sortedExisting,
         };
       }
 
@@ -533,14 +572,23 @@ export async function expandAndResolveOrderItems(
         planId: it.planId,
       });
 
-      const mergedFiles =
-        existingFiles.length > 0 ? existingFiles : resolved.files;
-      const primaryUrl =
-        existingFiles[0]?.file_url ||
-        existingDirect ||
-        resolved.primaryLink ||
-        mergedFiles[0]?.file_url ||
-        '';
+      const mergedRaw: Array<{ id?: string; name: string; file_url: string }> = [];
+      const seenUrls = new Set<string>();
+      const sourceFiles =
+        dbHasDirectSkill || existingFiles.length === 0
+          ? [...resolved.files, ...existingFiles]
+          : existingFiles;
+      for (const f of sourceFiles) {
+        const u = String(f?.file_url || '').trim();
+        if (!u || seenUrls.has(u)) continue;
+        seenUrls.add(u);
+        mergedRaw.push(f);
+      }
+      const mergedFiles = sortFilesDirectSkillFirst(mergedRaw);
+      const primaryUrl = pickPrimaryDeliveryUrl(
+        mergedFiles,
+        resolved.primaryLink || existingDirect || ''
+      );
 
       return {
         id: String(it.id || it.slug || 'bundle'),

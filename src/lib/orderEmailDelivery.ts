@@ -10,8 +10,11 @@ import { generateOrderToken } from '@/lib/orderToken';
 import { is3dTechExplainerIdentifier } from '@/data/bundles';
 import {
   buildSignedSkillDownloadUrl,
+  classifyOrderItemFiles,
   extractSkillFileId,
   isDirectSkillDownloadUrl,
+  pickPrimaryDeliveryUrl,
+  sortFilesDirectSkillFirst,
 } from '@/lib/skillFileUrl';
 
 export interface OrderEmailDeliveryItem {
@@ -75,68 +78,117 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
   };
 
   const items = (params.items || []).map((it) => {
-    const signedFiles = Array.isArray(it.files)
+    const signedFilesRaw = Array.isArray(it.files)
       ? it.files.map((f) => ({ ...f, file_url: signDirectUrl(f.file_url) }))
       : [];
-    const signedPrimary = signDirectUrl(it.googleDriveLink) || signedFiles[0]?.file_url || '';
+    const signedFiles = sortFilesDirectSkillFirst(signedFilesRaw);
+    const signedPrimaryFallback = signDirectUrl(it.googleDriveLink);
+    const signedPrimary = pickPrimaryDeliveryUrl(signedFiles, signedPrimaryFallback);
     const directFlag =
       Boolean(it.isDirectDownload) ||
-      isDirectSkillDownloadUrl(it.googleDriveLink) ||
+      isDirectSkillDownloadUrl(signedPrimary) ||
       signedFiles.some((f) => isDirectSkillDownloadUrl(f.file_url));
-    return {
-      ...it,
+    const classified = classifyOrderItemFiles({
+      title: it.title,
       googleDriveLink: signedPrimary,
       files: signedFiles,
+    });
+    return {
+      ...it,
+      googleDriveLink:
+        classified.primarySkillFile?.file_url ||
+        classified.otherFiles[0]?.file_url ||
+        signedPrimary,
+      files: signedFiles,
       isDirectDownload: directFlag,
+      classified,
     };
   });
 
   const isSkillOrder = items.some(
     (it) =>
       it.isDirectDownload ||
+      it.classified.hasDirectSkillFile ||
       is3dTechExplainerIdentifier(it.id) ||
       is3dTechExplainerIdentifier(it.slug) ||
       /3d tech explainer|skill file|explainer video skill/i.test(`${it.title || ''} ${it.format || ''}`)
   );
 
-  // Determine top primary download/drive link
+  // Determine top primary download/drive link (strictly skill file first, NEVER tutorial link)
+  const primarySkillItem = items.find((it) => Boolean(it.classified.primarySkillFile));
+  const primaryTutorialItem = items.find((it) => Boolean(it.classified.primaryTutorialFile));
   const primaryDriveUrl =
+    primarySkillItem?.classified.primarySkillFile?.file_url ||
+    items[0]?.classified.otherFiles[0]?.file_url ||
     items[0]?.googleDriveLink ||
     items[0]?.files?.[0]?.file_url ||
     orderSuccessUrl;
+  const primaryTutorialUrl = primaryTutorialItem?.classified.primaryTutorialFile?.file_url || '';
 
   const itemsHtml = items
     .map((item, idx) => {
-      const driveUrl = item.googleDriveLink || item.files?.[0]?.file_url || primaryDriveUrl;
-      const filesList = Array.isArray(item.files) && item.files.length > 0 ? item.files : [];
+      const classified = item.classified;
+      const itemSkillUrl =
+        classified.primarySkillFile?.file_url ||
+        classified.otherFiles[0]?.file_url ||
+        item.googleDriveLink ||
+        primaryDriveUrl;
+      const itemTutorialUrl = classified.primaryTutorialFile?.file_url || '';
       const itemIsSkill =
         Boolean(item.isDirectDownload) ||
+        classified.hasDirectSkillFile ||
         is3dTechExplainerIdentifier(item.id) ||
         is3dTechExplainerIdentifier(item.slug) ||
         /3d tech explainer|skill file|explainer video skill/i.test(`${item.title || ''} ${item.format || ''}`);
 
+      const extraSkillFiles = classified.skillFiles.slice(1);
+      const extraTutorialFiles = classified.tutorialFiles.slice(1);
+      const nonSkillMultiFiles = !itemIsSkill && classified.otherFiles.length > 1 ? classified.otherFiles : [];
+      const extraFilesToRender: Array<{ label: string; url: string; kind: 'skill' | 'tutorial' | 'drive' }> = [
+        ...extraSkillFiles.map((f) => ({ label: f.name, url: f.file_url, kind: 'skill' as const })),
+        ...extraTutorialFiles.map((f) => ({ label: f.name, url: f.file_url, kind: 'tutorial' as const })),
+        ...nonSkillMultiFiles.map((f) => ({ label: f.name, url: f.file_url, kind: 'drive' as const })),
+      ];
+
       let bonusHtml = '';
-      if (filesList.length > 1) {
+      if (extraFilesToRender.length > 0) {
         bonusHtml = `
           <div style="margin-top: 16px; padding: 14px 16px; background-color: #0b1120; border: 1px dashed #334155; border-radius: 8px;">
             <p style="margin: 0 0 10px 0; font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">
-              ${itemIsSkill ? `📦 Included Skill Files (${filesList.length} Files):` : `🎁 Included Bonuses & Sub-Folders (${filesList.length} Folders):`}
+              ${itemIsSkill ? `📦 Additional Included Links (${extraFilesToRender.length}):` : `🎁 Included Bonuses & Sub-Folders (${extraFilesToRender.length} Folders):`}
             </p>
-            ${filesList
+            ${extraFilesToRender
               .map(
                 (f, fIdx) => `
-              <div style="margin-bottom: 8px; padding-bottom: 6px; ${fIdx < filesList.length - 1 ? 'border-bottom: 1px solid #1e293b;' : ''}">
-                <a href="${f.file_url}" target="_blank" style="color: #f1f5f9; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-block;">
-                  ${itemIsSkill ? '⬇️' : '📁'} ${f.name} &rarr;
+              <div style="margin-bottom: 8px; padding-bottom: 6px; ${fIdx < extraFilesToRender.length - 1 ? 'border-bottom: 1px solid #1e293b;' : ''}">
+                <a href="${f.url}" target="_blank" style="color: #f1f5f9; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-block;">
+                  ${f.kind === 'skill' ? '⬇️' : f.kind === 'tutorial' ? '🎬' : '📁'} ${f.label} &rarr;
                 </a>
                 <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
-                  <a href="${f.file_url}" target="_blank" style="color: #38bdf8; text-decoration: underline;">${itemIsSkill ? 'Direct Download File' : 'Open Drive Link'}</a>
+                  <a href="${f.url}" target="_blank" style="color: #38bdf8; text-decoration: underline;">${f.kind === 'skill' ? 'Direct Skill Download' : f.kind === 'tutorial' ? 'Watch Video Tutorial' : 'Open Drive Link'}</a>
                 </div>
               </div>`
               )
               .join('')}
           </div>`;
       }
+
+      const tutorialBtnHtml = itemTutorialUrl
+        ? `
+                <tr>
+                  <td align="center" style="padding-bottom: 10px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td align="center" style="border-radius: 8px; background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);">
+                          <a href="${itemTutorialUrl}" target="_blank" style="display: block; width: 100%; box-sizing: border-box; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none; padding: 13px 20px; border-radius: 8px; text-align: center;">
+                            🎬 Watch Setup Video Tutorial &rarr;
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>`
+        : '';
 
       return `
         <!-- Product Item Card ${idx + 1} -->
@@ -157,14 +209,14 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                 }
               </p>
 
-              <!-- Two Action Buttons for This Product -->
+              <!-- Separate Action Buttons for This Product -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top: 14px;">
                 <tr>
                   <td align="center" style="padding-bottom: 10px;">
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                       <tr>
                         <td align="center" style="border-radius: 8px; background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35);">
-                          <a href="${driveUrl}" target="_blank" style="display: block; width: 100%; box-sizing: border-box; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none; padding: 13px 20px; border-radius: 8px; text-align: center;">
+                          <a href="${itemSkillUrl}" target="_blank" style="display: block; width: 100%; box-sizing: border-box; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none; padding: 13px 20px; border-radius: 8px; text-align: center;">
                             ${itemIsSkill ? '⬇️ Download Skill File Now (Do Not Extract) &rarr;' : '⚡ Open Google Drive Folder &rarr;'}
                           </a>
                         </td>
@@ -172,6 +224,7 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                     </table>
                   </td>
                 </tr>
+                ${tutorialBtnHtml}
                 <tr>
                   <td align="center">
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
@@ -189,8 +242,15 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
 
               <!-- Fallback Direct URL -->
               <p style="margin: 12px 0 0 0; font-size: 11px; color: #64748b; word-break: break-all; text-align: center;">
-                ${itemIsSkill ? 'Direct Download Link:' : 'Direct Drive URL:'} <a href="${driveUrl}" target="_blank" style="color: #64748b; text-decoration: underline;">${driveUrl}</a>
+                ${itemIsSkill ? 'Direct Skill Download Link:' : 'Direct Drive URL:'} <a href="${itemSkillUrl}" target="_blank" style="color: #64748b; text-decoration: underline;">${itemSkillUrl}</a>
               </p>
+              ${
+                itemTutorialUrl
+                  ? `<p style="margin: 6px 0 0 0; font-size: 11px; color: #818cf8; word-break: break-all; text-align: center;">
+                Video Tutorial Link: <a href="${itemTutorialUrl}" target="_blank" style="color: #818cf8; text-decoration: underline;">${itemTutorialUrl}</a>
+              </p>`
+                  : ''
+              }
 
               ${bonusHtml}
             </td>
@@ -322,6 +382,21 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                         </td>
                       </tr>
                     </table>
+
+                    ${
+                      primaryTutorialUrl
+                        ? `<!-- Separate Button: Video Tutorial -->
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 10px;">
+                      <tr>
+                        <td align="center" style="border-radius: 10px; background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); box-shadow: 0 6px 18px rgba(79, 70, 229, 0.4);">
+                          <a href="${primaryTutorialUrl}" target="_blank" style="display: block; width: 100%; box-sizing: border-box; font-size: 14px; font-weight: 800; color: #ffffff; text-decoration: none; padding: 13px 22px; border-radius: 10px; text-align: center; letter-spacing: 0.2px;">
+                            🎬 WATCH SETUP VIDEO TUTORIAL &rarr;
+                          </a>
+                        </td>
+                      </tr>
+                    </table>`
+                        : ''
+                    }
 
                     <!-- Button 2: Order Success Page Link -->
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">

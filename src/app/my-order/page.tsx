@@ -13,8 +13,10 @@ import {
   Sparkles,
   Loader2,
   AlertCircle,
+  Play,
 } from 'lucide-react';
 import { hasIncludedResellRights } from '@/lib/bundleResolver';
+import { classifyOrderItemFiles } from '@/lib/skillFileUrl';
 
 export default function MyOrdersPage() {
   const [email, setEmail] = useState('');
@@ -358,10 +360,11 @@ export default function MyOrdersPage() {
 
                       <div className="space-y-3">
                         {ord.items?.map((item: any, i: number) => {
-                          const itemFiles: Array<{ id?: string; name: string; file_url?: string; url?: string }> =
-                            Array.isArray(item.files) && item.files.length > 0
-                              ? item.files
-                              : [{ name: item.title || item.name, file_url: item.googleDriveLink || item.driveLink || 'https://drive.google.com' }];
+                          const classified = classifyOrderItemFiles(item);
+                          const totalCount =
+                            classified.skillFiles.length +
+                            classified.tutorialFiles.length +
+                            classified.otherFiles.length;
 
                           return (
                             <div
@@ -377,59 +380,96 @@ export default function MyOrdersPage() {
                                     License: {hasIncludedResellRights(item) ? 'Reseller Rights Included' : 'Personal Use'}
                                   </span>
                                 </div>
-                                {itemFiles.length > 1 && (
+                                {totalCount > 1 && (
                                   <span className="text-[10px] font-bold text-red-900 bg-red-50 px-2 py-0.5 rounded-full border border-red-200 shrink-0">
-                                    {itemFiles.length} Drive Files
+                                    {classified.hasDirectSkillFile
+                                      ? `${totalCount} Links Ready`
+                                      : `${totalCount} Drive Files`}
                                   </span>
                                 )}
                               </div>
 
-                              <div className="space-y-1.5">
-                                {itemFiles.map((f, fIdx) => {
-                                  const fileHref =
-                                    f.file_url ||
-                                    f.url ||
-                                    item.googleDriveLink ||
-                                    item.driveLink ||
-                                    'https://drive.google.com';
-                                  const isDirectFile =
-                                    Boolean(item.isDirectDownload) ||
-                                    String(fileHref).includes('/api/orders/download');
-                                  return (
-                                    <div
-                                      key={f.id || fIdx}
-                                      className="flex items-center justify-between p-2 rounded-lg bg-slate-50/70 border border-slate-200/40 gap-3"
-                                    >
-                                      <div className="flex items-center gap-2 min-w-0">
-                                        {isDirectFile ? (
-                                          <Download className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                        ) : (
-                                          <FolderOpen className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                                        )}
-                                        <div className="min-w-0">
-                                          <span className="text-xs font-semibold text-slate-950 truncate block">
-                                            {f.name || (isDirectFile ? `Skill File #${fIdx + 1}` : `Drive Part #${fIdx + 1}`)}
-                                          </span>
-                                          {isDirectFile && (
-                                            <span className="text-[10px] font-bold text-amber-800 block">
-                                              ⚠️ DO NOT extract / unzip after download
-                                            </span>
-                                          )}
-                                        </div>
+                              <div className="space-y-2">
+                                {/* Direct Skill File Downloads */}
+                                {classified.skillFiles.map((f, fIdx) => (
+                                  <div
+                                    key={`skill-${f.id || fIdx}`}
+                                    className="flex items-center justify-between p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200/80 gap-3"
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <Download className="w-4 h-4 text-emerald-600 shrink-0" />
+                                      <div className="min-w-0">
+                                        <span className="text-xs font-bold text-slate-950 truncate block">
+                                          {f.name || `Skill File #${fIdx + 1}`}
+                                        </span>
+                                        <span className="text-[10px] font-bold text-amber-800 block">
+                                          ⚠️ DO NOT extract / unzip after download
+                                        </span>
                                       </div>
-                                      <a
-                                        href={fileHref}
-                                        {...(isDirectFile
-                                          ? { download: '' }
-                                          : { target: '_blank', rel: 'noopener noreferrer' })}
-                                        className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-sm shrink-0"
-                                      >
-                                        <Download className="w-3 h-3" />
-                                        <span>Download</span>
-                                      </a>
                                     </div>
-                                  );
-                                })}
+                                    <a
+                                      href={f.file_url}
+                                      download=""
+                                      className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-sm shrink-0"
+                                    >
+                                      <Download className="w-3 h-3" />
+                                      <span>Download Skill</span>
+                                    </a>
+                                  </div>
+                                ))}
+
+                                {/* Separate Video Tutorial Links */}
+                                {classified.tutorialFiles.map((tf, tIdx) => (
+                                  <div
+                                    key={`tut-${tf.id || tIdx}`}
+                                    className="flex items-center justify-between p-2.5 rounded-lg bg-indigo-50/60 border border-indigo-200/80 gap-3"
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <Play className="w-4 h-4 text-indigo-600 fill-current shrink-0" />
+                                      <div className="min-w-0">
+                                        <span className="text-xs font-bold text-indigo-950 truncate block">
+                                          {tf.name || 'Setup Video Tutorial'}
+                                        </span>
+                                        <span className="text-[10px] font-semibold text-indigo-700 block">
+                                          🎬 Step-by-step setup guide
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <a
+                                      href={tf.file_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-sm shrink-0"
+                                    >
+                                      <Play className="w-3 h-3 fill-current" />
+                                      <span>Watch Tutorial</span>
+                                    </a>
+                                  </div>
+                                ))}
+
+                                {/* Standard Google Drive Bundle Files */}
+                                {classified.otherFiles.map((f, fIdx) => (
+                                  <div
+                                    key={`other-${f.id || fIdx}`}
+                                    className="flex items-center justify-between p-2 rounded-lg bg-slate-50/70 border border-slate-200/40 gap-3"
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <FolderOpen className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                                      <span className="text-xs font-semibold text-slate-950 truncate block">
+                                        {f.name || `Drive Part #${fIdx + 1}`}
+                                      </span>
+                                    </div>
+                                    <a
+                                      href={f.file_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-sm shrink-0"
+                                    >
+                                      <Download className="w-3 h-3" />
+                                      <span>Download</span>
+                                    </a>
+                                  </div>
+                                ))}
                               </div>
                             </div>
                           );

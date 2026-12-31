@@ -117,19 +117,36 @@ export default function Products() {
           }
           nextFiles[replaceIndex] = newEntry;
         } else {
+          const existingSkillIdx = nextFiles.findIndex((f) =>
+            Boolean(extractSkillFileIdFromUrl(f.file_url))
+          );
           const emptyIdx = nextFiles.findIndex((f) => !String(f.file_url || '').trim());
-          if (emptyIdx >= 0) {
-            nextFiles[emptyIdx] = newEntry;
+          if (existingSkillIdx >= 0) {
+            const oldId = extractSkillFileIdFromUrl(nextFiles[existingSkillIdx]?.file_url);
+            if (oldId && oldId !== uploaded.fileId) {
+              deleteAdminSkillFile(oldId).catch(() => {});
+            }
+            nextFiles[existingSkillIdx] = newEntry;
+          } else if (emptyIdx === 0) {
+            nextFiles[0] = newEntry;
           } else {
-            nextFiles.push(newEntry);
+            // Always place uploaded skill file at index 0 ahead of any video tutorial link
+            if (emptyIdx > 0) nextFiles.splice(emptyIdx, 1);
+            nextFiles.unshift(newEntry);
           }
         }
 
+        // Keep direct skill files ordered first so google_drive_link is never a tutorial URL
+        const orderedFiles = [
+          ...nextFiles.filter((f) => Boolean(extractSkillFileIdFromUrl(f.file_url))),
+          ...nextFiles.filter((f) => !extractSkillFileIdFromUrl(f.file_url)),
+        ];
+
         return {
           ...prev,
-          drive_files: nextFiles,
-          google_drive_link: nextFiles[0]?.file_url || uploaded.internalUrl,
-          file_name: nextFiles[0]?.name || uploaded.fileName,
+          drive_files: orderedFiles,
+          google_drive_link: orderedFiles[0]?.file_url || uploaded.internalUrl,
+          file_name: orderedFiles[0]?.name || uploaded.fileName,
         };
       });
 
@@ -623,7 +640,12 @@ export default function Products() {
       });
     }
 
-    const primaryDriveLink = validDriveFiles[0]?.file_url || editForm.google_drive_link.trim();
+    const orderedValidDriveFiles = [
+      ...validDriveFiles.filter((f) => Boolean(extractSkillFileIdFromUrl(f.file_url))),
+      ...validDriveFiles.filter((f) => !extractSkillFileIdFromUrl(f.file_url)),
+    ];
+    const primaryDriveLink =
+      orderedValidDriveFiles[0]?.file_url || editForm.google_drive_link.trim();
 
     updateMutation.mutate({
       id: editingProduct.id,
@@ -649,7 +671,7 @@ export default function Products() {
       description: editForm.description.trim(),
       features: features.length > 0 ? features : undefined,
       google_drive_link: primaryDriveLink,
-      files: validDriveFiles,
+      files: orderedValidDriveFiles,
       is_hot: editForm.is_hot,
       is_trending: editForm.is_trending,
       rating: Number(editForm.rating),
@@ -2064,18 +2086,26 @@ export default function Products() {
                                 className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border ${
                                   uploadedSkillId
                                     ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : isEditSkill
+                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
                                     : 'bg-red-50 text-red-600 border-red-200'
                                 }`}
                               >
                                 {uploadedSkillId
-                                  ? `Direct Skill File #${idx + 1}`
+                                  ? `⬇️ Skill File #${idx + 1} (Download Button)`
+                                  : isEditSkill
+                                  ? '🎬 Video Tutorial Link (Separate Button)'
                                   : `Drive File #${idx + 1}`}
                               </span>
-                              {idx === 0 && (
+                              {uploadedSkillId ? (
+                                <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  Primary Skill Download
+                                </span>
+                              ) : !isEditSkill && idx === 0 ? (
                                 <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                   Primary Download
                                 </span>
-                              )}
+                              ) : null}
                             </div>
 
                             <div className="flex items-center gap-2">
@@ -2155,18 +2185,26 @@ export default function Products() {
                             <div>
                               <label className="block text-[11px] font-bold text-zinc-700 mb-1">
                                 {isEditSkill
-                                  ? 'Optional External URL (Leave blank & use Upload button above)'
+                                  ? '🎬 Video Tutorial URL (Shows as Separate "Watch Video Tutorial" Button on Success Page & Email)'
                                   : 'Google Drive Folder / Download URL *'}
                               </label>
                               <div className="flex items-center rounded-md bg-white border border-zinc-200 focus-within:border-red-200 px-3 py-2">
-                                <FolderOpen className="w-4 h-4 text-amber-700 mr-2 shrink-0" />
+                                {isEditSkill ? (
+                                  <Video className="w-4 h-4 text-indigo-600 mr-2 shrink-0" />
+                                ) : (
+                                  <FolderOpen className="w-4 h-4 text-amber-700 mr-2 shrink-0" />
+                                )}
                                 <input
                                   type="text"
                                   value={file.file_url}
                                   onChange={(e) =>
                                     handleUpdateEditDriveFile(idx, 'file_url', e.target.value)
                                   }
-                                  placeholder="https://drive.google.com/drive/folders/... or upload directly above"
+                                  placeholder={
+                                    isEditSkill
+                                      ? 'https://youtu.be/... or Google Drive video tutorial link'
+                                      : 'https://drive.google.com/drive/folders/... or upload directly above'
+                                  }
                                   className="w-full bg-transparent text-xs text-zinc-950 placeholder-zinc-400 focus:outline-none font-mono"
                                 />
                               </div>
@@ -2177,6 +2215,8 @@ export default function Products() {
                             <label className="block text-[11px] font-bold text-zinc-700 mb-1">
                               {uploadedSkillId
                                 ? 'Download Button File Label'
+                                : isEditSkill
+                                ? 'Video Tutorial Button Label'
                                 : 'File Display Name / Part Label'}
                             </label>
                             <input
@@ -2187,9 +2227,9 @@ export default function Products() {
                               }
                               placeholder={
                                 isEditSkill
-                                  ? idx === 0
+                                  ? uploadedSkillId
                                     ? 'e.g. 3D Tech Explainer Skill v3.0 (Do Not Extract)'
-                                    : `e.g. Bonus File #${idx + 1}: 17 Ready Prompts`
+                                    : 'e.g. Setup Video Tutorial (Claude, ChatGPT & Antigravity)'
                                   : idx === 0
                                     ? 'e.g. Part 1: 500+ AI Reels (Google Drive Access)'
                                     : `e.g. Part ${idx + 1}: 500+ Luxury Reels & Bonus Assets`
@@ -2211,7 +2251,7 @@ export default function Products() {
                     <Plus className="w-4 h-4 text-red-600" />
                     <span>
                       {isEditSkill
-                        ? '+ Add Another External Link (Optional)'
+                        ? '+ Add Video Tutorial Link (Separate Button)'
                         : '+ Add Another Google Drive Link / File Part'}
                     </span>
                   </button>
