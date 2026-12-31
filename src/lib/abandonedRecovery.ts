@@ -23,7 +23,6 @@ export const RECOVERY_DELAY_MS = 5 * 60 * 1000; // 5 minutes
 const DUPLICATE_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours per email + product
 const STORE_BASE_URL = 'https://www.vaultzet.shop';
 const SUPPORT_EMAIL = 'support@vaultzet.shop';
-const SUPPORT_WHATSAPP_NUMBER = '917895317940';
 const AUDIT_MODULE = 'AbandonedRecovery';
 const AUDIT_ADMIN_EMAIL = 'recovery@vaultzet.shop';
 // Backfill only pending/failed orders created after rollout (~2026-12-04T15:05:00Z = 1796396700000)
@@ -704,10 +703,9 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
     )
     .join('');
 
-  const waHelpMsg = `Hi VaultZet Team! Need quick help completing my order (${rec.primaryProductTitle} - ${priceStr}${
-    rec.orderNumber ? ` | Ref #${rec.orderNumber}` : ''
-  }).`;
-  const waHelpUrl = `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(waHelpMsg)}`;
+  const supportEmailUrl = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+    `Order Assistance (${rec.primaryProductTitle}${rec.orderNumber ? ` #${rec.orderNumber}` : ''})`
+  )}`;
 
   return `
 <!DOCTYPE html>
@@ -820,8 +818,8 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                       <tr>
                         <td align="center" style="border-radius: 10px; background-color: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.45);">
-                          <a href="${escapeHtml(waHelpUrl)}" target="_blank" style="display: block; width: 100%; box-sizing: border-box; font-size: 13px; font-weight: 700; color: #4ade80; text-decoration: none; padding: 11px 16px; border-radius: 10px; text-align: center;">
-                            💬 UPI / Payment Issue? Chat on WhatsApp &rarr;
+                          <a href="${escapeHtml(supportEmailUrl)}" target="_blank" style="display: block; width: 100%; box-sizing: border-box; font-size: 13px; font-weight: 700; color: #4ade80; text-decoration: none; padding: 11px 16px; border-radius: 10px; text-align: center;">
+                            📧 UPI / Payment Issue? Email Support &rarr;
                           </a>
                         </td>
                       </tr>
@@ -837,7 +835,7 @@ export function generateAbandonedRecoveryEmailHtml(rec: AbandonedRecoveryRecord)
           <tr>
             <td style="background-color: #070b14; padding: 18px 22px; border-top: 1px solid #1e293b; text-align: center;">
               <p style="margin: 0 0 6px 0; font-size: 12px; color: #94a3b8;">
-                Need support? Email <a href="mailto:${SUPPORT_EMAIL}" style="color: #38bdf8; text-decoration: none;">${SUPPORT_EMAIL}</a> or WhatsApp <strong>+91 78953 17940</strong>
+                Need support? Email <a href="mailto:${SUPPORT_EMAIL}" style="color: #38bdf8; text-decoration: none;">${SUPPORT_EMAIL}</a>
               </p>
               <p style="margin: 0; font-size: 11px; color: #475569;">
                 VaultZet Digital Store • Secure Cashfree Gateway (UPI, GPay, PhonePe, Cards)

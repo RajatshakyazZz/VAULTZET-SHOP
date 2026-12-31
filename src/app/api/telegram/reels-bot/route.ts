@@ -4,15 +4,12 @@ export const maxDuration = 30;
 
 const STORE_BASE_URL = 'https://www.vaultzet.shop';
 const UTM_PARAMS = 'utm_source=telegram_bot&utm_medium=bot&utm_campaign=reelbundlesbot';
-const WHATSAPP_NUMBER = '917895317940';
-const WHATSAPP_PREFILL = encodeURIComponent(
-  'Hi VaultZet, I came from your Telegram Reels Bundle Bot and need help with Reels Bundles.'
-);
+const SUPPORT_EMAIL = 'support@vaultzet.shop';
 
 const STORE_SHOP_URL = `${STORE_BASE_URL}/shop?${UTM_PARAMS}`;
 const STORE_HOME_URL = `${STORE_BASE_URL}/?${UTM_PARAMS}`;
 const MY_ORDER_URL = `${STORE_BASE_URL}/my-order?${UTM_PARAMS}`;
-const WHATSAPP_SUPPORT_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${WHATSAPP_PREFILL}`;
+const CONTACT_SUPPORT_URL = `${STORE_BASE_URL}/contact-us?${UTM_PARAMS}`;
 
 // Bounded in-memory deduplication cache for Telegram webhook retries
 const recentUpdateIds = new Set<number>();
@@ -54,12 +51,12 @@ function buildWelcomeMessage(firstName?: string): string {
 
 function buildSupportMessage(): string {
   return [
-    `💬 <b>VaultZet WhatsApp Support</b>`,
+    `💬 <b>VaultZet Customer Support</b>`,
     ``,
     `Need help choosing a bundle, checking your download link, or bulk orders?`,
-    `Tap the WhatsApp button below to chat directly with our team:`,
+    `Reach our support desk directly via email:`,
     ``,
-    `📱 <b>WhatsApp:</b> +91 7895317940`,
+    `📧 <b>Email:</b> ${SUPPORT_EMAIL}`,
   ].join('\n');
 }
 
@@ -84,8 +81,8 @@ function buildStoreKeyboard() {
       ],
       [
         {
-          text: '💬  WhatsApp Support (+91 7895317940)',
-          url: WHATSAPP_SUPPORT_URL,
+          text: '📧  Contact Support (support@vaultzet.shop)',
+          url: CONTACT_SUPPORT_URL,
         },
       ],
     ],

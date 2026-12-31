@@ -75,7 +75,7 @@ export default async function AboutUsPage() {
           <p className="text-sm text-slate-600 leading-relaxed font-medium">
             Vaultzet Store is an authentic digital products and reels distribution brand in India, legally owned and operated by sole proprietor <strong className="text-slate-900">RAJAT SHAKYA</strong>.
           </p>
-          <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-medium">
+          <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-medium">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <span className="text-slate-500 block">Legal Entity Name:</span>
               <strong className="text-slate-900 font-bold text-sm">RAJAT SHAKYA</strong>
@@ -83,10 +83,6 @@ export default async function AboutUsPage() {
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <span className="text-slate-500 block">Support Email:</span>
               <a href="mailto:support@vaultzet.shop" className="text-red-700 font-bold break-all">support@vaultzet.shop</a>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <span className="text-slate-500 block">Contact / WhatsApp:</span>
-              <strong className="text-slate-900 font-bold text-sm">+91 7895317940</strong>
             </div>
           </div>
         </div>

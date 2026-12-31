@@ -985,7 +985,7 @@ export function getCategorySeoProfile(
   const comparisonPoints = [
     `100% Watermark-Free 1080x1920 Full HD MP4s — unlike recycled Telegram zips full of blurry TikTok logos.`,
     `Instant Automated Google Drive Delivery after Cashfree UPI/Card checkout — zero waiting for manual DMs.`,
-    `Live video previews before you buy, transparent pricing${normSlug === 'gaming-reels' ? '' : ` starting at ₹${minPrice}`}, and dedicated WhatsApp support (+91 7895317940).`,
+    `Live video previews before you buy, transparent pricing${normSlug === 'gaming-reels' ? '' : ` starting at ₹${minPrice}`}, and dedicated email support (support@vaultzet.shop).`,
     `Clear Personal Commercial License & Master Resell Rights (MRR) options for creators and digital resellers.`,
   ];
 
@@ -1008,7 +1008,7 @@ export function getCategorySeoProfile(
     },
     {
       q: `Why buy ${displayLabel} from Vaultzet instead of random Instagram or Telegram sellers?`,
-      a: `Vaultzet provides verified automated checkout via Cashfree, live previews before purchase, guaranteed non-expiring Google Drive folders, 1080P quality checks, and real WhatsApp support (+91 7895317940) — eliminating dead links and scam risk.`,
+      a: `Vaultzet provides verified automated checkout via Cashfree, live previews before purchase, guaranteed non-expiring Google Drive folders, 1080P quality checks, and responsive email support (support@vaultzet.shop) — eliminating dead links and scam risk.`,
     },
   ];
 

@@ -29,7 +29,6 @@ import TrendingPopupModal from '@/components/TrendingPopupModal';
 import FloatingSheruButton from '@/components/FloatingSheruButton';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
 import MetaPixelScript from '@/components/MetaPixelScript';
-import WhatsAppButton from '@/components/WhatsAppButton';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import GrowthRuntime from '@/components/GrowthRuntime';
 import { getLiveStoreMetrics } from '@/lib/storeMetrics';
@@ -191,7 +190,6 @@ export default function RootLayout({
         contactPoint: {
           '@type': 'ContactPoint',
           email: 'support@vaultzet.shop',
-          telephone: '+91-7895317940',
           contactType: 'customer support',
           areaServed: 'IN',
           availableLanguage: ['English', 'Hindi'],
@@ -214,7 +212,6 @@ export default function RootLayout({
           name: 'India',
         },
         email: 'support@vaultzet.shop',
-        telephone: '+91-7895317940',
         parentOrganization: {
           '@id': `${SITE_URL}/#organization`,
         },
@@ -347,7 +344,6 @@ export default function RootLayout({
               <TrendingPopupModal />
               <FloatingSheruButton />
               <MobileBottomNav />
-              <WhatsAppButton />
               <GrowthRuntime />
               <CookieConsentBanner />
             </CartProvider>

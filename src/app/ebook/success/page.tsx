@@ -281,12 +281,10 @@ function EbookSuccessInner() {
               </div>
               <div className="flex items-center gap-3">
                 <a
-                  href="https://wa.me/917895317940?text=Hi%20I%20purchased%20100%20Non-Negotiable%20Rules%20Ebook%20and%20need%20help."
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="mailto:support@vaultzet.shop?subject=100%20Non-Negotiable%20Rules%20Ebook%20Support"
                   className="inline-flex items-center gap-1.5 font-extrabold text-[#0369A1] hover:underline"
                 >
-                  <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Support
+                  <MessageCircle className="w-3.5 h-3.5" /> Email Support (support@vaultzet.shop)
                 </a>
               </div>
             </div>

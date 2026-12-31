@@ -246,21 +246,14 @@ export default function Footer() {
                 </div>
               </div>
 
-              <a
-                href="https://wa.me/917895317940?text=Hi%20VaultZet%2C%20I%20want%20to%20build%20a%20high-converting%20digital%20store%20like%20this."
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => {
-                  track('whatsapp_click', {
-                    cta_name: 'build_your_own_store',
-                    phone: '+917895317940',
-                  });
-                }}
+              <Link
+                href="/store-build"
+                prefetch={false}
                 className="w-full md:w-auto vz-btn-red inline-flex items-center justify-center gap-2.5 px-5 py-3 text-xs sm:text-sm shrink-0 cursor-pointer"
               >
                 <span>Build Your Own Store</span>
                 <ArrowRight className="w-4 h-4 text-white stroke-[2.5]" />
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -302,7 +295,7 @@ export default function Footer() {
               © {new Date().getFullYear()} <strong>Vaultzet Store</strong> (Legal Entity / Proprietor: <strong className="text-zinc-800">RAJAT SHAKYA</strong>) • Digital Storefront, India. All rights reserved.
             </p>
             <p className="font-medium text-zinc-600">
-              Support: <a href="mailto:support@vaultzet.shop" className="text-zinc-800 underline hover:text-red-600">support@vaultzet.shop</a> | Phone: <strong className="text-zinc-800">+91 7895317940</strong>
+              Support: <a href="mailto:support@vaultzet.shop" className="text-zinc-800 underline hover:text-red-600">support@vaultzet.shop</a>
             </p>
           </div>
         </div>

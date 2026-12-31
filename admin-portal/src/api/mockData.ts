@@ -8947,7 +8947,7 @@ export const initialSiteMode: SiteModeConfig = {
 export const initialStoreSetup: StoreSetupConfig = {
   store_name: 'Vaultzet Store',
   contact_email: 'support@vaultzet.shop',
-  support_whatsapp: '+91 7895317940',
+  support_whatsapp: '',
   currency: 'INR',
   currency_symbol: '₹',
   price_format: '₹%s',
@@ -8971,12 +8971,12 @@ export const initialMetaPixel: MetaPixelConfig = {
 };
 
 export const initialWhatsappButton: WhatsappButtonConfig = {
-  enabled: true,
-  phone_number: '917895317940',
-  default_message: 'Hi Rajat Shakya! I need quick help regarding my Vaultzet Store order.',
+  enabled: false,
+  phone_number: '',
+  default_message: 'Hi! I need quick help regarding my Vaultzet Store order.',
   position: 'bottom-right',
-  show_popup_badge: true,
-  popup_text: 'Need help? Chat on WhatsApp',
+  show_popup_badge: false,
+  popup_text: 'Need help?',
   button_color: '#25D366',
 };
 

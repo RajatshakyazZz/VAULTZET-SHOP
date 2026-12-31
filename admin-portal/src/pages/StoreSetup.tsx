@@ -17,7 +17,7 @@ export default function StoreSetup() {
   const [form, setForm] = useState<StoreSetupConfig>({
     store_name: 'Vaultzet Store',
     contact_email: 'support@vaultzet.shop',
-    support_whatsapp: '+91 7895317940',
+    support_whatsapp: '',
     currency: 'INR',
     currency_symbol: '₹',
     price_format: '₹%s',

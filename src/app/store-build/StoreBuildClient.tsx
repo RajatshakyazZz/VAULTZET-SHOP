@@ -34,7 +34,7 @@ export interface StoreBuildProductItem {
   price: number;
 }
 
-const WHATSAPP_PHONE = '917895317940';
+const SUPPORT_EMAIL = 'support@vaultzet.shop';
 const LIVE_DEMO_URL = 'https://www.vaultzet.shop';
 const SALE_PRICE = '₹1,999';
 const CUT_PRICE = '₹4,999';
@@ -44,7 +44,7 @@ function buildWhatsAppLink(customMessage?: string) {
   const msg =
     customMessage ||
     `Hi VaultZet Studio! I want to get my own Digital Product Store built at ${SALE_PRICE} (60% OFF from ${CUT_PRICE}) with 2-Day Delivery + Free 1-Year Hosting & .shop/.store Domain. Please share the next steps.`;
-  return `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(msg)}`;
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Digital Product Store Build Inquiry (₹1,999)')}&body=${encodeURIComponent(msg)}`;
 }
 
 function formatClipCount(count: number): string {
@@ -232,7 +232,7 @@ const FAQS = [
   },
   {
     q: 'How do I book my store build at 60% OFF (₹1,999)?',
-    a: 'Simply tap any WhatsApp CTA button on this page (or enter your preferred brand name in the free domain checker below) to message us directly on +91 7895317940. We confirm domain availability immediately and start Day 1 setup.',
+    a: 'Simply tap any CTA button on this page (or enter your preferred brand name in the free domain checker below) to email our team directly at support@vaultzet.shop. We confirm domain availability immediately and start Day 1 setup.',
   },
 ];
 
@@ -1098,7 +1098,7 @@ export default function StoreBuildClient({
                 </button>
               </div>
               <p className="mt-5 text-xs text-zinc-500">
-                Direct Agency Desk • WhatsApp +91 7895317940 • VaultZet Studio
+                Direct Agency Desk • support@vaultzet.shop • VaultZet Studio
               </p>
             </div>
           </div>

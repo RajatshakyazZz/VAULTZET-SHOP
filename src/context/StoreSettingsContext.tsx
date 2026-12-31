@@ -19,7 +19,7 @@ const DEFAULT_SETTINGS: StoreSettings = {
   ownerName: 'RAJAT SHAKYA',
   tagline: 'Premium Reels for Your Growth',
   supportEmail: 'support@vaultzet.shop',
-  supportWhatsapp: '+91 7895317940',
+  supportWhatsapp: '',
   currency: 'INR',
   currencySymbol: '₹',
 };
@@ -75,10 +75,11 @@ function sanitizeEmail(email?: string, fallback = 'support@vaultzet.shop'): stri
   return clean === 'support@vaultzet.shop' ? clean : fallback;
 }
 
-function sanitizePhone(phone?: string, fallback = '+91 7895317940'): string {
+function sanitizePhone(phone?: string, fallback = ''): string {
   if (!phone || !phone.trim()) return fallback;
   const digits = phone.replace(/[^0-9]/g, '');
   if (
+    digits.endsWith('7895317940') ||
     digits.includes('9997020720') ||
     digits.includes('8051017331') ||
     digits.includes('8860032559') ||
@@ -87,11 +88,7 @@ function sanitizePhone(phone?: string, fallback = '+91 7895317940'): string {
     digits.includes('8807281600') ||
     digits.includes('88072')
   ) {
-    return fallback;
-  }
-  // Enforce Rajat Shakya's official legal KYC contact number
-  if (!digits.endsWith('7895317940')) {
-    return fallback;
+    return '';
   }
   return phone.trim();
 }

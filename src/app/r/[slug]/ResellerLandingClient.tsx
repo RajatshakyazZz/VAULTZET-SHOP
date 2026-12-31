@@ -687,11 +687,11 @@ export default function ResellerLandingClient({
         </button>
       </div>
 
-      {/* Floating WhatsApp Support Button (Controlled by Reseller's Landing Page Setting) */}
-      {listing.whatsappButtonEnabled !== false && (
+      {/* Floating WhatsApp Support Button (Only shown when reseller sets their own WhatsApp number) */}
+      {listing.whatsappButtonEnabled !== false && Boolean(listing.whatsappNumber) && (
         <WhatsAppButton
           isResellerPage={true}
-          phoneNumber={listing.whatsappNumber || '917895317940'}
+          phoneNumber={listing.whatsappNumber}
           storeName={listing.resellerName ? `${listing.resellerName} • VaultZet Partner` : 'VaultZet Support'}
           productTitle={listing.customTitle}
           defaultMessage={`Hi! I am browsing "${listing.customTitle}" on VaultZet. Can you please assist me?`}

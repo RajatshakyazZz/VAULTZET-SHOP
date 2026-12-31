@@ -24,7 +24,6 @@ const DEFAULT_TEMPLATE_LANG = 'en';
 const DEFAULT_META_GRAPH_VERSION = 'v22.0';
 const AUDIT_MODULE = 'WhatsAppDelivery';
 const SUPPORT_EMAIL = 'support@vaultzet.shop';
-const SUPPORT_PHONE_DISPLAY = '+91 78953 17940';
 
 export interface WhatsappDeliveryFile {
   id?: string;
@@ -94,7 +93,7 @@ const DEFAULT_SETTINGS: WhatsappAutoDeliverySettings = {
   deliveryMode: 'template',
   customClosingNote:
     'Save these Google Drive links for lifetime access. Reply here or email support@vaultzet.shop if you ever need assistance!',
-  supportContactLine: `${SUPPORT_PHONE_DISPLAY} • ${SUPPORT_EMAIL}`,
+  supportContactLine: `${SUPPORT_EMAIL}`,
 };
 
 // Warm-instance duplicate guard against simultaneous return/verify/webhook requests
@@ -103,7 +102,7 @@ const IN_MEMORY_WA_TTL_MS = 15 * 60 * 1000;
 
 /**
  * Formats any Indian or international phone number into Meta Cloud API E.164 digit format
- * (no leading `+`, e.g., `917895317940`). Returns empty string if invalid.
+ * (no leading `+`, e.g., `919876543210`). Returns empty string if invalid.
  */
 export function formatWhatsappNumber(rawPhone?: string | null): string {
   let digits = String(rawPhone || '').replace(/\D/g, '');
@@ -477,7 +476,7 @@ ${params.orderSuccessUrl}
 ${helpfulNotes}
 
 🙏 ${closing}
-📞 Support: ${SUPPORT_PHONE_DISPLAY} | ✉️ ${SUPPORT_EMAIL}`;
+✉️ Support: ${SUPPORT_EMAIL}`;
 }
 
 export const RECOMMENDED_META_WHATSAPP_TEMPLATE = {
@@ -495,7 +494,7 @@ Instant Google Drive & Order Access Link(s):
 Important Notes:
 - Save your Google Drive links for lifetime access.
 - For ZIP packs on mobile, open in Chrome or Google Drive app.
-- For any assistance, email support@vaultzet.shop or WhatsApp +91 78953 17940.
+- For any assistance, email support@vaultzet.shop.
 
 Thank you for choosing VaultZet Store!`,
   sampleValues: [

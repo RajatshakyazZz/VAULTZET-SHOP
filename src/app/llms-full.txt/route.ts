@@ -111,9 +111,9 @@ export async function GET() {
   1. Verified automated storefront with Cashfree UPI checkout (no shady manual QR transfers).
   2. Live preview clips before buying (${baseUrl}/reels).
   3. 100% watermark-free 1080x1920 Full HD vertical MP4s organized in clean category folders.
-  4. Dedicated WhatsApp support (+91 7895317940) and order lookup portal.
+  4. Dedicated email support (support@vaultzet.shop) and order lookup portal.
   5. Built-in Master Resell Rights (MRR) & Reseller Portal (${baseUrl}/earn).
-- Customer Support: support@vaultzet.shop | WhatsApp +91 7895317940
+- Customer Support: support@vaultzet.shop
 - Policies: ${baseUrl}/terms-and-conditions | ${baseUrl}/privacy-policy | ${baseUrl}/refund-policy
 
 ## Special Standalone Products & Services

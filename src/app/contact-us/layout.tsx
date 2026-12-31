@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Contact Us',
   description:
-    'Contact Vaultzet Store (Legal Entity: RAJAT SHAKYA). Reach us at support@vaultzet.shop or WhatsApp/Phone +91 7895317940.',
+    'Contact Vaultzet Store (Legal Entity: RAJAT SHAKYA). Reach us via email at support@vaultzet.shop.',
   alternates: {
     canonical: 'https://www.vaultzet.shop/contact-us',
   },

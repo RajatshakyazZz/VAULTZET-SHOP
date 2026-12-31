@@ -791,15 +791,15 @@ export default function Gta6LandingClient({
               </span>
               <span>·</span>
               <a
-                href={`https://wa.me/917895317940?text=${encodeURIComponent(
+                href={`mailto:support@vaultzet.shop?subject=${encodeURIComponent(
+                  `Outside India Order: GTA 6 ${resBadge} Reels Bundle ($10 USD)`
+                )}&body=${encodeURIComponent(
                   `Hi VaultZet! Outside India buyer looking for GTA 6 ${resBadge} Reels Bundle ($10 USD PayPal/Card).`
                 )}`}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
-                <span>Outside India? $10 PayPal</span>
+                <span>Outside India? Email for $10 PayPal</span>
               </a>
             </div>
           </div>

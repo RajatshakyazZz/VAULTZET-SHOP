@@ -10,7 +10,6 @@ export default function ContactUsPage() {
 
   const supportEmail = 'support@vaultzet.shop';
   const registeredEmail = 'support@vaultzet.shop';
-  const supportPhone = '+91 7895317940';
   const ownerName = 'RAJAT SHAKYA';
 
   return (
@@ -33,36 +32,19 @@ export default function ContactUsPage() {
           </div>
         </div>
 
-        {/* 3 Contact Info Cards (Email, WhatsApp/Phone, Working Hours) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        {/* 2 Contact Info Cards (Email Support, Working Hours) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           {/* Email Us */}
-          <div
-            className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm text-center space-y-2.5 block"
+          <a
+            href={`mailto:${supportEmail}`}
+            className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all text-center space-y-2.5 block group"
           >
-            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
               <Mail className="w-6 h-6" />
             </div>
             <h3 className="font-extrabold text-base text-slate-950">Email Support</h3>
-            <p className="text-xs font-bold text-slate-800 break-all">
-              <a href={`mailto:${supportEmail}`} className="hover:text-red-600 transition-colors">
-                {supportEmail}
-              </a>
-            </p>
-          </div>
-
-          {/* WhatsApp Chat / Phone */}
-          <a
-            href="https://wa.me/917895317940?text=Hi%20Rajat%20Shakya!%20I%20need%20help%20regarding%20Vaultzet%20Store."
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-6 rounded-3xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all text-center space-y-2.5 block group"
-          >
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
-              <MessageSquare className="w-6 h-6" />
-            </div>
-            <h3 className="font-extrabold text-base text-slate-950">Phone &amp; WhatsApp</h3>
-            <p className="text-xs font-bold text-slate-950">{ownerName}</p>
-            <p className="text-xs font-black text-emerald-700">{supportPhone}</p>
+            <p className="text-xs font-bold text-slate-800 break-all">{supportEmail}</p>
+            <p className="text-[11px] text-slate-400">Fast replies within 2–4 hours</p>
           </a>
 
           {/* Working Hours */}
@@ -84,7 +66,7 @@ export default function ContactUsPage() {
               Official Merchant &amp; Business Information
             </h2>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <span className="text-slate-500 font-semibold block">Legal Entity / Proprietor:</span>
               <span className="font-black text-slate-900 text-sm">{ownerName}</span>
@@ -96,10 +78,6 @@ export default function ContactUsPage() {
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <span className="text-slate-500 font-semibold block">Registered Email:</span>
               <span className="font-bold text-slate-900 break-all">{registeredEmail}</span>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <span className="text-slate-500 font-semibold block">Contact Number:</span>
-              <span className="font-black text-slate-900 text-sm">{supportPhone}</span>
             </div>
           </div>
         </div>

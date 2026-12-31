@@ -1185,20 +1185,18 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 Have a question before buying?
               </h3>
               <p className="text-[11px] text-emerald-800">
-                Instant WhatsApp support for Drive access, UPI &amp; bundle queries.
+                Fast email support for Drive access, UPI &amp; product queries.
               </p>
             </div>
           </div>
 
           <a
-            href={`https://wa.me/917895317940?text=${encodeURIComponent(
-              `Hi Vaultzet Support! I have a question regarding: "${p.title}"`
+            href={`mailto:support@vaultzet.shop?subject=${encodeURIComponent(
+              `Question regarding: ${p.title}`
             )}`}
-            target="_blank"
-            rel="noopener noreferrer"
             className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all flex items-center gap-1.5 active:scale-95 shrink-0"
           >
-            <span>Chat on WhatsApp</span>
+            <span>Email Support</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </a>
         </section>

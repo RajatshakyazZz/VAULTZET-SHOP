@@ -1541,9 +1541,7 @@ function CheckoutContent() {
                         </div>
 
                         <a
-                          href="https://wa.me/917895317940?text=Hi%20VaultZet!%20I%20am%20from%20outside%20India%20and%20want%20to%20buy%20the%20GTA%206%204K%20Reels%20Bundle%20for%20%2410%20USD.%20Please%20share%20the%20international%20payment%20link."
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          href="mailto:support@vaultzet.shop?subject=Outside%20India%20Order%20-%20GTA%206%20Reels%20Bundle%20(%2410%20USD)&body=Hi%20VaultZet!%20I%20am%20from%20outside%20India%20and%20want%20to%20buy%20the%20GTA%206%20Reels%20Bundle%20for%20%2410%20USD.%20Please%20share%20the%20international%20payment%20link."
                           className="w-full py-3.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm hover:shadow-md transition-all active:scale-95 cursor-pointer"
                         >
                           <MessageCircle className="w-4 h-4 fill-white shrink-0" />
@@ -1554,7 +1552,7 @@ function CheckoutContent() {
                         </a>
 
                         <p className="text-[11px] text-slate-600 font-medium leading-relaxed">
-                          Living outside India? Tap above to pay <strong>$10 USD</strong> via <strong>Visa, Mastercard, Google Pay or PayPal</strong> on WhatsApp.
+                          Living outside India? Tap above to email <strong>support@vaultzet.shop</strong> for the <strong>$10 USD</strong> Visa, Mastercard, Google Pay or PayPal link.
                         </p>
                         <p className="text-[10px] text-slate-500 font-bold border-t border-emerald-200/60 pt-1.5">
                           🇮🇳 Indian customers: Please use the Red &ldquo;Pay ₹{checkoutTotal}&rdquo; button above to pay via UPI.
@@ -2025,9 +2023,7 @@ function CheckoutContent() {
                         <span>Outside India / $10 USD Only</span>
                       </div>
                       <a
-                        href="https://wa.me/917895317940?text=Hi%20VaultZet!%20I%20am%20from%20outside%20India%20and%20want%20to%20buy%20the%20GTA%206%204K%20Reels%20Bundle%20for%20%2410%20USD.%20Please%20share%20the%20international%20payment%20link."
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        href="mailto:support@vaultzet.shop?subject=Outside%20India%20Order%20-%20GTA%206%20Reels%20Bundle%20(%2410%20USD)&body=Hi%20VaultZet!%20I%20am%20from%20outside%20India%20and%20want%20to%20buy%20the%20GTA%206%20Reels%20Bundle%20for%20%2410%20USD.%20Please%20share%20the%20international%20payment%20link."
                         className="w-full py-2.5 px-3 rounded-lg bg-[#25D366] hover:bg-[#20ba59] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-95 cursor-pointer"
                       >
                         <MessageCircle className="w-3.5 h-3.5 fill-white shrink-0" />

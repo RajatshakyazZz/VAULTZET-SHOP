@@ -102,7 +102,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: 'How do I get help?',
-    a: 'Email support@vaultzet.shop or tap the WhatsApp button on this page.',
+    a: 'Email support@vaultzet.shop anytime and our team will assist you.',
   },
 ];
 
@@ -1256,13 +1256,6 @@ export default function TechExplainer3DClient({
           <div className="f-col">
             <p className="f-h">Contact Us</p>
             <a href="mailto:support@vaultzet.shop">support@vaultzet.shop</a>
-            <a
-              href="https://wa.me/917895317940?text=Hi%20Vaultzet%2C%20I%20have%20a%20question%20about%203D%20Tech%20Explainer."
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              +91 78953 17940 (WhatsApp)
-            </a>
             <span>Monday to Saturday, 10 am to 7 pm IST</span>
             <Link href="/contact-us" prefetch={false}>
               Contact page →

@@ -88,7 +88,7 @@ const STRUCTURED_DATA = {
         '@type': 'ImageObject',
         url: LOGO_URL,
       },
-      telephone: '+91-7895317940',
+      email: 'support@vaultzet.shop',
     },
     {
       '@type': 'Service',

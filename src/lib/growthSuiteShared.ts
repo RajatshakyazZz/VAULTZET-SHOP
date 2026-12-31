@@ -342,7 +342,7 @@ export const DEFAULT_PUBLIC_GROWTH_OFFERS: PublicGrowthOffersConfig = {
   brandingNav: {
     logoUrl: '/logo.webp',
     faviconUrl: '/logo.webp',
-    supportWhatsapp: '917895317940',
+    supportWhatsapp: '',
     supportEmail: 'support@vaultzet.shop',
     instagramUrl: 'https://www.instagram.com/vaultzet',
     youtubeUrl: 'https://youtube.com/@vaultzet',

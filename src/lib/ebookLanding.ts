@@ -253,7 +253,7 @@ export const DEFAULT_EBOOK_LANDING_CONFIG: EbookLandingConfig = {
   bumpImage: '',
   bumpDriveLink: '',
   bumpBullets: [],
-  supportWhatsapp: '917895317940',
+  supportWhatsapp: '',
   supportEmail: 'support@vaultzet.shop',
 };
 

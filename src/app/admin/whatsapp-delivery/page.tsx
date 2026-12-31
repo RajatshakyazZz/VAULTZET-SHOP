@@ -67,7 +67,7 @@ export default function AdminWhatsappDeliveryPage() {
     deliveryMode: 'template',
     customClosingNote:
       'Save these Google Drive links for lifetime access. Reply here or email support@vaultzet.shop if you ever need assistance!',
-    supportContactLine: '+91 78953 17940 • support@vaultzet.shop',
+    supportContactLine: 'support@vaultzet.shop',
   });
   const [templatePreview, setTemplatePreview] = useState<{
     name: string;
@@ -500,7 +500,7 @@ export default function AdminWhatsappDeliveryPage() {
               required
               value={testPhone}
               onChange={(e) => setTestPhone(e.target.value)}
-              placeholder="10-digit mobile (e.g. 7895317940)"
+              placeholder="10-digit mobile (e.g. 9876543210)"
               className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white"
             />
             <button

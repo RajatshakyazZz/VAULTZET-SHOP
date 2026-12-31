@@ -57,9 +57,17 @@ export default function WhatsAppButton({
     return () => clearTimeout(timer);
   }, []);
 
-  // Hide while cookie banner is open or on checkout/order/ebook/store-build/cart drawer to prevent overlapping overlays
+  // Storefront WhatsApp button is disabled; only render on reseller pages with an explicit reseller phone number
+  const rawPhone = isResellerPage ? (phoneNumber || '') : '';
+  let cleanPhone = rawPhone.replace(/[^0-9]/g, '');
+  if (cleanPhone.length === 10 && /^[6-9]/.test(cleanPhone)) {
+    cleanPhone = `91${cleanPhone}`;
+  }
+
   const isHidden =
     !mounted ||
+    !isResellerPage ||
+    !cleanPhone ||
     cookieBannerVisible ||
     isCartOpen ||
     pathname?.startsWith('/ebook') ||
@@ -72,13 +80,6 @@ export default function WhatsAppButton({
 
   if (isHidden) {
     return null;
-  }
-
-  // Clean phone number: use explicit prop or verified store support WhatsApp (917895317940)
-  const rawPhone = phoneNumber || settings?.supportWhatsapp || '917895317940';
-  let cleanPhone = rawPhone.replace(/[^0-9]/g, '') || '917895317940';
-  if (cleanPhone.length === 10 && /^[6-9]/.test(cleanPhone)) {
-    cleanPhone = `91${cleanPhone}`;
   }
 
   const isKidsSheetPage = Boolean(pathname?.startsWith('/kids-sheet'));

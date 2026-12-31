@@ -295,7 +295,7 @@ function OrderSuccessContent() {
         /3d tech explainer|skill file/i.test(`${it?.title || ''} ${it?.format || ''}`)
     );
 
-  const cleanWhatsappNumber = (settings?.supportWhatsapp || '+91 7895317940').replace(/[^0-9]/g, '');
+  const supportEmail = settings?.supportEmail || 'support@vaultzet.shop';
 
   return (
     <div className="rbt-page py-6 sm:py-12 bg-transparent min-h-screen text-slate-950">
@@ -555,21 +555,19 @@ function OrderSuccessContent() {
               </div>
             </div>
 
-            {/* Quick WhatsApp Support */}
+            {/* Quick Email Support */}
             <div className="p-5 rounded-2xl bg-slate-100 text-center space-y-2">
               <p className="text-xs text-slate-600 font-medium">
                 Need any help with your download? Our support team is here to assist you.
               </p>
               <a
-                href={`https://wa.me/917895317940?text=${encodeURIComponent(
-                  `Hi Vaultzet, I purchased order #${verifiedData?.orderNumber || orderId} and need assistance.`
+                href={`mailto:${supportEmail}?subject=${encodeURIComponent(
+                  `Order Support #${verifiedData?.orderNumber || orderId}`
                 )}`}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md transition-colors"
               >
-                <MessageCircle className="w-4 h-4" />
-                <span>Chat with WhatsApp Support</span>
+                <Mail className="w-4 h-4" />
+                <span>Email Support ({supportEmail})</span>
               </a>
             </div>
           </div>
@@ -1370,22 +1368,22 @@ function OrderSuccessContent() {
 
             {/* ACTION CARDS STRIP (.rbt-actions) */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              {/* 1. WhatsApp Support */}
+              {/* 1. Email Support */}
               <a
-                href={`https://wa.me/${cleanWhatsappNumber}?text=Hi%20Vaultzet%20Support%2C%20I%20have%20an%20order%20query%20regarding%20Order%20${verifiedData?.orderNumber || orderId}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`mailto:${supportEmail}?subject=${encodeURIComponent(
+                  `Order Query #${verifiedData?.orderNumber || orderId}`
+                )}`}
                 className="rounded-2xl border border-emerald-200/80 bg-[#f5fff9] p-4 space-y-2 hover:shadow-md transition-shadow"
               >
                 <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-                  <MessageCircle className="w-5 h-5" />
+                  <Mail className="w-5 h-5" />
                 </div>
-                <h4 className="text-sm font-black text-slate-950">VIP WhatsApp Support</h4>
+                <h4 className="text-sm font-black text-slate-950">Priority Email Support</h4>
                 <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                  Need help downloading your files or have any question? Chat with our team.
+                  Need help downloading your files or have any question? Email our support desk.
                 </p>
                 <div className="pt-1 text-xs font-black text-emerald-700 flex items-center gap-1">
-                  <span>Chat on WhatsApp</span>
+                  <span>Email {supportEmail}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
               </a>
@@ -1549,13 +1547,11 @@ class OrderSuccessErrorBoundary extends React.Component<
               </a>
 
               <a
-                href="https://wa.me/917895317940?text=Hi%20Vaultzet%20Support,%20I%20have%20completed%20my%20payment%20and%20need%20my%20download%20access."
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`mailto:${supportEmail}?subject=Order%20Download%20Assistance`}
                 className="w-full py-3.5 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-2 border border-slate-700 transition"
               >
-                <MessageCircle className="w-4 h-4 text-emerald-400" />
-                <span>Chat with WhatsApp Support</span>
+                <Mail className="w-4 h-4 text-emerald-400" />
+                <span>Email Support ({supportEmail})</span>
               </a>
 
               <button

@@ -15,12 +15,12 @@ export default function WhatsappButton() {
   });
 
   const [form, setForm] = useState<WhatsappButtonConfig>({
-    enabled: true,
-    phone_number: '917895317940',
-    default_message: 'Hi Rajat Shakya! I have a question regarding the bundles.',
+    enabled: false,
+    phone_number: '',
+    default_message: 'Hi! I have a question regarding the bundles.',
     position: 'bottom-right',
-    show_popup_badge: true,
-    popup_text: 'Need help? Chat on WhatsApp',
+    show_popup_badge: false,
+    popup_text: 'Need help?',
     button_color: '#25D366',
   });
 
