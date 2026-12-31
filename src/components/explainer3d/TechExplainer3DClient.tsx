@@ -2,26 +2,31 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { Inter, Outfit } from 'next/font/google';
+import {
+  Check,
+  Volume2,
+  X,
+  ArrowRight,
+  Sparkles,
+  Play,
+  ShieldCheck,
+  Download,
+  Clapperboard,
+  Captions,
+  Music,
+  Video,
+  Box,
+  MonitorSmartphone,
+  Clock,
+  Zap,
+  Plus,
+  Mail,
+} from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { track } from '@/lib/analytics';
 import { fetchCustomProductBySlug } from '@/lib/customProducts';
 import { BundleProduct } from '@/types';
 import './ot3.css';
-
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['500', '600', '700', '800'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
-const outfit = Outfit({
-  subsets: ['latin'],
-  weight: ['700', '800'],
-  variable: '--font-outfit',
-  display: 'swap',
-});
 
 interface SampleShort {
   key: string;
@@ -39,17 +44,20 @@ const ALL_SHORTS: SampleShort[] = [
   { key: 'toaster', title: 'What makes a pop-up toaster pop?', duration: '0:17' },
 ];
 
-const DEMO_ITEMS: Array<{ key: string; topic: string }> = [
-  { key: 'click-pen', topic: 'How does a click pen work inside?' },
-  { key: 'galaxy-s25', topic: 'What’s inside a Galaxy S25 Ultra?' },
-  { key: 'toaster', topic: 'What makes a pop-up toaster pop?' },
-];
-
-const MID_SHORTS: SampleShort[] = [
+// 6 seamless continuous silent preview videos (3 top + 3 bottom flush grid on mobile, 6-column seamless strip on desktop)
+const WALL_SIX_SHORTS: SampleShort[] = [
   ALL_SHORTS[0], // click-pen
   ALL_SHORTS[4], // wooden-bridge
   ALL_SHORTS[5], // galaxy-s25
   ALL_SHORTS[6], // toaster
+  ALL_SHORTS[2], // bullet-train
+  ALL_SHORTS[3], // hydro-dam
+];
+
+const DEMO_ITEMS: Array<{ key: string; topic: string }> = [
+  { key: 'click-pen', topic: 'How does a click pen work inside?' },
+  { key: 'galaxy-s25', topic: 'What’s inside a Galaxy S25 Ultra?' },
+  { key: 'toaster', topic: 'What makes a pop-up toaster pop?' },
 ];
 
 const ROTATING_PAINS = [
@@ -57,6 +65,26 @@ const ROTATING_PAINS = [
   'boring stock clips',
   'paying an editor',
   'skipped uploads',
+];
+
+const SIX_JOBS = [
+  'Stock clips',
+  'Editing',
+  'Captions',
+  'Sound effects',
+  'Camera moves',
+  'Export',
+];
+
+const FEATURE_TILES = [
+  { label: 'Auto captions', icon: Captions },
+  { label: 'Sound effects', icon: Music },
+  { label: 'Camera moves', icon: Video },
+  { label: '3D scenes', icon: Box },
+  { label: 'Full HD · 60 fps', icon: Clapperboard },
+  { label: 'Any length', icon: Clock },
+  { label: 'Fast rendering', icon: Zap },
+  { label: 'PC and mobile', icon: MonitorSmartphone },
 ];
 
 const FAQS: Array<{ q: string; a: string }> = [
@@ -127,8 +155,7 @@ export default function TechExplainer3DClient({
   // Countdown state
   const [cd, setCd] = useState({ d: '00', h: '04', m: '10', s: '55', text: '04h 10m 55s' });
 
-  // Scroll UI flags
-  const [pastTop, setPastTop] = useState(false);
+  // Sticky bottom CTA visibility
   const [showBar, setShowBar] = useState(false);
 
   // Rotating "No more ___" state
@@ -136,13 +163,18 @@ export default function TechExplainer3DClient({
   const [painCut, setPainCut] = useState(false);
   const [painOut, setPainOut] = useState(false);
 
-  // Hero phone player state
+  // Hero phone player state (all 7 Shorts — tap/click plays with full audio)
   const [heroIdx, setHeroIdx] = useState(0);
   const [heroPlaying, setHeroPlaying] = useState(false);
   const [heroProgress, setHeroProgress] = useState(0);
   const heroWrapRef = useRef<HTMLDivElement | null>(null);
   const heroVidRef = useRef<HTMLVideoElement | null>(null);
   const heroVisibleRef = useRef(false);
+
+  // 6-Video continuous silent wall refs
+  const wallSectionRef = useRef<HTMLElement | null>(null);
+  const wallVidRefs = useRef<Array<HTMLVideoElement | null>>([]);
+  const wallVisibleRef = useRef(false);
 
   // Six jobs strikethrough state
   const [jobsStruck, setJobsStruck] = useState(false);
@@ -159,13 +191,7 @@ export default function TechExplainer3DClient({
   const demoVisibleRef = useRef(false);
   const demoStartedRef = useRef(false);
 
-  // Mid-page 4 shorts refs & playing state
-  const midCardRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const midVidRefs = useRef<Array<HTMLVideoElement | null>>([]);
-  const midVisibleRef = useRef<boolean[]>([false, false, false, false]);
-  const [midPlaying, setMidPlaying] = useState<boolean[]>([false, false, false, false]);
-
-  // Lightbox (full video with sound)
+  // Lightbox (full HD video WITH AUDIO for hero phone & live demo)
   const [lightboxKey, setLightboxKey] = useState<string | null>(null);
   const lightboxVidRef = useRef<HTMLVideoElement | null>(null);
   const isLightboxOpenRef = useRef(false);
@@ -174,7 +200,7 @@ export default function TechExplainer3DClient({
     setLiveProduct(product);
   }, [product]);
 
-  // Refresh live Firestore overrides (e.g. price / Drive link updated from Admin Panel)
+  // Refresh live Firestore overrides (price / Drive / skill link updated from Admin Panel)
   useEffect(() => {
     let active = true;
     fetchCustomProductBySlug(product.slug, true)
@@ -194,7 +220,6 @@ export default function TechExplainer3DClient({
   const salePriceText = `₹${salePrice.toLocaleString('en-IN')}`;
   const regularPriceText = `₹${regularPrice.toLocaleString('en-IN')}`;
 
-  // Remove global body mobile bottom padding while standalone page is mounted (avoids white strip below dark footer)
   useEffect(() => {
     const prevPaddingBottom = document.body.style.paddingBottom;
     document.body.style.paddingBottom = '0px';
@@ -203,7 +228,7 @@ export default function TechExplainer3DClient({
     };
   }, []);
 
-  // Track ViewContent once (skip when ProductDetailClient already tracked view_item)
+  // Track ViewContent once
   useEffect(() => {
     if (skipViewItemTrack) return;
     track('view_item', {
@@ -234,7 +259,7 @@ export default function TechExplainer3DClient({
   const pauseAllInlineLoops = useCallback(() => {
     heroVidRef.current?.pause();
     demoVidRef.current?.pause();
-    midVidRefs.current.forEach((v) => v?.pause());
+    wallVidRefs.current.forEach((v) => v?.pause());
   }, []);
 
   const resumeVisibleLoops = useCallback(() => {
@@ -245,11 +270,14 @@ export default function TechExplainer3DClient({
     if (demoVisibleRef.current && demoVidRef.current?.getAttribute('src')) {
       demoVidRef.current.play().catch(() => {});
     }
-    midVidRefs.current.forEach((v, idx) => {
-      if (midVisibleRef.current[idx] && v?.getAttribute('src')) {
-        v.play().catch(() => {});
-      }
-    });
+    if (wallVisibleRef.current) {
+      wallVidRefs.current.forEach((v) => {
+        if (v) {
+          v.muted = true;
+          v.play().catch(() => {});
+        }
+      });
+    }
   }, []);
 
   const openLightbox = useCallback(
@@ -272,7 +300,7 @@ export default function TechExplainer3DClient({
     resumeVisibleLoops();
   }, [resumeVisibleLoops]);
 
-  // Play lightbox video with sound when opened, lock body scroll, Escape closes
+  // Play lightbox video WITH AUDIO when opened
   useEffect(() => {
     if (!lightboxKey) {
       document.documentElement.style.overflow = '';
@@ -295,10 +323,9 @@ export default function TechExplainer3DClient({
     };
   }, [lightboxKey, closeLightbox]);
 
-  // Scroll listener for sticky top countdown & mobile bottom bar
+  // Sticky mobile CTA visibility
   useEffect(() => {
     const onScroll = () => {
-      setPastTop(window.scrollY > 60);
       setShowBar(window.scrollY > 420);
     };
     onScroll();
@@ -306,7 +333,7 @@ export default function TechExplainer3DClient({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Launch offer countdown
+  // Countdown timer
   useEffect(() => {
     let targetMs = Date.now() + OFFER_WINDOW_MS;
     try {
@@ -345,7 +372,7 @@ export default function TechExplainer3DClient({
     return () => clearInterval(timer);
   }, []);
 
-  // "No more ___" rotating pain word animation
+  // Rotating "No more ___" pain animation
   useEffect(() => {
     let cancelled = false;
     const timers: Array<ReturnType<typeof setTimeout>> = [];
@@ -380,7 +407,7 @@ export default function TechExplainer3DClient({
     };
   }, []);
 
-  // Hero phone auto-play observer & source syncing
+  // Hero phone auto-play loop observer
   useEffect(() => {
     const node = heroWrapRef.current;
     const vid = heroVidRef.current;
@@ -400,14 +427,13 @@ export default function TechExplainer3DClient({
           vid.pause();
         }
       },
-      { threshold: 0.3 }
+      { threshold: 0.2 }
     );
 
     obs.observe(node);
     return () => obs.disconnect();
   }, [heroIdx]);
 
-  // Switch hero video whenever heroIdx changes
   useEffect(() => {
     const vid = heroVidRef.current;
     if (!vid) return;
@@ -419,7 +445,42 @@ export default function TechExplainer3DClient({
     }
   }, [heroIdx]);
 
-  // Cross out the 6 jobs when "Now it's one message." enters viewport
+  // 6-Video Seamless Continuous Muted Preview Wall observer
+  useEffect(() => {
+    const node = wallSectionRef.current;
+    if (!node) return;
+
+    const syncWall = (visible: boolean) => {
+      wallVisibleRef.current = visible;
+      wallVidRefs.current.forEach((video) => {
+        if (!video) return;
+        video.muted = true;
+        if (visible && !isLightboxOpenRef.current) {
+          if (video.paused) video.play().catch(() => {});
+        } else {
+          if (!video.paused) video.pause();
+        }
+      });
+    };
+
+    if (typeof IntersectionObserver === 'undefined') {
+      syncWall(true);
+      return;
+    }
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const seen = entries.some((e) => e.isIntersecting);
+        syncWall(seen);
+      },
+      { rootMargin: '240px' }
+    );
+
+    obs.observe(node);
+    return () => obs.disconnect();
+  }, []);
+
+  // Strikethrough 6 jobs when "Now it's one message." enters viewport
   useEffect(() => {
     const el = fixHeadingRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
@@ -433,13 +494,13 @@ export default function TechExplainer3DClient({
           obs.disconnect();
         }
       },
-      { threshold: 0.6 }
+      { threshold: 0.5 }
     );
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
 
-  // Typing -> Building -> Video Ready demo loop
+  // Live typing demo cycle
   useEffect(() => {
     const wrap = demoWrapRef.current;
     if (!wrap || typeof IntersectionObserver === 'undefined') return;
@@ -490,8 +551,8 @@ export default function TechExplainer3DClient({
               }
             }
             schedule(() => runCycle(idx + 1), 6500);
-          }, 2400);
-        }, 600);
+          }, 2200);
+        }, 550);
       };
 
       typeNext();
@@ -510,7 +571,7 @@ export default function TechExplainer3DClient({
           demoVidRef.current?.pause();
         }
       },
-      { threshold: 0.35 }
+      { threshold: 0.3 }
     );
 
     obs.observe(wrap);
@@ -521,752 +582,911 @@ export default function TechExplainer3DClient({
     };
   }, []);
 
-  // Mid-page 4 silent preview cards observer
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observers: IntersectionObserver[] = [];
-
-    midCardRefs.current.forEach((card, idx) => {
-      if (!card) return;
-      const obs = new IntersectionObserver(
-        (entries) => {
-          const seen = entries.some((e) => e.isIntersecting);
-          midVisibleRef.current[idx] = seen;
-          const v = midVidRefs.current[idx];
-          if (!v) return;
-          if (!seen) {
-            v.pause();
-            return;
-          }
-          if (!v.getAttribute('src')) {
-            v.src = `${MEDIA_BASE}/${MID_SHORTS[idx].key}-loop.mp4`;
-          }
-          if (!isLightboxOpenRef.current) {
-            v.play().catch(() => {});
-          }
-        },
-        { threshold: 0.35 }
-      );
-      obs.observe(card);
-      observers.push(obs);
-    });
-
-    return () => {
-      observers.forEach((o) => o.disconnect());
-    };
-  }, []);
-
   const currentHero = ALL_SHORTS[heroIdx];
   const currentDemo = DEMO_ITEMS[demoItemIdx];
 
+  const timerBlocks: Array<{ value: string; unit: string }> = [
+    { value: cd.d, unit: 'days' },
+    { value: cd.h, unit: 'hrs' },
+    { value: cd.m, unit: 'min' },
+    { value: cd.s, unit: 'sec' },
+  ];
+
   return (
-    <div className={`ot3-page ${inter.variable} ${outfit.variable} ${pastTop ? 'past' : ''}`}>
-      {/* Inline SVG Sprite Symbols */}
-      <svg className="defs" width="0" height="0" aria-hidden="true">
-        <symbol id="ot3-i-cc" viewBox="0 0 24 24">
-          <rect x="3" y="5" width="18" height="14" rx="3" />
-          <path d="M7 11h4M14 11h3M7 15h7" />
-        </symbol>
-        <symbol id="ot3-i-snd" viewBox="0 0 24 24">
-          <path d="M4 10v4h3l5 4V6L7 10H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
-        </symbol>
-        <symbol id="ot3-i-cam" viewBox="0 0 24 24">
-          <rect x="3" y="7" width="12" height="10" rx="2.5" />
-          <path d="M15 11l6-3v8l-6-3" />
-        </symbol>
-        <symbol id="ot3-i-cube" viewBox="0 0 24 24">
-          <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM4 7.5l8 4.5 8-4.5M12 12v9" />
-        </symbol>
-        <symbol id="ot3-i-hd" viewBox="0 0 24 24">
-          <rect x="3" y="6" width="18" height="12" rx="3" />
-          <path d="M7 9.5v5M7 12h3M10 9.5v5M13.5 9.5v5H15a2.5 2.5 0 0 0 0-5h-1.5z" />
-        </symbol>
-        <symbol id="ot3-i-clock" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 2" />
-        </symbol>
-        <symbol id="ot3-i-bolt" viewBox="0 0 24 24">
-          <path d="M13 3L5 13h6l-1 8 8-10h-6l1-8z" />
-        </symbol>
-        <symbol id="ot3-i-dev" viewBox="0 0 24 24">
-          <rect x="2" y="5" width="14" height="10" rx="2" />
-          <path d="M6 19h6M9 15v4" />
-          <rect x="17.5" y="9" width="4.5" height="10" rx="1.5" />
-        </symbol>
-        <symbol id="ot3-i-like" viewBox="0 0 24 24">
-          <path d="M7 11v9H4v-9h3zM7 11l4-7c1.5 0 2.5 1 2.5 2.5V10H18a2 2 0 0 1 2 2.4l-1.2 6a2 2 0 0 1-2 1.6H7" />
-        </symbol>
-        <symbol id="ot3-i-msg" viewBox="0 0 24 24">
-          <path d="M4 5h16v11H9l-5 4V5z" />
-        </symbol>
-        <symbol id="ot3-i-share" viewBox="0 0 24 24">
-          <path d="M13 5l7 7-7 7v-4c-5 0-8 1.5-10 5 0-7 4-11 10-11V5z" />
-        </symbol>
-        <symbol id="ot3-i-ok" viewBox="0 0 24 24">
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        </symbol>
-        <symbol id="ot3-i-x" viewBox="0 0 24 24">
-          <path d="M7 7l10 10M17 7L7 17" />
-        </symbol>
-        <symbol id="ot3-i-down" viewBox="0 0 24 24">
-          <path d="M12 5v14M6 13l6 6 6-6" />
-        </symbol>
-      </svg>
+    <div className="vz3d-root">
+      {/* Top Launch Urgency Strip (Vaultzet Dark Bar) */}
+      <div className="bg-zinc-950 text-white text-center px-3 py-2 text-[12px] sm:text-[13px] font-semibold tracking-tight border-b border-zinc-800">
+        <span className="inline-flex items-center justify-center gap-2 flex-wrap">
+          <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+          <span>
+            Launch price <strong className="text-red-400 font-extrabold">{salePriceText}</strong> ends in{' '}
+            <strong className="font-mono text-white tabular-nums">{cd.text}</strong>
+            <span className="text-zinc-400"> · then {regularPriceText}</span>
+          </span>
+        </span>
+      </div>
 
-      {/* Top Launch Offer Strip */}
-      <p className="offer" role="note">
-        <span className="dot" aria-hidden="true" />
-        Launch price
-        <b className="now"> {salePriceText}</b> ends in <b className="cd">{cd.text}</b>
-        <span className="then"> · then {regularPriceText}</span>
-      </p>
+      {/* Minimal Vaultzet Standalone Top Bar (Zero Store Nav Clutter) */}
+      <header className="sticky top-0 z-40 bg-[#fcfcfb]/90 backdrop-blur-md border-b border-zinc-200/90">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <a href="#sample" className="inline-flex items-center gap-2.5 group">
+            <img
+              src="/logo.png"
+              alt="Vaultzet"
+              width={30}
+              height={30}
+              className="w-7 h-7 rounded-md object-contain"
+            />
+            <span className="font-display font-extrabold text-[17px] tracking-tight text-zinc-950">
+              Vaultzet
+            </span>
+            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded bg-red-50 border border-red-200 text-[10.5px] font-extrabold uppercase tracking-wider text-red-700">
+              3D Skill v3.0
+            </span>
+          </a>
 
-      {/* Minimal Clean Vaultzet Top Bar (No Store Header) */}
-      <nav className="top" aria-label="Primary">
-        <a className="wm" href="#sample">
-          <img
-            src="/logo.png"
-            alt="Vaultzet"
-            width={30}
-            height={30}
-            className="wm-logo"
-          />
-          <span>Vaultzet</span>
-        </a>
-        <p className="t-cd">
-          Launch price ends in <b className="cd">{cd.text}</b>
-        </p>
-        <button type="button" className="btn sm" onClick={handleCheckout}>
-          Get it{' '}
-          <b>
-            <s>{regularPriceText}</s>
-            {salePriceText}
-          </b>
-        </button>
-      </nav>
+          <nav className="hidden md:flex items-center gap-6 text-[13px] font-bold text-zinc-600" aria-label="Page sections">
+            <a href="#shorts" className="hover:text-zinc-950 transition-colors">
+              Live Previews
+            </a>
+            <a href="#how" className="hover:text-zinc-950 transition-colors">
+              How it works
+            </a>
+            <a href="#buy" className="hover:text-zinc-950 transition-colors">
+              Pricing
+            </a>
+            <a href="#faq" className="hover:text-zinc-950 transition-colors">
+              FAQ
+            </a>
+          </nav>
+
+          <button
+            type="button"
+            onClick={handleCheckout}
+            className="vz-btn-red px-4 sm:px-5 py-2 text-[12.5px] sm:text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>Get Skill</span>
+            <span className="line-through text-red-200 font-medium text-[11px]">{regularPriceText}</span>
+            <span className="font-extrabold">{salePriceText}</span>
+          </button>
+        </div>
+      </header>
 
       <main>
-        {/* 1. HERO SECTION */}
-        <section className="hero" id="sample">
-          <div className="w">
-            <p className="nope">
-              <span className="x" aria-hidden="true">
-                <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                  <use href="#ot3-i-x" />
-                </svg>
-              </span>
-              No more{' '}
-              <span className={`rot ${painCut ? 'cut' : ''} ${painOut ? 'out' : ''}`}>
-                <b>{ROTATING_PAINS[painIdx]}</b>
-              </span>
-            </p>
-
-            <h1>
-              3D Explainer Video Skill for <em>Claude</em>, <em>ChatGPT</em> or <em>Antigravity</em>
-            </h1>
-            <p className="sub">
-              Type a topic. Get a 3D Short for your <b>YouTube</b> channel.
-            </p>
-            <p className="noai">
-              <b>NO</b>AI Video Model Required
-            </p>
-
-            <div className="cta">
-              <button type="button" className="btn big" onClick={handleCheckout}>
-                Get 3D Tech Explainer{' '}
-                <b>
-                  <s>{regularPriceText}</s>
-                  {salePriceText}
-                </b>
-              </button>
-              <p className="micro">Works on PC and mobile · Pay once · Instant download</p>
-            </div>
-
-            {/* Center Phone Showcase with Orbiting Chips */}
-            <div className="stage" ref={heroWrapRef}>
-              <span className="chip c1">
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-cc" />
-                  </svg>
-                </i>
-                Auto captions
-              </span>
-              <span className="chip c2">
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-snd" />
-                  </svg>
-                </i>
-                Sound effects
-              </span>
-              <span className="chip c3">
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-cam" />
-                  </svg>
-                </i>
-                Camera moves
-              </span>
-              <span className="chip c4">
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-hd" />
-                  </svg>
-                </i>
-                Full HD · 60 fps
-              </span>
-
-              <div
-                className={`phone ${heroPlaying ? 'on' : ''}`}
-                tabIndex={0}
-                role="button"
-                aria-label="Play this Short with sound"
-                onClick={() => openLightbox(currentHero.key)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    openLightbox(currentHero.key);
-                  }
-                }}
-              >
-                <div className="scr">
-                  <img
-                    src={`${MEDIA_BASE}/${currentHero.key}-m.webp`}
-                    alt={currentHero.title}
-                    width={540}
-                    height={960}
-                    decoding="async"
-                  />
-                  <video
-                    ref={heroVidRef}
-                    muted
-                    playsInline
-                    preload="none"
-                    onPlaying={() => setHeroPlaying(true)}
-                    onTimeUpdate={(e) => {
-                      const el = e.currentTarget;
-                      if (el.duration) {
-                        setHeroProgress(Math.min(1, el.currentTime / el.duration));
-                      }
-                    }}
-                    onEnded={() => {
-                      if (heroVisibleRef.current && !isLightboxOpenRef.current) {
-                        setHeroIdx((prev) => (prev + 1) % ALL_SHORTS.length);
-                      }
-                    }}
-                  />
-                  <div className="segs" aria-hidden="true">
-                    {ALL_SHORTS.map((s, k) => (
-                      <i key={s.key}>
-                        <b
-                          style={{
-                            transform: `scaleX(${
-                              k < heroIdx ? 1 : k === heroIdx ? heroProgress : 0
-                            })`,
-                          }}
-                        />
-                      </i>
-                    ))}
-                  </div>
-                  <span className="snd">
-                    <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                      <use href="#ot3-i-snd" />
-                    </svg>
-                    Tap for sound
+        {/* ================================================================
+            SECTION 1: VAULTZET 2-COLUMN EDITORIAL HERO + INTERACTIVE PHONE (WITH SOUND ON PLAY)
+        ================================================================ */}
+        <section id="sample" className="py-10 sm:py-14 lg:py-16">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              {/* Left Column: Vaultzet Editorial Copy, App Badges & Primary CTA */}
+              <div className="lg:col-span-7 text-center lg:text-left space-y-5">
+                {/* Rotating Pain Pill */}
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-zinc-200 shadow-xs text-[13px] font-bold text-zinc-700">
+                  <span className="w-5 h-5 rounded-full bg-red-100 text-red-600 inline-flex items-center justify-center">
+                    <X className="w-3 h-3 stroke-[3]" />
                   </span>
-                  <div className="acts" aria-hidden="true">
-                    <svg className="ic" viewBox="0 0 24 24">
-                      <use href="#ot3-i-like" />
-                    </svg>
-                    <svg className="ic" viewBox="0 0 24 24">
-                      <use href="#ot3-i-msg" />
-                    </svg>
-                    <svg className="ic" viewBox="0 0 24 24">
-                      <use href="#ot3-i-share" />
-                    </svg>
-                  </div>
-                  <div className="meta">
-                    <p className="who">
-                      <i className="av" aria-hidden="true" />
-                      <span>@yourchannel</span>
-                      <b>Subscribe</b>
-                    </p>
-                    <p className="ttl">{currentHero.title}</p>
-                  </div>
+                  <span>
+                    No more{' '}
+                    <span className={`vz3d-rot ${painCut ? 'cut' : ''} ${painOut ? 'out' : ''}`}>
+                      {ROTATING_PAINS[painIdx]}
+                    </span>
+                  </span>
+                </div>
+
+                {/* Main Headline */}
+                <h1 className="font-display font-extrabold text-[34px] sm:text-[46px] lg:text-[54px] leading-[1.06] tracking-[-0.03em] text-zinc-950">
+                  3D Explainer Video Skill for{' '}
+                  <span className="text-red-600">Claude</span>,{' '}
+                  <span className="text-red-600">ChatGPT</span> or{' '}
+                  <span className="text-red-600">Antigravity</span>
+                </h1>
+
+                {/* Subheadline */}
+                <p className="text-[16px] sm:text-[18px] text-zinc-600 font-medium max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                  Type a topic. Get a Full HD 60fps 3D Short for your{' '}
+                  <strong className="text-zinc-950 font-extrabold">YouTube</strong> channel.
+                </p>
+
+                {/* NO AI Video Model Badge + 3 App Compatibility Chips */}
+                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
+                  <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-zinc-950 text-white text-[12.5px] font-extrabold tracking-tight shadow-xs">
+                    <span className="px-1.5 py-0.5 rounded bg-red-600 text-[10px] font-black uppercase">
+                      NO
+                    </span>
+                    <span>AI Video Model Required</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-zinc-200 text-[12px] font-bold text-zinc-800">
+                    <Sparkles className="w-3.5 h-3.5 text-red-600" />
+                    <span>Works on Claude, ChatGPT &amp; Antigravity</span>
+                  </span>
+                </div>
+
+                {/* Primary CTA Row */}
+                <div className="pt-1 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
+                  <button
+                    type="button"
+                    onClick={handleCheckout}
+                    className="vz-btn-red w-full sm:w-auto px-7 py-4 text-[15px] sm:text-[16px] inline-flex items-center justify-center gap-2.5 cursor-pointer"
+                  >
+                    <span>Get 3D Tech Explainer</span>
+                    <span className="line-through text-red-200 font-medium text-[13px]">
+                      {regularPriceText}
+                    </span>
+                    <span className="font-black text-white">{salePriceText}</span>
+                    <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                  </button>
+
+                  <a
+                    href="#shorts"
+                    className="vz-btn-outline w-full sm:w-auto px-6 py-4 text-[14px] inline-flex items-center justify-center gap-2"
+                  >
+                    <Play className="w-4 h-4 text-red-600 fill-red-600" />
+                    <span>Watch Live Samples</span>
+                  </a>
+                </div>
+
+                <p className="text-[12.5px] font-semibold text-zinc-500">
+                  Works on PC and mobile · Pay once · Instant download &amp; email delivery
+                </p>
+
+                {/* 4 Crisp Feature Mini-Cards (Vaultzet Grid Style) */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 max-w-xl mx-auto lg:mx-0">
+                  {[
+                    { icon: Captions, label: 'Auto captions' },
+                    { icon: Music, label: 'Sound effects' },
+                    { icon: Video, label: 'Camera moves' },
+                    { icon: Clapperboard, label: 'Full HD · 60 fps' },
+                  ].map((feat) => {
+                    const Icon = feat.icon;
+                    return (
+                      <div
+                        key={feat.label}
+                        className="bg-white border border-zinc-200 rounded-xl px-3 py-2.5 flex items-center justify-center lg:justify-start gap-2 shadow-xs"
+                      >
+                        <span className="w-7 h-7 rounded-lg bg-red-50 text-red-600 inline-flex items-center justify-center shrink-0">
+                          <Icon className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="text-[12px] font-bold text-zinc-900 leading-tight">
+                          {feat.label}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
-            </div>
 
-            {/* 7 Thumbnail Pickers */}
-            <div className="picks">
-              {ALL_SHORTS.map((s, idx) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  className={`pk ${idx === heroIdx ? 'on' : ''}`}
-                  aria-label={`Show: ${s.title}`}
-                  aria-pressed={idx === heroIdx}
-                  onClick={() => setHeroIdx(idx)}
-                >
-                  <img
-                    src={`${MEDIA_BASE}/${s.key}-m.webp`}
-                    alt=""
-                    width={540}
-                    height={960}
-                    decoding="async"
-                  />
-                </button>
-              ))}
-            </div>
-            <p className="hint">7 Shorts made with this skill · tap the phone for sound</p>
-          </div>
-        </section>
+              {/* Right Column: Interactive Phone Player (All 7 Shorts — Tap for Full Sound) */}
+              <div className="lg:col-span-5 flex flex-col items-center" ref={heroWrapRef}>
+                <div className="relative w-[256px] sm:w-[276px] rounded-[36px] p-2.5 bg-zinc-950 shadow-[0_28px_60px_rgba(24,24,27,0.24)] border-[3px] border-zinc-800">
+                  {/* Top Notch */}
+                  <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 w-20 h-4 rounded-full bg-black/80 pointer-events-none" />
 
-        {/* 2. THE PROBLEM */}
-        <section className="sec pain" id="why">
-          <div className="w">
-            <p className="eye bad">The problem</p>
-            <h2>
-              One YouTube Short. <em>Six jobs.</em>
-            </h2>
-            <ul className={`jobs ${jobsStruck ? 'go' : ''}`}>
-              <li>Stock clips</li>
-              <li>Editing</li>
-              <li>Captions</li>
-              <li>Sound effects</li>
-              <li>Camera moves</li>
-              <li>Export</li>
-            </ul>
-            <p className="so">That’s why most faceless channels stop posting.</p>
-          </div>
-        </section>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Play with sound: ${currentHero.title}`}
+                    onClick={() => openLightbox(currentHero.key)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openLightbox(currentHero.key);
+                      }
+                    }}
+                    className="relative aspect-[9/16] w-full rounded-[27px] overflow-hidden bg-black cursor-pointer group"
+                  >
+                    <img
+                      src={`${MEDIA_BASE}/${currentHero.key}-m.webp`}
+                      alt={currentHero.title}
+                      width={540}
+                      height={960}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                    <video
+                      ref={heroVidRef}
+                      muted
+                      playsInline
+                      preload="none"
+                      onPlaying={() => setHeroPlaying(true)}
+                      onTimeUpdate={(e) => {
+                        const el = e.currentTarget;
+                        if (el.duration) {
+                          setHeroProgress(Math.min(1, el.currentTime / el.duration));
+                        }
+                      }}
+                      onEnded={() => {
+                        if (heroVisibleRef.current && !isLightboxOpenRef.current) {
+                          setHeroIdx((prev) => (prev + 1) % ALL_SHORTS.length);
+                        }
+                      }}
+                      className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                        heroPlaying ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
 
-        {/* 3. THE FIX */}
-        <section className="sec fix" id="how">
-          <span className="down" aria-hidden="true">
-            <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-              <use href="#ot3-i-down" />
-            </svg>
-          </span>
-          <div className="w">
-            <p className="eye good">The fix</p>
-            <h2 ref={fixHeadingRef}>
-              Now it’s <em>one message.</em>
-            </h2>
+                    {/* Story Progress Segments */}
+                    <div className="absolute top-2.5 left-3 right-3 z-10 flex gap-1" aria-hidden="true">
+                      {ALL_SHORTS.map((s, k) => (
+                        <div key={s.key} className="h-[2.5px] flex-1 rounded-full bg-white/30 overflow-hidden">
+                          <div
+                            className="h-full bg-white origin-left"
+                            style={{
+                              transform: `scaleX(${
+                                k < heroIdx ? 1 : k === heroIdx ? heroProgress : 0
+                              })`,
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
 
-            <div className={`demo ${demoPhase}`} ref={demoWrapRef}>
-              <div className="d-chat">
-                <p className="d-lbl">You type</p>
-                <p className="d-msg">
-                  <span>{demoTyped}</span>
-                  <i className="caret" aria-hidden="true" />
-                </p>
-              </div>
-              <i className="d-link" aria-hidden="true" />
-              <div className="d-core">
-                <p className="d-skill">
-                  <i className="ring" aria-hidden="true" />
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-ok" />
-                  </svg>
-                  Vaultzet 3D Skill
-                </p>
-                <p className="d-stat">{demoStat}</p>
-              </div>
-              <i className="d-link" aria-hidden="true" />
-              <div className="d-res">
-                <div
-                  className={`d-out ${demoVidPlaying ? 'on' : ''}`}
-                  tabIndex={0}
-                  role="button"
-                  aria-label="Play this Short with sound"
-                  onClick={() => openLightbox(currentDemo.key)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      openLightbox(currentDemo.key);
-                    }
-                  }}
-                >
-                  <img
-                    src={`${MEDIA_BASE}/${currentDemo.key}-m.webp`}
-                    alt=""
-                    width={540}
-                    height={960}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <video
-                    ref={demoVidRef}
-                    muted
-                    loop
-                    playsInline
-                    preload="none"
-                    onPlaying={() => setDemoVidPlaying(true)}
-                  />
-                  <span className="pl" aria-hidden="true" />
+                    {/* Tap for Sound Pill */}
+                    <div className="absolute top-8 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-white text-[11px] font-bold group-hover:bg-red-600 transition-colors">
+                      <Volume2 className="w-3.5 h-3.5" />
+                      <span>Tap for sound</span>
+                    </div>
+
+                    {/* Center Subtle Play Pulse on Hover */}
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="w-12 h-12 rounded-full bg-black/45 backdrop-blur-sm border border-white/30 text-white flex items-center justify-center opacity-85 group-hover:opacity-100 group-hover:scale-110 group-hover:bg-red-600 group-hover:border-red-400 transition-all shadow-lg">
+                        <Play className="w-5 h-5 fill-current ml-0.5" />
+                      </div>
+                    </div>
+
+                    {/* Bottom Shorts Metadata Overlay */}
+                    <div className="absolute inset-x-0 bottom-0 p-3.5 pt-12 bg-gradient-to-t from-black/90 via-black/45 to-transparent text-white">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="w-5 h-5 rounded-full bg-gradient-to-tr from-red-600 to-rose-400 inline-block shrink-0" />
+                        <span className="text-[11px] font-bold text-white/95">@yourchannel</span>
+                        <span className="px-2 py-0.5 rounded-full bg-white text-zinc-950 text-[9.5px] font-extrabold">
+                          Subscribe
+                        </span>
+                      </div>
+                      <p className="text-[12.5px] font-extrabold leading-snug line-clamp-2">
+                        {currentHero.title}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <p className="d-tag">
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-ok" />
-                  </svg>
-                  Ready for YouTube
+
+                {/* 7 Thumbnail Switcher Pills */}
+                <div className="mt-4 flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap max-w-[360px]">
+                  {ALL_SHORTS.map((s, idx) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      aria-label={`Show: ${s.title}`}
+                      aria-pressed={idx === heroIdx}
+                      onClick={() => setHeroIdx(idx)}
+                      className={`relative w-10 h-14 sm:w-11 sm:h-16 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                        idx === heroIdx
+                          ? 'border-red-600 scale-105 shadow-md shadow-red-600/25'
+                          : 'border-zinc-200 opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      <img
+                        src={`${MEDIA_BASE}/${s.key}-m.webp`}
+                        alt={s.title}
+                        width={540}
+                        height={960}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11.5px] font-bold text-zinc-500 text-center">
+                  7 Shorts made with this skill · tap the phone to play with sound
                 </p>
               </div>
             </div>
-
-            <ul className="tiles">
-              <li>
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-cc" />
-                  </svg>
-                </i>
-                Auto captions
-              </li>
-              <li>
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-snd" />
-                  </svg>
-                </i>
-                Sound effects
-              </li>
-              <li>
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-cam" />
-                  </svg>
-                </i>
-                Camera moves
-              </li>
-              <li>
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-cube" />
-                  </svg>
-                </i>
-                3D scenes
-              </li>
-              <li>
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-hd" />
-                  </svg>
-                </i>
-                Full HD · 60&nbsp;fps
-              </li>
-              <li>
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-clock" />
-                  </svg>
-                </i>
-                Any length
-              </li>
-              <li>
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-bolt" />
-                  </svg>
-                </i>
-                Fast rendering
-              </li>
-              <li>
-                <i>
-                  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                    <use href="#ot3-i-dev" />
-                  </svg>
-                </i>
-                PC and mobile
-              </li>
-            </ul>
-            <p className="more">…and more. You only pick the topic.</p>
           </div>
         </section>
 
-        {/* 4. WATCH WHAT IT MAKES */}
-        <section className="sec reel" id="shorts">
-          <div className="w">
-            <p className="eye hot">Made with 3D Tech Explainer</p>
-            <h2>
-              Watch what it <em>makes.</em>
+        {/* ================================================================
+            SECTION 2: SEAMLESS 6-VIDEO CONTINUOUS SILENT PREVIEW WALL
+            - Desktop (PC): 6 flush columns side-by-side edge-to-edge + cinematic bottom overlay
+            - Mobile: 3 top + 3 bottom flush 3x2 grid (zero gap, continuously looping silently)
+        ================================================================ */}
+        <section
+          ref={wallSectionRef}
+          id="shorts"
+          aria-label="6 Continuous Silent 3D Explainer Previews"
+          className="relative w-full bg-[#070709] text-white border-y border-zinc-800 overflow-hidden select-none scroll-mt-14"
+        >
+          {/* Mobile Compact Header Above Flush 3x2 Video Wall */}
+          <div className="md:hidden px-4 pt-5 pb-3.5 text-center space-y-1 bg-[#070709]">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-600/20 border border-red-500/35 text-red-400 text-[10px] font-extrabold uppercase tracking-wider">
+              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+              Made with 3D Tech Explainer
+            </span>
+            <h2 className="font-display font-extrabold text-[24px] leading-tight tracking-tight text-white">
+              Watch what it <span className="text-red-500">makes.</span>
             </h2>
-            <div className="vids">
-              {MID_SHORTS.map((item, idx) => (
+            <p className="text-[12px] text-zinc-400 font-medium">
+              6 Full HD 60fps 3D Shorts running live — zero editing, zero AI video model.
+            </p>
+          </div>
+
+          {/* Seamless Flush Mosaic Container:
+              Mobile: 3 columns x 2 rows (3 uper + 3 neeche, gap-0, aapas mein chipke hue!)
+              Desktop: 6 columns x 1 row full-bleed cinematic strip */}
+          <div className="relative w-full md:min-h-[580px] lg:min-h-[640px] md:flex md:flex-col md:justify-end">
+            <div className="grid grid-cols-3 md:grid-cols-6 gap-0 bg-[#070709] md:absolute md:inset-0">
+              {WALL_SIX_SHORTS.map((clip, idx) => (
                 <div
-                  key={item.key}
-                  ref={(el) => {
-                    midCardRefs.current[idx] = el;
-                  }}
-                  className={`vc ${midPlaying[idx] ? 'on' : ''}`}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`Play with sound: ${item.title}`}
-                  onClick={() => openLightbox(item.key)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      openLightbox(item.key);
-                    }
-                  }}
+                  key={clip.key}
+                  className="relative w-full aspect-[9/14] md:aspect-auto md:h-full overflow-hidden bg-zinc-950 border-[0.5px] border-black/80"
                 >
-                  <img
-                    src={`${MEDIA_BASE}/${item.key}-m.webp`}
-                    alt=""
-                    width={540}
-                    height={960}
-                    loading="lazy"
-                    decoding="async"
-                  />
                   <video
                     ref={(el) => {
-                      midVidRefs.current[idx] = el;
+                      wallVidRefs.current[idx] = el;
                     }}
+                    src={`${MEDIA_BASE}/${clip.key}-loop.mp4`}
+                    poster={`${MEDIA_BASE}/${clip.key}-m.webp`}
+                    autoPlay
                     muted
                     loop
                     playsInline
-                    preload="none"
-                    onPlaying={() =>
-                      setMidPlaying((prev) => prev.map((v, k) => (k === idx ? true : v)))
-                    }
+                    preload="auto"
+                    disablePictureInPicture
+                    onContextMenu={(e) => e.preventDefault()}
+                    className="w-full h-full object-cover scale-[1.01]"
                   />
-                  <span className="vt">{item.duration}</span>
-                  <span className="pl" aria-hidden="true" />
-                  <p className="vn">{item.title}</p>
+                  {/* Subtle bottom shade on mobile tiles for polish */}
+                  <div
+                    aria-hidden="true"
+                    className="md:hidden pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/75 to-transparent"
+                  />
+                  <span className="md:hidden pointer-events-none absolute bottom-1.5 left-1.5 right-1.5 text-[9.5px] font-bold text-white/90 truncate drop-shadow">
+                    {clip.title}
+                  </span>
                 </div>
               ))}
             </div>
-            <p className="hint">Tap a Short to play it with sound</p>
+
+            {/* Desktop Cinematic Bottom Vignette & Editorial Overlay (matches GTA 6 screenshot) */}
+            <div
+              aria-hidden="true"
+              className="hidden md:block pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/65 via-[30%] to-transparent to-[68%]"
+            />
+            <div
+              aria-hidden="true"
+              className="hidden md:block pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,rgba(7,7,9,0.78)_0%,rgba(7,7,9,0.28)_42%,transparent_70%)]"
+            />
+
+            <div className="hidden md:block relative z-10 w-full max-w-[1260px] mx-auto px-8 lg:px-12 pb-10 lg:pb-12 pt-44">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+                <div className="max-w-[640px]">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-extrabold uppercase tracking-wider text-red-400 mb-3">
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                    Made with 3D Tech Explainer
+                  </span>
+                  <h2 className="font-display font-extrabold text-white text-[42px] lg:text-[52px] leading-[1.03] tracking-[-0.03em] drop-shadow-[0_4px_24px_rgba(0,0,0,0.65)]">
+                    Realistic 3D Shorts, straight
+                    <br />
+                    out of your AI chat.
+                  </h2>
+                  <p className="mt-3 text-[15px] text-white/80 leading-relaxed max-w-[48ch] drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
+                    Type a topic in Claude, ChatGPT or Antigravity. It builds the 3D scene,
+                    camera moves, captions and sound effects — no Blender, no editor, no watermark.
+                  </p>
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleCheckout}
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-white hover:bg-zinc-100 active:scale-[0.98] text-zinc-950 px-6 py-3 text-[14.5px] font-bold shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition-all cursor-pointer"
+                    >
+                      <span>Get the skill</span>
+                      <span className="text-red-600 font-black tabular-nums">{salePriceText}</span>
+                    </button>
+                    <a
+                      href="#sample"
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-white/10 hover:bg-white/18 backdrop-blur-md text-white border border-white/20 px-6 py-3 text-[14px] font-semibold transition-all"
+                    >
+                      <Volume2 className="w-4 h-4" />
+                      <span>Play with sound above</span>
+                    </a>
+                  </div>
+                </div>
+
+                {/* Desktop Bottom-Right 4-Box Countdown */}
+                <div className="shrink-0 flex flex-col items-start lg:items-end">
+                  <p className="text-[13px] text-white/80 font-medium mb-2.5 drop-shadow">
+                    Launch price. It is {regularPriceText} afterwards.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    {timerBlocks.map((block) => (
+                      <div
+                        key={block.unit}
+                        className="w-[62px] py-2.5 rounded-xl bg-black/60 backdrop-blur-md border border-white/15 text-center shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+                      >
+                        <span className="block font-display text-[22px] font-bold text-white leading-none tabular-nums">
+                          {block.value}
+                        </span>
+                        <span className="block text-[10.5px] text-white/60 font-medium mt-1.5 leading-none">
+                          {block.unit}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Action Footer Below Flush 3x2 Mosaic */}
+          <div className="md:hidden px-4 py-4 bg-[#070709] border-t border-white/10 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[11px] text-zinc-400 font-semibold">Launch price ends in</p>
+              <p className="font-mono text-[13px] font-extrabold text-white tabular-nums">{cd.text}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleCheckout}
+              className="px-4 py-2.5 rounded-full bg-white text-zinc-950 text-[12.5px] font-extrabold inline-flex items-center gap-1.5 shadow cursor-pointer"
+            >
+              <span>Get Skill</span>
+              <span className="text-red-600 font-black">{salePriceText}</span>
+            </button>
           </div>
         </section>
 
-        {/* 5. PRICING CARD */}
-        <section className="sec buy" id="buy">
-          <div className="w">
-            <div className="card">
-              <div className="c-head">
-                <div>
-                  <p className="c-name">3D Tech Explainer</p>
-                  <p className="c-ver">Version 3.0 · for Claude, ChatGPT or Antigravity</p>
-                </div>
-                <p className="c-price">
-                  <s>{regularPriceText}</s>
-                  {salePriceText}
-                  <span>one-time</span>
-                </p>
-              </div>
-
-              <div className="cdbox">
-                <p className="cd-t">
-                  <span className="dot" aria-hidden="true" />
-                  Launch price ends in
-                </p>
-                <p className="cd-u cd">
-                  <span>
-                    <b>{cd.d}</b>days
-                  </span>
-                  <span>
-                    <b>{cd.h}</b>hrs
-                  </span>
-                  <span>
-                    <b>{cd.m}</b>min
-                  </span>
-                  <span>
-                    <b>{cd.s}</b>sec
-                  </span>
-                </p>
-                <p className="cd-n">Then {regularPriceText}. The same countdown for everyone.</p>
-              </div>
-
-              <button type="button" className="btn big wide" onClick={handleCheckout}>
-                Get 3D Tech Explainer{' '}
-                <b>
-                  <s>{regularPriceText}</s>
-                  {salePriceText}
-                </b>
-              </button>
-              <p className="pays">
-                UPI · Cards · Netbanking · Wallets · Secure payments by Cashfree
+        {/* ================================================================
+            SECTION 3: PROBLEM → SOLUTION WORKFLOW (VAULTZET EDITORIAL CARDS)
+        ================================================================ */}
+        <section id="why" className="py-14 sm:py-18">
+          <div className="max-w-[1100px] mx-auto px-4 sm:px-6 space-y-12">
+            {/* Problem Card */}
+            <div className="bg-white border border-zinc-200 rounded-2xl p-6 sm:p-10 shadow-sm text-center space-y-5">
+              <span className="inline-block px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 text-[11px] font-extrabold uppercase tracking-wider">
+                The Problem
+              </span>
+              <h2 className="font-display font-extrabold text-[28px] sm:text-[40px] tracking-tight text-zinc-950 leading-tight">
+                One YouTube Short. <span className="text-red-600">Six jobs.</span>
+              </h2>
+              <ul className="flex flex-wrap items-center justify-center gap-2.5 pt-1 max-w-2xl mx-auto">
+                {SIX_JOBS.map((job) => (
+                  <li
+                    key={job}
+                    className={`px-4 py-2 rounded-xl border text-[13.5px] font-bold transition-all ${
+                      jobsStruck
+                        ? 'bg-zinc-50 border-zinc-200 vz3d-job-struck'
+                        : 'bg-white border-zinc-300 text-zinc-800'
+                    }`}
+                  >
+                    {job}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[14px] sm:text-[15px] text-zinc-600 font-medium">
+                That’s why most faceless channels stop posting.
               </p>
-              <p className="pays">
-                Instant Google Drive download link unlocked on screen &amp; sent to your email
-              </p>
+            </div>
 
-              <div className="two">
-                <div className="get">
-                  <h3>You get</h3>
-                  <ul>
-                    <li>
-                      <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                        <use href="#ot3-i-ok" />
-                      </svg>
-                      The 3D Tech Explainer skill with an easy installer
-                    </li>
-                    <li>
-                      <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                        <use href="#ot3-i-ok" />
-                      </svg>
-                      START HERE guide and 17 ready prompts
-                    </li>
-                    <li>
-                      <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                        <use href="#ot3-i-ok" />
-                      </svg>
-                      Free updates
-                    </li>
-                    <li>
-                      <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                        <use href="#ot3-i-ok" />
-                      </svg>
-                      Commercial use, no watermark
-                    </li>
-                    <li>
-                      <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                        <use href="#ot3-i-ok" />
-                      </svg>
-                      Instant download, plus the link by email
-                    </li>
-                  </ul>
-                </div>
+            {/* The Fix: Live Prompt -> 3D Video Pipeline */}
+            <div id="how" className="scroll-mt-20 space-y-6">
+              <div className="text-center space-y-2">
+                <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold uppercase tracking-wider">
+                  The Fix
+                </span>
+                <h2
+                  ref={fixHeadingRef}
+                  className="font-display font-extrabold text-[28px] sm:text-[42px] tracking-tight text-zinc-950"
+                >
+                  Now it’s <span className="text-red-600">one message.</span>
+                </h2>
+              </div>
 
-                <div className="need">
-                  <h3>You need</h3>
-                  <ul>
-                    <li>
-                      <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                        <use href="#ot3-i-ok" />
-                      </svg>
-                      A PC or a phone
-                    </li>
-                    <li>
-                      <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-                        <use href="#ot3-i-ok" />
-                      </svg>
-                      Internet
-                    </li>
-                  </ul>
+              {/* Vaultzet Dark Interactive Pipeline Card */}
+              <div
+                ref={demoWrapRef}
+                className="bg-zinc-950 text-white rounded-3xl p-5 sm:p-8 border border-zinc-800 shadow-[0_24px_60px_rgba(24,24,27,0.16)]"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                  {/* Step 1: Chat Prompt Box */}
+                  <div className="md:col-span-5 rounded-2xl bg-zinc-900 border border-zinc-800 p-4 sm:p-5 space-y-2.5 min-h-[126px]">
+                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                      <span>You type in Claude / ChatGPT / Antigravity</span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    </div>
+                    <p className="text-[14.5px] sm:text-[15.5px] font-semibold text-white leading-relaxed min-h-[48px]">
+                      <span>{demoTyped}</span>
+                      <span className="vz3d-caret" aria-hidden="true" />
+                    </p>
+                  </div>
+
+                  {/* Step 2: Skill Engine Status */}
+                  <div className="md:col-span-3 flex flex-col items-center justify-center text-center gap-2 py-2">
+                    <div
+                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border text-[12.5px] font-extrabold transition-colors ${
+                        demoPhase === 's-done'
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                          : 'bg-red-500/15 border-red-500/40 text-red-300'
+                      }`}
+                    >
+                      {demoPhase === 's-work' ? (
+                        <span className="vz3d-ring" aria-hidden="true" />
+                      ) : demoPhase === 's-done' ? (
+                        <Check className="w-4 h-4 stroke-[3]" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5" />
+                      )}
+                      <span>Vaultzet 3D Skill</span>
+                    </div>
+                    <p className="text-[12px] font-semibold text-zinc-400">{demoStat}</p>
+                  </div>
+
+                  {/* Step 3: Rendered Output Short (Click to Play With Sound) */}
+                  <div className="md:col-span-4 flex flex-col items-center">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-label="Play rendered Short with sound"
+                      onClick={() => openLightbox(currentDemo.key)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openLightbox(currentDemo.key);
+                        }
+                      }}
+                      className={`relative w-[150px] sm:w-[168px] aspect-[9/16] rounded-2xl overflow-hidden border-2 cursor-pointer group transition-all ${
+                        demoPhase === 's-done'
+                          ? 'border-emerald-500 shadow-[0_0_30px_rgba(16,185,129,0.28)]'
+                          : 'border-zinc-700 opacity-70'
+                      }`}
+                    >
+                      <img
+                        src={`${MEDIA_BASE}/${currentDemo.key}-m.webp`}
+                        alt={currentDemo.topic}
+                        width={540}
+                        height={960}
+                        loading="lazy"
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                      <video
+                        ref={demoVidRef}
+                        muted
+                        loop
+                        playsInline
+                        preload="none"
+                        onPlaying={() => setDemoVidPlaying(true)}
+                        className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                          demoVidPlaying && demoPhase === 's-done' ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/10 transition-colors">
+                        <span className="w-10 h-10 rounded-full bg-black/60 border border-white/30 text-white flex items-center justify-center group-hover:bg-red-600 transition-colors">
+                          <Play className="w-4 h-4 fill-current ml-0.5" />
+                        </span>
+                      </div>
+                    </div>
+                    <span className="mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-bold text-emerald-400">
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      <span>Ready for YouTube</span>
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <p className="lic">
-                <b>One licence = one person.</b> No resale or sharing: every copy carries the
-                buyer’s name and its own licence ID. The videos you make are yours to post and
-                monetise.
+              {/* 8 Feature Bento Tiles (Vaultzet Cards) */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {FEATURE_TILES.map((tile) => {
+                  const Icon = tile.icon;
+                  return (
+                    <div
+                      key={tile.label}
+                      className="vz-card p-4 flex items-center gap-3"
+                    >
+                      <span className="w-9 h-9 rounded-lg bg-red-50 text-red-600 border border-red-100 inline-flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <span className="text-[13.5px] font-extrabold text-zinc-900">
+                        {tile.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="text-center text-[13.5px] font-semibold text-zinc-500">
+                …and more. You only pick the topic.
               </p>
             </div>
           </div>
         </section>
 
-        {/* 6. FAQ */}
-        <section className="sec" id="faq">
-          <div className="w">
-            <h2>
-              Quick <em>answers</em>
-            </h2>
-            <div className="faq">
+        {/* ================================================================
+            SECTION 4: VAULTZET PRICING & OFFER CARD
+        ================================================================ */}
+        <section id="buy" className="py-12 sm:py-16 scroll-mt-16">
+          <div className="max-w-[1040px] mx-auto px-4 sm:px-6">
+            <div className="bg-white border border-zinc-200 border-t-4 border-t-red-600 rounded-3xl shadow-[0_20px_50px_rgba(24,24,27,0.08)] overflow-hidden">
+              <div className="grid grid-cols-1 lg:grid-cols-12">
+                {/* Left Column: What You Get + You Need */}
+                <div className="lg:col-span-7 p-6 sm:p-9 space-y-6">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-red-50 border border-red-200 text-red-700 text-[11px] font-extrabold uppercase tracking-wider">
+                      Version 3.0 · One-Time Purchase
+                    </span>
+                    <h2 className="mt-2 font-display font-extrabold text-[28px] sm:text-[34px] text-zinc-950 tracking-tight">
+                      3D Tech Explainer Skill
+                    </h2>
+                    <p className="text-[14px] text-zinc-600 font-medium mt-1">
+                      Works on Claude, ChatGPT &amp; Antigravity — PC and Mobile.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-zinc-100">
+                    <div className="space-y-3">
+                      <h3 className="text-[12px] font-black uppercase tracking-wider text-zinc-950">
+                        You get
+                      </h3>
+                      <ul className="space-y-2.5 text-[13.5px] font-semibold text-zinc-700">
+                        {[
+                          'The 3D Tech Explainer skill with an easy installer',
+                          'START HERE guide and 17 ready prompts',
+                          'Free updates',
+                          'Commercial use, no watermark',
+                          'Instant download, plus the link by email',
+                        ].map((point) => (
+                          <li key={point} className="flex items-start gap-2">
+                            <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 inline-flex items-center justify-center shrink-0 mt-0.5">
+                              <Check className="w-3 h-3 stroke-[3]" />
+                            </span>
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="space-y-3">
+                      <h3 className="text-[12px] font-black uppercase tracking-wider text-zinc-950">
+                        You need
+                      </h3>
+                      <ul className="space-y-2.5 text-[13.5px] font-semibold text-zinc-700">
+                        {['A PC or a phone', 'Internet'].map((point) => (
+                          <li key={point} className="flex items-start gap-2">
+                            <span className="w-5 h-5 rounded-full bg-zinc-100 text-zinc-700 inline-flex items-center justify-center shrink-0 mt-0.5">
+                              <Check className="w-3 h-3 stroke-[3]" />
+                            </span>
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="mt-4 p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[12px] text-zinc-600 leading-relaxed">
+                        <strong className="text-zinc-900">One licence = one person.</strong> No
+                        resale or sharing: every copy carries the buyer’s name and its own licence
+                        ID. The videos you make are yours to post and monetise.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Column: Price Box + Countdown + Checkout CTA */}
+                <div className="lg:col-span-5 bg-zinc-950 text-white p-6 sm:p-9 flex flex-col justify-between gap-6">
+                  <div className="space-y-4">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[12px] font-extrabold uppercase tracking-wider text-red-400">
+                        Launch Offer
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold">
+                        SAVE 50%
+                      </span>
+                    </div>
+
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-display font-black text-[44px] leading-none text-white tabular-nums">
+                        {salePriceText}
+                      </span>
+                      <span className="text-[20px] text-zinc-500 line-through font-bold tabular-nums">
+                        {regularPriceText}
+                      </span>
+                      <span className="text-[12px] text-zinc-400 font-semibold">one-time</span>
+                    </div>
+
+                    {/* 4-Box Countdown */}
+                    <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 space-y-2.5">
+                      <p className="text-[11.5px] font-bold text-red-400 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                        <span>Launch price ends in</span>
+                      </p>
+                      <div className="grid grid-cols-4 gap-2">
+                        {timerBlocks.map((b) => (
+                          <div
+                            key={b.unit}
+                            className="rounded-xl bg-black/70 border border-zinc-800 py-2 text-center"
+                          >
+                            <span className="block font-display text-[19px] font-extrabold text-white tabular-nums leading-none">
+                              {b.value}
+                            </span>
+                            <span className="block text-[10px] text-zinc-400 mt-1">{b.unit}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-zinc-400">
+                        Then {regularPriceText}. The same countdown for everyone.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      onClick={handleCheckout}
+                      className="vz-btn-red w-full py-4 px-5 text-[15px] inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4 stroke-[2.5]" />
+                      <span>
+                        Get 3D Tech Explainer · {salePriceText}
+                      </span>
+                    </button>
+
+                    <div className="space-y-1.5 text-center text-[11.5px] text-zinc-400 font-medium">
+                      <p className="inline-flex items-center justify-center gap-1.5 text-zinc-300 font-semibold">
+                        <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                        <span>UPI · Cards · Netbanking · Wallets · Cashfree</span>
+                      </p>
+                      <p>Instant download unlocked on screen &amp; sent to your email</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            SECTION 5: FAQ ACCORDION (VAULTZET CLEAN CARDS)
+        ================================================================ */}
+        <section id="faq" className="py-12 sm:py-16 scroll-mt-16">
+          <div className="max-w-[960px] mx-auto px-4 sm:px-6 space-y-8">
+            <div className="text-center space-y-2">
+              <span className="vz-eyebrow">FAQ</span>
+              <h2 className="font-display font-extrabold text-[28px] sm:text-[38px] text-zinc-950 tracking-tight">
+                Quick <span className="text-red-600">answers</span>
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
               {FAQS.map((item) => (
-                <details key={item.q}>
-                  <summary>{item.q}</summary>
-                  <p>{item.a}</p>
+                <details
+                  key={item.q}
+                  className="vz3d-faq bg-white border border-zinc-200 rounded-xl p-4 sm:p-5 shadow-xs transition-colors open:border-red-300"
+                >
+                  <summary className="flex items-center justify-between gap-3 cursor-pointer list-none font-bold text-[14px] text-zinc-950">
+                    <span>{item.q}</span>
+                    <span className="vz3d-faq-plus w-6 h-6 rounded-full border border-zinc-200 bg-zinc-50 text-zinc-700 inline-flex items-center justify-center shrink-0 transition-all">
+                      <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                    </span>
+                  </summary>
+                  <p className="mt-3 pt-3 border-t border-zinc-100 text-[13.5px] text-zinc-600 leading-relaxed font-medium">
+                    {item.a}
+                  </p>
                 </details>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 7. FINAL CTA */}
-        <section className="last">
-          <div className="w">
-            <h2>
-              Your YouTube channel is <em>one message away.</em>
-            </h2>
-            <button type="button" className="btn big" onClick={handleCheckout}>
-              Get 3D Tech Explainer{' '}
-              <b>
-                <s>{regularPriceText}</s>
-                {salePriceText}
-              </b>
-            </button>
-            <p className="micro">
-              Launch price ends in <b className="cd">{cd.text}</b> · then {regularPriceText}
-            </p>
+        {/* ================================================================
+            SECTION 6: FINAL CONVERSION BANNER
+        ================================================================ */}
+        <section className="py-10 sm:py-14 pb-20">
+          <div className="max-w-[960px] mx-auto px-4 sm:px-6">
+            <div className="rounded-3xl bg-zinc-950 text-white p-8 sm:p-12 text-center space-y-5 border border-zinc-800 shadow-[0_24px_60px_rgba(24,24,27,0.18)]">
+              <h2 className="font-display font-extrabold text-[28px] sm:text-[40px] leading-tight tracking-tight">
+                Your YouTube channel is{' '}
+                <span className="text-red-500">one message away.</span>
+              </h2>
+              <p className="text-[14px] sm:text-[15px] text-zinc-400 max-w-lg mx-auto">
+                Start creating Full HD 60fps 3D explainer Shorts with Claude, ChatGPT or
+                Antigravity today.
+              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={handleCheckout}
+                  className="vz-btn-red px-8 py-4 text-[15.5px] inline-flex items-center justify-center gap-2.5 cursor-pointer"
+                >
+                  <span>Get 3D Tech Explainer</span>
+                  <span className="line-through text-red-200 font-medium text-[13px]">
+                    {regularPriceText}
+                  </span>
+                  <span className="font-black">{salePriceText}</span>
+                </button>
+              </div>
+              <p className="text-[12.5px] text-zinc-400 font-semibold">
+                Launch price ends in <strong className="text-white font-mono">{cd.text}</strong> ·
+                then {regularPriceText}
+              </p>
+            </div>
           </div>
         </section>
       </main>
 
-      {/* Dedicated Clean Vaultzet Dark Footer (Not Store Footer) */}
-      <footer className="foot">
-        <div className="foot-in">
-          <div className="f-brand">
-            <a className="wm" href="#sample">
+      {/* Dedicated Minimal Vaultzet Dark Footer (No Store Footer) */}
+      <footer className="bg-zinc-950 text-zinc-300 border-t border-zinc-800 pb-24 md:pb-12">
+        <div className="max-w-[1160px] mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
+          <div className="md:col-span-5 space-y-3">
+            <a href="#sample" className="inline-flex items-center gap-2.5">
               <img
                 src="/logo.png"
                 alt="Vaultzet"
-                width={30}
-                height={30}
-                className="wm-logo"
+                width={28}
+                height={28}
+                className="w-7 h-7 rounded-md object-contain"
               />
-              <span>Vaultzet</span>
+              <span className="font-display font-extrabold text-[18px] text-white">Vaultzet</span>
             </a>
-            <p className="f-tag">
+            <p className="text-[13px] text-zinc-400 leading-relaxed max-w-sm">
               AI video skills: 3D explainer Shorts for faceless YouTube channels, made by simply
               asking Claude, ChatGPT or Antigravity.
             </p>
-            <button type="button" className="btn sm" onClick={handleCheckout}>
-              Get the skill{' '}
-              <b>
-                <s>{regularPriceText}</s>
-                {salePriceText}
-              </b>
-            </button>
-            <p className="f-pay">
+            <p className="text-[12px] text-zinc-500">
               Secure payments by Cashfree · UPI · Cards · Netbanking · Wallets
             </p>
           </div>
 
-          <nav className="f-col" aria-label="Product">
-            <p className="f-h">Product</p>
-            <a href="#sample">Videos</a>
-            <a href="#how">How it works</a>
-            <a href="#buy">Price</a>
-            <a href="#faq">FAQ</a>
-            <Link href="/shop" prefetch={false}>
+          <nav className="md:col-span-2 space-y-2 text-[13px]" aria-label="Product">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-white mb-2">
+              Product
+            </p>
+            <a href="#sample" className="block hover:text-white transition-colors">
+              Videos
+            </a>
+            <a href="#how" className="block hover:text-white transition-colors">
+              How it works
+            </a>
+            <a href="#buy" className="block hover:text-white transition-colors">
+              Price
+            </a>
+            <a href="#faq" className="block hover:text-white transition-colors">
+              FAQ
+            </a>
+            <Link href="/shop" prefetch={false} className="block hover:text-white transition-colors">
               All Store Products
             </Link>
           </nav>
 
-          <nav className="f-col" aria-label="Policies">
-            <p className="f-h">Policies</p>
-            <Link href="/terms-and-conditions" prefetch={false}>
+          <nav className="md:col-span-2 space-y-2 text-[13px]" aria-label="Policies">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-white mb-2">
+              Policies
+            </p>
+            <Link href="/terms-and-conditions" prefetch={false} className="block hover:text-white transition-colors">
               Terms &amp; Conditions
             </Link>
-            <Link href="/privacy-policy" prefetch={false}>
+            <Link href="/privacy-policy" prefetch={false} className="block hover:text-white transition-colors">
               Privacy Policy
             </Link>
-            <Link href="/refund-policy" prefetch={false}>
+            <Link href="/refund-policy" prefetch={false} className="block hover:text-white transition-colors">
               Refunds &amp; Cancellations
             </Link>
-            <Link href="/my-order" prefetch={false}>
+            <Link href="/my-order" prefetch={false} className="block hover:text-white transition-colors">
               My Orders &amp; Delivery
             </Link>
           </nav>
 
-          <div className="f-col">
-            <p className="f-h">Contact Us</p>
-            <a href="mailto:support@vaultzet.shop">support@vaultzet.shop</a>
-            <span>Monday to Saturday, 10 am to 7 pm IST</span>
-            <Link href="/contact-us" prefetch={false}>
+          <div className="md:col-span-3 space-y-2 text-[13px]">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-white mb-2">
+              Contact Us
+            </p>
+            <a
+              href="mailto:support@vaultzet.shop"
+              className="inline-flex items-center gap-1.5 text-white font-bold hover:text-red-400 transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5 text-red-500" />
+              <span>support@vaultzet.shop</span>
+            </a>
+            <p className="text-[12px] text-zinc-400">Monday to Saturday, 10 am to 7 pm IST</p>
+            <Link href="/contact-us" prefetch={false} className="inline-block text-red-400 hover:underline font-semibold">
               Contact page →
             </Link>
           </div>
         </div>
 
-        <div className="f-bot">
-          <p>Vaultzet Store · India · support@vaultzet.shop</p>
-          <p>© 2026 Vaultzet Store. All rights reserved.</p>
-          <p className="fine">
+        <div className="max-w-[1160px] mx-auto px-4 sm:px-6 pt-6 border-t border-zinc-800/90 space-y-2 text-[11.5px] text-zinc-500">
+          <p>Vaultzet Store · India · support@vaultzet.shop · © 2026 Vaultzet Store. All rights reserved.</p>
+          <p className="text-[11px] text-zinc-600 leading-relaxed">
             Vaultzet 3D Tech Explainer is an independent product. It is not affiliated with,
             endorsed by or sponsored by Google, YouTube, OpenAI or Anthropic. Their names are used
             only to describe where the videos are posted and where the skill runs. YouTube and
@@ -1277,51 +1497,61 @@ export default function TechExplainer3DClient({
       </footer>
 
       {/* Sticky Mobile Bottom CTA Bar */}
-      <div className={`bar ${showBar ? 'on' : ''}`}>
-        <p>
-          Launch price ends in <b className="cd">{cd.text}</b>
-        </p>
-        <button type="button" className="btn" onClick={handleCheckout}>
-          Get it{' '}
-          <b>
-            <s>{regularPriceText}</s>
-            {salePriceText}
-          </b>
+      <div
+        className={`fixed bottom-0 inset-x-0 z-40 md:hidden bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800 px-4 py-3 flex items-center justify-between gap-3 transition-transform duration-300 ${
+          showBar ? 'translate-y-0' : 'translate-y-full'
+        }`}
+      >
+        <div>
+          <p className="text-[10.5px] text-zinc-400 font-semibold">Launch price ends in</p>
+          <p className="font-mono text-[13px] font-extrabold text-white tabular-nums">{cd.text}</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleCheckout}
+          className="vz-btn-red px-5 py-2.5 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>Get it</span>
+          <span className="line-through text-red-200 text-[11px]">{regularPriceText}</span>
+          <span className="font-black">{salePriceText}</span>
         </button>
       </div>
 
-      {/* Full-Screen Video Lightbox With Sound + Buy Button */}
+      {/* Full-Screen Video Lightbox WITH AUDIO (for Hero Phone & Live Demo) */}
       {lightboxKey && (
         <div
-          className="ot3-lb"
           role="dialog"
           aria-modal="true"
-          aria-label="3D Tech Explainer video preview"
+          aria-label="3D Tech Explainer video preview with sound"
           onClick={(e) => {
             if (e.target === e.currentTarget) closeLightbox();
           }}
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
         >
-          <div className="ot3-lb-in">
+          <div className="relative w-full max-w-[380px] flex flex-col items-center gap-4">
             <button
               type="button"
-              className="ot3-lb-x"
               aria-label="Close video"
               onClick={closeLightbox}
+              className="absolute -top-3 -right-3 z-10 w-10 h-10 rounded-full bg-zinc-900 hover:bg-red-600 text-white border border-white/20 flex items-center justify-center shadow-lg cursor-pointer transition-colors"
             >
-              ×
+              <X className="w-5 h-5" />
             </button>
             <video
               ref={lightboxVidRef}
               playsInline
               controls
               poster={`${MEDIA_BASE}/${lightboxKey}-m.webp`}
+              className="w-full aspect-[9/16] max-h-[78vh] rounded-2xl bg-black border border-white/15 shadow-2xl object-contain"
             />
-            <button type="button" className="btn" onClick={handleCheckout}>
-              Get 3D Tech Explainer{' '}
-              <b>
-                <s>{regularPriceText}</s>
-                {salePriceText}
-              </b>
+            <button
+              type="button"
+              onClick={handleCheckout}
+              className="vz-btn-red w-full py-3.5 px-6 text-[14.5px] inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Get 3D Tech Explainer</span>
+              <span className="line-through text-red-200 text-[12px]">{regularPriceText}</span>
+              <span className="font-black">{salePriceText}</span>
             </button>
           </div>
         </div>
