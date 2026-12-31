@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { verifyOrderOtpChallenge } from '@/lib/orderToken';
-import { expandAndResolveOrderItems } from '@/lib/driveResolver';
+import {
+  attachOrderDownloadTokensToItems,
+  expandAndResolveOrderItems,
+} from '@/lib/driveResolver';
+import { generateOrderToken } from '@/lib/orderToken';
 import {
   getDeletedOrderIds,
   isInternalOrDeletedOrder,
@@ -78,14 +82,21 @@ export async function POST(request: Request) {
 
       for (const entry of rawMatched) {
         const d = entry.data;
-        const resolvedItems = await expandAndResolveOrderItems(
+        const resolvedOrderNum = String(d.orderNumber || entry.id);
+        const resolvedToken = String(d.order_token || generateOrderToken(resolvedOrderNum));
+        const rawResolvedItems = await expandAndResolveOrderItems(
           d.items || [],
           d.orderBump || null,
           d.orderBumps || null
         );
+        const resolvedItems = attachOrderDownloadTokensToItems(
+          rawResolvedItems,
+          resolvedOrderNum,
+          resolvedToken
+        );
         matchedOrders.push({
           id: entry.id,
-          orderNumber: d.orderNumber || entry.id,
+          orderNumber: resolvedOrderNum,
           status: d.status,
           totalAmount: Number(d.totalAmount || 0),
           date_created: entry.createdAtIso,

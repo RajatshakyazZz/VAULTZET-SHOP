@@ -290,9 +290,26 @@ function OrderSuccessContent() {
     Array.isArray(verifiedData?.items) &&
     verifiedData.items.some(
       (it: any) =>
+        Boolean(it?.isDirectDownload) ||
+        String(it?.googleDriveLink || '').includes('/api/orders/download') ||
+        (Array.isArray(it?.files) &&
+          it.files.some((f: any) => String(f?.file_url || '').includes('/api/orders/download'))) ||
         is3dTechExplainerIdentifier(it?.id) ||
         is3dTechExplainerIdentifier(it?.slug) ||
-        /3d tech explainer|skill file/i.test(`${it?.title || ''} ${it?.format || ''}`)
+        /3d tech explainer|skill file|explainer video skill/i.test(
+          `${it?.title || ''} ${it?.format || ''}`
+        )
+    );
+
+  const isDirectSkillItem = (it: any) =>
+    Boolean(it?.isDirectDownload) ||
+    String(it?.googleDriveLink || '').includes('/api/orders/download') ||
+    (Array.isArray(it?.files) &&
+      it.files.some((f: any) => String(f?.file_url || '').includes('/api/orders/download'))) ||
+    is3dTechExplainerIdentifier(it?.id) ||
+    is3dTechExplainerIdentifier(it?.slug) ||
+    /3d tech explainer|skill file|explainer video skill/i.test(
+      `${it?.title || ''} ${it?.format || ''}`
     );
 
   const supportEmail = settings?.supportEmail || 'support@vaultzet.shop';
@@ -402,11 +419,23 @@ function OrderSuccessContent() {
                   Payment Verified & Completed
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-950 pt-1">
-                  Thank You for Your Order!
+                  {is3dSkillOrder
+                    ? 'Order Confirmed! Download Skill File — ⚠️ DO NOT Extract After Download'
+                    : 'Thank You for Your Order!'}
                 </h1>
+                {is3dSkillOrder && (
+                  <div className="mx-auto max-w-lg rounded-2xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-left shadow-xs">
+                    <p className="text-xs sm:text-sm font-black text-amber-950">
+                      ⚠️ IMPORTANT: Download ke baad file ko EXTRACT (Unzip) NA KAREIN!
+                    </p>
+                    <p className="text-[11px] sm:text-xs font-semibold text-amber-900 mt-1 leading-relaxed">
+                      DO NOT extract or unzip this file after downloading. Seedha downloaded file ko bina extract kiye <strong>Claude, ChatGPT ya Antigravity</strong> mein upload/install karein.
+                    </p>
+                  </div>
+                )}
                 <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-md mx-auto leading-relaxed">
                   {is3dSkillOrder
-                    ? 'Your payment was confirmed. Your 3D Tech Explainer skill file & START HERE guide are ready for instant download below'
+                    ? 'Your payment was confirmed. Click below to download your skill file directly'
                     : 'Your payment was confirmed. Your reels bundle is ready for instant access below'}
                   {verifiedData?.customer?.email && (
                     <> and has been sent to <strong className="text-slate-900">{verifiedData.customer.email}</strong></>
@@ -418,17 +447,16 @@ function OrderSuccessContent() {
               <div className="pt-2 space-y-2.5">
                 <a
                   href={verifiedData?.items?.[0]?.googleDriveLink || 'https://drive.google.com'}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  {...(is3dSkillOrder ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-sm shadow-xl shadow-emerald-600/25 transition-transform hover:scale-[1.02] active:scale-[0.98]"
                 >
                   <Download className="w-5 h-5 stroke-[2.5]" />
                   <span>
                     {is3dSkillOrder
-                      ? 'Download Skill File & START HERE Guide'
+                      ? 'Download Skill File Now (Do Not Extract)'
                       : 'Open Google Drive & Access Reels Now'}
                   </span>
-                  <ExternalLink className="w-4 h-4 opacity-80" />
+                  {!is3dSkillOrder && <ExternalLink className="w-4 h-4 opacity-80" />}
                 </a>
 
                 {verifiedData?.items?.[0]?.googleDriveLink && (
@@ -581,14 +609,18 @@ function OrderSuccessContent() {
             <div className="flex items-center justify-between gap-4 text-xs font-bold text-slate-500">
               <div className="flex items-center gap-2 text-emerald-600">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                <span>Payment Confirmed • Instant Google Drive Access Granted</span>
+                <span>
+                  {is3dSkillOrder
+                    ? 'Payment Confirmed • Direct Skill File Download Unlocked (Do NOT Extract After Download)'
+                    : 'Payment Confirmed • Instant Google Drive Access Granted'}
+                </span>
               </div>
               <div className="hidden sm:block text-slate-400 font-mono text-[11.5px]">
                 Ref: {verifiedData?.orderNumber || orderId}
               </div>
             </div>
 
-            {/* Compact Confirmation Bar so Product Image + Drive Download Buttons appear immediately above the fold */}
+            {/* Compact Confirmation Bar so Product Image + Download Buttons appear immediately above the fold */}
             <section className="rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4 border border-emerald-200 bg-gradient-to-r from-[#f0fff8] via-[#ffffff] to-[#fff5f5] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-full bg-[#12b763] text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -596,8 +628,10 @@ function OrderSuccessContent() {
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-base sm:text-lg font-black text-slate-950 tracking-tight">
-                      Order Completed! Your Downloads Are Ready
+                    <h1 className="text-base sm:text-xl font-black text-slate-950 tracking-tight">
+                      {is3dSkillOrder
+                        ? 'Order Completed! Download Your Skill File — ⚠️ DO NOT Extract After Download'
+                        : 'Order Completed! Your Downloads Are Ready'}
                     </h1>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800">
                       <Sparkles className="w-3 h-3" /> Verified
@@ -605,7 +639,7 @@ function OrderSuccessContent() {
                   </div>
                   <p className="text-xs text-slate-600 truncate">
                     Order <strong className="font-mono text-slate-900">#{verifiedData?.orderNumber || orderId}</strong>
-                    {verifiedData?.customer?.email ? ` · Links sent to ${verifiedData.customer.email}` : ''}
+                    {verifiedData?.customer?.email ? ` · Download link sent to ${verifiedData.customer.email}` : ''}
                   </p>
                 </div>
               </div>
@@ -620,11 +654,29 @@ function OrderSuccessContent() {
               </a>
             </section>
 
+            {/* CRITICAL DO NOT EXTRACT WARNING BANNER FOR SKILL FILES */}
+            {is3dSkillOrder && (
+              <section className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 sm:p-5 shadow-sm flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="text-sm sm:text-base font-black text-amber-950 uppercase tracking-tight">
+                    ⚠️ IMPORTANT: Download ke baad is file ko EXTRACT (Unzip) NA KAREIN!
+                  </h2>
+                  <p className="text-xs sm:text-sm font-semibold text-amber-900 leading-relaxed">
+                    <strong>DO NOT extract or unzip</strong> the downloaded skill file. Keep it exactly as downloaded and upload/import it directly into <strong>Claude, ChatGPT, or Antigravity</strong>.
+                  </p>
+                </div>
+              </section>
+            )}
+
             {/* Primary Above-the-Fold Downloads Card List */}
             {Array.isArray(verifiedData?.items) && verifiedData.items.length > 0 && (
               <section className="space-y-3">
                 {verifiedData.items.map((item: any, idx: number) => {
                   const driveUrl = item.googleDriveLink || item.files?.[0]?.file_url || 'https://drive.google.com';
+                  const itemIsDirect = isDirectSkillItem(item);
                   return (
                     <div
                       key={`quick-${idx}`}
@@ -646,10 +698,10 @@ function OrderSuccessContent() {
                       <div className="flex-1 min-w-0 space-y-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">
-                            {item.resolution || '1080P Full HD'}
+                            {itemIsDirect ? 'AI Skill File' : item.resolution || '1080P Full HD'}
                           </span>
                           <span className="px-2 py-0.5 rounded bg-red-50 text-red-700 text-[10px] font-bold">
-                            {item.format || 'MP4'}
+                            {itemIsDirect ? '⚠️ Do Not Extract' : item.format || 'MP4'}
                           </span>
                           {item.isFreeBonus && (
                             <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-black uppercase">
@@ -664,12 +716,11 @@ function OrderSuccessContent() {
                       <div className="flex sm:flex-col gap-2 shrink-0">
                         <a
                           href={driveUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          {...(itemIsDirect ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
                           className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-sm transition-colors"
                         >
-                          <FolderOpen className="w-4 h-4" />
-                          <span>Open Google Drive</span>
+                          {itemIsDirect ? <Download className="w-4 h-4" /> : <FolderOpen className="w-4 h-4" />}
+                          <span>{itemIsDirect ? 'Download Skill File' : 'Open Google Drive'}</span>
                         </a>
                       </div>
                     </div>
@@ -826,10 +877,12 @@ function OrderSuccessContent() {
                   </div>
                   <div>
                     <h2 className="text-lg sm:text-xl font-black text-slate-950 leading-none">
-                      Your Google Drive Download Links
+                      {is3dSkillOrder ? 'Your Direct Skill File Downloads' : 'Your Google Drive Download Links'}
                     </h2>
                     <small className="text-xs text-slate-500 font-medium">
-                      Click &apos;Open Google Drive Folder&apos; to view, stream or download your files
+                      {is3dSkillOrder
+                        ? 'Click Download below — ⚠️ DO NOT extract/unzip the file after downloading'
+                        : "Click 'Open Google Drive Folder' to view, stream or download your files"}
                     </small>
                   </div>
                 </div>
@@ -935,14 +988,20 @@ function OrderSuccessContent() {
                           <div className="rounded-2xl border border-[#dcefe4] bg-gradient-to-r from-[#f2fff8] to-[#f8fffb] p-4 sm:p-5 space-y-3.5">
                             <div className="flex items-center gap-3">
                               <div className="w-10 h-10 rounded-xl bg-[#16aa5d] text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-600/20">
-                                <FolderOpen className="w-5 h-5 stroke-[2.5]" />
+                                {isDirectSkillItem(item) ? (
+                                  <Download className="w-5 h-5 stroke-[2.5]" />
+                                ) : (
+                                  <FolderOpen className="w-5 h-5 stroke-[2.5]" />
+                                )}
                               </div>
                               <div>
                                 <strong className="block text-xs sm:text-sm font-black text-[#16894e]">
-                                  Google Drive Unlocked
+                                  {isDirectSkillItem(item) ? 'Skill File Ready to Download' : 'Google Drive Unlocked'}
                                 </strong>
                                 <span className="block text-[11px] text-[#63708b] font-medium">
-                                  {Array.isArray(item.files) && item.files.length > 1
+                                  {isDirectSkillItem(item)
+                                    ? '⚠️ Do NOT extract after download'
+                                    : Array.isArray(item.files) && item.files.length > 1
                                     ? `${item.files.length} shared folders ready`
                                     : 'Your shared link is ready to open'}
                                 </span>
@@ -954,6 +1013,8 @@ function OrderSuccessContent() {
                                 {item.files.map((f: any, fIdx: number) => {
                                   const fUrl = f.file_url || f.url || driveUrl;
                                   const fCopyKey = `item-${idx}-file-${fIdx}`;
+                                  const isFileDirect =
+                                    isDirectSkillItem(item) || String(fUrl).includes('/api/orders/download');
                                   return (
                                     <div
                                       key={f.id || fIdx}
@@ -961,7 +1022,7 @@ function OrderSuccessContent() {
                                     >
                                       <div className="flex items-center justify-between gap-1 text-[11px]">
                                         <span className="font-bold text-slate-950 truncate">
-                                          {f.name || `Drive File #${fIdx + 1}`}
+                                          {f.name || (isFileDirect ? `Skill File #${fIdx + 1}` : `Drive File #${fIdx + 1}`)}
                                         </span>
                                         <button
                                           type="button"
@@ -973,12 +1034,11 @@ function OrderSuccessContent() {
                                       </div>
                                       <a
                                         href={fUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
+                                        {...(isFileDirect ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
                                         className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-transform hover:scale-[1.01]"
                                       >
                                         <Download className="w-3.5 h-3.5 stroke-[2.5]" />
-                                        <span>Open Drive Folder</span>
+                                        <span>{isFileDirect ? 'Download File' : 'Open Drive Folder'}</span>
                                         <ArrowRight className="w-3.5 h-3.5" />
                                       </a>
                                     </div>
@@ -989,12 +1049,15 @@ function OrderSuccessContent() {
                               <>
                                 <a
                                   href={driveUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
+                                  {...(isDirectSkillItem(item) ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
                                   className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-700 hover:to-rose-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_10px_22px_rgba(239,68,68,0.25)] transition-transform hover:scale-[1.02]"
                                 >
                                   <Download className="w-4 h-4 stroke-[2.5]" />
-                                  <span>Open Google Drive Folder</span>
+                                  <span>
+                                    {isDirectSkillItem(item)
+                                      ? 'Download Skill File Now'
+                                      : 'Open Google Drive Folder'}
+                                  </span>
                                   <ArrowRight className="w-4 h-4" />
                                 </a>
 
@@ -1012,15 +1075,14 @@ function OrderSuccessContent() {
                                     ) : (
                                       <>
                                         <Copy className="w-3 h-3" />
-                                        <span>Copy Drive Link</span>
+                                        <span>{isDirectSkillItem(item) ? 'Copy Download Link' : 'Copy Drive Link'}</span>
                                       </>
                                     )}
                                   </button>
 
                                   <a
                                     href={driveUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                                    {...(isDirectSkillItem(item) ? { download: '' } : { target: '_blank', rel: 'noopener noreferrer' })}
                                     className="text-[11px] font-bold text-red-600 hover:underline flex items-center gap-1"
                                   >
                                     <span>Direct Link</span>

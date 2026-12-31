@@ -9,7 +9,10 @@ import { isKidsSheetIdentifier, fetchKidsSheetLandingConfig } from '@/lib/kidsSh
 import { sendGa4ServerPurchase } from '@/lib/ga4MeasurementProtocol';
 import { extractClientMetadata, verifyOrderToken, generateOrderToken } from '@/lib/orderToken';
 import { recordSaleEarning } from '@/lib/resellerService';
-import { expandAndResolveOrderItems } from '@/lib/driveResolver';
+import {
+  attachOrderDownloadTokensToItems,
+  expandAndResolveOrderItems,
+} from '@/lib/driveResolver';
 import { dispatchVerifiedSaleTelegramAlerts } from '@/lib/orderSaleNotifications';
 import { isEbookProductIdentifier } from '@/lib/ebookLanding';
 import { sendOrderDeliveryEmail } from '@/lib/orderEmailDelivery';
@@ -93,11 +96,16 @@ async function handleVerify(
     const isFirstPaidTransition = storedOrder?.status !== 'completed';
     const isClientFired = storedOrder?.purchase_client_fired === true;
 
-    // Resolve download links & persist completed status first so success page unlocks immediately
-    const verifiedItems = await expandAndResolveOrderItems(
+    // Resolve download links & attach signed direct-download tokens for uploaded skill files
+    const rawVerifiedItems = await expandAndResolveOrderItems(
       storedOrder?.items || [],
       storedOrder?.orderBump || null,
       storedOrder?.orderBumps || null
+    );
+    const verifiedItems = attachOrderDownloadTokensToItems(
+      rawVerifiedItems,
+      orderId,
+      String(storedOrder?.order_token || validToken)
     );
 
     if (db) {

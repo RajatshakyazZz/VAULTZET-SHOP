@@ -2,6 +2,10 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { BUNDLE_PRODUCTS, isSheruBhaiIdentifier } from '@/data/bundles';
 import {
+  buildSignedSkillDownloadUrl,
+  extractSkillFileId,
+} from '@/lib/skillFileUrl';
+import {
   EBOOK_PRODUCT_ID,
   EBOOK_BUMP_PRODUCT_ID,
   DEFAULT_EBOOK_LANDING_CONFIG,
@@ -11,6 +15,48 @@ import {
   KIDS_SHEET_BUMP_PRODUCT_ID,
   fetchKidsSheetLandingConfig,
 } from '@/lib/kidsSheet';
+
+function isValidDeliveryUrl(raw?: string | null): boolean {
+  const clean = String(raw || '').trim();
+  return /^(https?:\/\/|vaultzet-skill:\/\/)/i.test(clean);
+}
+
+export function attachOrderDownloadTokensToItems<
+  T extends {
+    googleDriveLink?: string;
+    files?: Array<{ id?: string; name: string; file_url: string }>;
+    isDirectDownload?: boolean;
+  }
+>(items: T[], orderId: string, token: string, siteUrl?: string): T[] {
+  if (!Array.isArray(items) || !orderId || !token) return items;
+  const rewrite = (url?: string): string => {
+    const clean = String(url || '').trim();
+    const fileId = extractSkillFileId(clean);
+    if (!fileId) return clean;
+    return buildSignedSkillDownloadUrl({ fileId, orderId, token, siteUrl });
+  };
+
+  return items.map((item) => {
+    let hasDirect = Boolean(item.isDirectDownload || extractSkillFileId(item.googleDriveLink));
+    const nextFiles = Array.isArray(item.files)
+      ? item.files.map((f) => {
+          const fid = extractSkillFileId(f.file_url);
+          if (fid) hasDirect = true;
+          return {
+            ...f,
+            file_url: fid ? buildSignedSkillDownloadUrl({ fileId: fid, orderId, token, siteUrl }) : f.file_url,
+          };
+        })
+      : item.files;
+
+    return {
+      ...item,
+      googleDriveLink: rewrite(item.googleDriveLink),
+      files: nextFiles,
+      ...(hasDirect ? { isDirectDownload: true } : {}),
+    };
+  });
+}
 
 export interface ResolvedProductFiles {
   primaryLink: string;
@@ -215,12 +261,12 @@ export async function resolveDriveFilesForProduct(
           data.googleDriveLink ||
           '';
 
-        if (filesList.length > 0 || (primaryLink && primaryLink.startsWith('http'))) {
+        if (filesList.length > 0 || isValidDeliveryUrl(primaryLink)) {
           const finalFiles = appendSheruBonusesIfNeeded(
             item,
             filesList.length > 0
               ? filesList
-              : [{ name: `${item.title || 'Reels Bundle'} Google Drive Access`, file_url: primaryLink }]
+              : [{ name: `${item.title || 'Digital Download'}`, file_url: primaryLink }]
           );
           return {
             primaryLink: primaryLink || finalFiles[0]?.file_url,
@@ -263,12 +309,12 @@ export async function resolveDriveFilesForProduct(
             data.googleDriveLink ||
             '';
 
-          if (filesList.length > 0 || (primaryLink && primaryLink.startsWith('http'))) {
+          if (filesList.length > 0 || isValidDeliveryUrl(primaryLink)) {
             const finalFiles = appendSheruBonusesIfNeeded(
               item,
               filesList.length > 0
                 ? filesList
-                : [{ name: `${data.name || item.title || 'Reels Bundle'} Google Drive Access`, file_url: primaryLink }]
+                : [{ name: `${data.name || item.title || 'Digital Download'}`, file_url: primaryLink }]
             );
             return {
               primaryLink: primaryLink || finalFiles[0]?.file_url,
@@ -449,7 +495,7 @@ export async function expandAndResolveOrderItems(
 
       const existingFiles: Array<{ id?: string; name: string; file_url: string }> = Array.isArray(it.files)
         ? it.files
-            .filter((f: any) => f && /^https?:\/\//i.test(String(f.file_url || f.url || '')))
+            .filter((f: any) => f && isValidDeliveryUrl(String(f.file_url || f.url || '')))
             .map((f: any, idx: number) => ({
               id: f.id || `file-${idx + 1}`,
               name: f.name || `${it.title || 'Bundle'} File ${idx + 1}`,
@@ -459,7 +505,7 @@ export async function expandAndResolveOrderItems(
 
       const existingDirect =
         typeof it.googleDriveLink === 'string' &&
-        /^https?:\/\//i.test(it.googleDriveLink) &&
+        isValidDeliveryUrl(it.googleDriveLink) &&
         !it.googleDriveLink.includes('/my-order')
           ? it.googleDriveLink
           : '';

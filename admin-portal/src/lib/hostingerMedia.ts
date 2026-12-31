@@ -828,3 +828,143 @@ export async function deleteProductMediaFromHostinger(params: {
     console.warn('[HostingerMedia] Cleanup after product deletion skipped:', err);
   }
 }
+
+export interface UploadedSkillFileResult {
+  fileId: string;
+  fileName: string;
+  sizeBytes: number;
+  contentType: string;
+  uploadedAt: string;
+  internalUrl: string;
+}
+
+export function extractSkillFileIdFromUrl(rawUrl?: string | null): string | null {
+  const clean = String(rawUrl || '').trim();
+  if (!clean) return null;
+  if (clean.toLowerCase().startsWith('vaultzet-skill://')) {
+    const id = clean.slice('vaultzet-skill://'.length).split(/[/?#]/)[0]?.trim() || '';
+    return /^sf_[a-f0-9]{16,32}$/i.test(id) ? id : null;
+  }
+  return null;
+}
+
+/**
+ * Uploads a private downloadable Skill File (.zip, .skill, .pdf, .md, etc. up to 50 MB)
+ * directly to Vaultzet's secure server storage (no Google Drive link needed).
+ */
+export async function uploadSkillFileToServer(
+  file: File,
+  options?: {
+    productId?: string;
+    productSlug?: string;
+    onProgress?: (percent: number) => void;
+  }
+): Promise<UploadedSkillFileResult> {
+  if (!file || file.size <= 0) {
+    throw new Error('Please choose a non-empty skill file.');
+  }
+  const maxBytes = 50 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    throw new Error(`File is ${(file.size / (1024 * 1024)).toFixed(1)} MB — max allowed is 50 MB.`);
+  }
+
+  const authHeaders = await ensureValidAuthHeaders();
+  const url = `${getStoreApiBaseUrl()}/api/admin/skill-files`;
+
+  const formData = new FormData();
+  formData.append('file', file, file.name);
+  if (options?.productId) formData.append('productId', options.productId);
+  if (options?.productSlug) formData.append('productSlug', options.productSlug);
+
+  return new Promise<UploadedSkillFileResult>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    for (const [k, v] of Object.entries(authHeaders)) {
+      xhr.setRequestHeader(k, v);
+    }
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        options?.onProgress?.(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error('Network error uploading skill file. Please retry.'));
+    xhr.onabort = () => reject(new Error('Skill file upload was cancelled.'));
+    xhr.onload = () => {
+      let json: any = null;
+      try {
+        json = JSON.parse(xhr.responseText || '{}');
+      } catch {}
+
+      if (xhr.status === 401 || xhr.status === 403) {
+        notifyUnauthorizedIfNeeded(xhr.status);
+        reject(new Error(json?.error || 'Admin session expired. Please sign in again.'));
+        return;
+      }
+
+      if (xhr.status < 200 || xhr.status >= 300 || !json?.success || !json?.internalUrl) {
+        reject(new Error(json?.error || `Skill file upload failed (HTTP ${xhr.status}).`));
+        return;
+      }
+
+      options?.onProgress?.(100);
+      resolve({
+        fileId: String(json.fileId),
+        fileName: String(json.fileName || file.name),
+        sizeBytes: Number(json.sizeBytes || file.size),
+        contentType: String(json.contentType || file.type || 'application/octet-stream'),
+        uploadedAt: String(json.uploadedAt || new Date().toISOString()),
+        internalUrl: String(json.internalUrl),
+      });
+    };
+
+    xhr.send(formData);
+  });
+}
+
+/**
+ * Triggers an authenticated admin test download of an uploaded private Skill File.
+ */
+export async function downloadAdminSkillFile(fileId: string, fallbackName?: string): Promise<void> {
+  const authHeaders = await ensureValidAuthHeaders();
+  const res = await fetch(
+    `${getStoreApiBaseUrl()}/api/admin/skill-files?fileId=${encodeURIComponent(fileId)}`,
+    {
+      method: 'GET',
+      headers: authHeaders,
+    }
+  );
+  if (res.status === 401 || res.status === 403) {
+    notifyUnauthorizedIfNeeded(res.status);
+    throw new Error('Admin session expired. Please log in again.');
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error || `Download test failed (HTTP ${res.status}).`);
+  }
+
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = fallbackName || `${fileId}.zip`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+}
+
+/**
+ * Deletes an uploaded private Skill File from the server.
+ */
+export async function deleteAdminSkillFile(fileId: string): Promise<void> {
+  const authHeaders = await ensureValidAuthHeaders();
+  await fetch(
+    `${getStoreApiBaseUrl()}/api/admin/skill-files?fileId=${encodeURIComponent(fileId)}`,
+    {
+      method: 'DELETE',
+      headers: authHeaders,
+    }
+  ).catch(() => {});
+}

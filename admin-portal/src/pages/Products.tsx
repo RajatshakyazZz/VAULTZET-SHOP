@@ -34,6 +34,12 @@ import { useToast } from '../context/ToastContext';
 import DataTable, { Column } from '../components/common/DataTable';
 import ProductMediaFields from '../components/common/ProductMediaFields';
 import StorageUsageCard from '../components/common/StorageUsageCard';
+import {
+  deleteAdminSkillFile,
+  downloadAdminSkillFile,
+  extractSkillFileIdFromUrl,
+  uploadSkillFileToServer,
+} from '../lib/hostingerMedia';
 
 function dedupeCatalogProducts(list: Product[]): Product[] {
   const byKey = new Map<string, Product>();
@@ -75,6 +81,85 @@ export default function Products() {
   const [activeTab, setActiveTab] = useState<'all' | 'digital' | 'categories'>('all');
   const [generatedTokens, setGeneratedTokens] = useState<Record<string, string>>({});
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
+  const [skillUploading, setSkillUploading] = useState(false);
+  const [skillUploadProgress, setSkillUploadProgress] = useState(0);
+  const [skillTestingId, setSkillTestingId] = useState<string | null>(null);
+
+  const handleUploadSkillFileForEdit = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    replaceIndex?: number
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !editingProduct) return;
+
+    setSkillUploading(true);
+    setSkillUploadProgress(0);
+    try {
+      const uploaded = await uploadSkillFileToServer(file, {
+        productId: String(editingProduct.id),
+        productSlug: editForm.slug || editingProduct.slug,
+        onProgress: (pct) => setSkillUploadProgress(pct),
+      });
+
+      setEditForm((prev) => {
+        const nextFiles = [...prev.drive_files];
+        const newEntry = {
+          id: uploaded.fileId,
+          name: uploaded.fileName,
+          file_url: uploaded.internalUrl,
+        };
+
+        if (typeof replaceIndex === 'number' && replaceIndex >= 0 && replaceIndex < nextFiles.length) {
+          const oldId = extractSkillFileIdFromUrl(nextFiles[replaceIndex]?.file_url);
+          if (oldId && oldId !== uploaded.fileId) {
+            deleteAdminSkillFile(oldId).catch(() => {});
+          }
+          nextFiles[replaceIndex] = newEntry;
+        } else {
+          const emptyIdx = nextFiles.findIndex((f) => !String(f.file_url || '').trim());
+          if (emptyIdx >= 0) {
+            nextFiles[emptyIdx] = newEntry;
+          } else {
+            nextFiles.push(newEntry);
+          }
+        }
+
+        return {
+          ...prev,
+          drive_files: nextFiles,
+          google_drive_link: nextFiles[0]?.file_url || uploaded.internalUrl,
+          file_name: nextFiles[0]?.name || uploaded.fileName,
+        };
+      });
+
+      const sizeLabel =
+        uploaded.sizeBytes >= 1024 * 1024
+          ? `${(uploaded.sizeBytes / (1024 * 1024)).toFixed(2)} MB`
+          : `${Math.max(1, Math.round(uploaded.sizeBytes / 1024))} KB`;
+      success(
+        'Skill File Uploaded!',
+        `"${uploaded.fileName}" (${sizeLabel}) uploaded securely. Click "Save All Product Changes" to publish.`
+      );
+    } catch (err: any) {
+      error('Skill Upload Failed', err?.message || 'Could not upload skill file.');
+    } finally {
+      setSkillUploading(false);
+      setSkillUploadProgress(0);
+    }
+  };
+
+  const handleTestAdminSkillDownload = async (fileId: string, fileName?: string) => {
+    setSkillTestingId(fileId);
+    try {
+      await downloadAdminSkillFile(fileId, fileName);
+      success('Download Started', `Testing download for "${fileName || fileId}".`);
+    } catch (err: any) {
+      error('Test Download Failed', err?.message || 'Could not download file.');
+    } finally {
+      setSkillTestingId(null);
+    }
+  };
 
   // Filter states
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
@@ -1885,146 +1970,250 @@ export default function Products() {
                 </div>
               )}
 
-              {/* TAB D: GOOGLE DRIVE & DIGITAL FILE DELIVERY */}
+              {/* TAB D: GOOGLE DRIVE & DIRECT SKILL FILE DELIVERY */}
               {editTab === 'files' && (
                 <div className="space-y-4">
                   <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700 space-y-1.5">
-                    <div className="font-bold flex items-center justify-between">
+                    <div className="font-bold flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-1.5">
                         <FolderOpen className="w-4 h-4 text-amber-700" />
                         <span>
                           {isEditSkill
-                            ? 'Skill File & START HERE Guide Download Links'
+                            ? 'Direct Skill File Upload (No Google Drive Needed)'
                             : 'Customer Download Delivery Links (Multiple Files Supported)'}
                         </span>
                       </div>
                       <span className="text-[10px] font-bold px-2.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
-                        {editForm.drive_files.length}{' '}
-                        {isEditSkill
-                          ? editForm.drive_files.length === 1
-                            ? 'Skill File'
-                            : 'Skill Files'
-                          : editForm.drive_files.length === 1
-                            ? 'Drive File'
-                            : 'Drive Files'}
+                        {editForm.drive_files.filter((f) => String(f.file_url || '').trim()).length}{' '}
+                        {isEditSkill ? 'Skill File(s)' : 'Drive File(s)'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-500 leading-relaxed">
+                    <p className="text-[11px] text-zinc-600 leading-relaxed">
                       {isEditSkill
-                        ? 'Yahan apni 3D Tech Explainer Skill (.zip / installer), START HERE guide aur 17 ready prompts ka Google Drive / direct download link paste karein. Payment complete hote hi buyer ko confirmation page aur email par instant download access mil jayega!'
+                        ? 'Apni Skill File (.zip / .skill / .pdf / .md — up to 50 MB) seedha yahan upload karein. Google Drive link dene ki zaroorat nahi! Buyer ko Order Success page aur Confirmation Email dono mein direct Download button aur "⚠️ DO NOT Extract After Download" headline milegi.'
                         : 'Ek product ki multiple Google Drive / Mega files yaha add karein (jaise Part 1, Part 2, Bonus Zip). Jab customer Cashfree se payment complete karega, to confirmation page aur download portal par ye saare download links unlock ho jayenge!'}
                     </p>
                     <p className="text-[11px] text-emerald-700 font-bold pt-0.5">
-                      🔒 Security: Download links database me direct secure rehte hain aur payment se pehle kabhi frontend code me expose nahi hote.
+                      🔒 Security: Uploaded skill files private server storage mein safe rehti hain aur sirf verified paid order token se hi download hoti hain.
                     </p>
                   </div>
 
-                  {/* Multiple Drive Files List */}
-                  <div className="space-y-3.5">
-                    {editForm.drive_files.map((file, idx) => (
-                      <div
-                        key={file.id || idx}
-                        className="p-4 rounded-lg bg-zinc-50 border border-zinc-200 hover:border-zinc-300 space-y-3 transition-colors shadow-sm"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-red-50 text-red-600 border border-red-200">
-                              Drive File #{idx + 1}
-                            </span>
-                            {idx === 0 && (
-                              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                Primary Link
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            {file.file_url && (
-                              <a
-                                href={file.file_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold flex items-center gap-1 transition-colors"
-                              >
-                                <ExternalLink className="w-3 h-3" />
-                                <span>Test Link</span>
-                              </a>
-                            )}
-                            {editForm.drive_files.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveEditDriveFile(idx)}
-                                className="p-1.5 rounded-lg bg-red-50 hover:bg-red-50 text-red-700 border border-red-200 hover:border-red-200 transition-colors"
-                                title="Remove this file link"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
+                  {/* Direct Skill File Upload Dropzone */}
+                  <div className="p-4 rounded-xl bg-gradient-to-br from-emerald-50/80 via-white to-red-50/40 border-2 border-dashed border-emerald-400/80 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <Upload className="w-4 h-4 text-emerald-700" />
+                          <span className="text-xs font-black text-zinc-950">
+                            Upload Skill File Directly from Your Computer
+                          </span>
                         </div>
+                        <p className="text-[11px] text-zinc-500">
+                          Supports <strong>.zip, .skill, .pdf, .md, .txt, .tar.gz</strong> (Max 50 MB) • Direct buyer download without Google Drive
+                        </p>
+                      </div>
 
-                        <div>
-                          <label className="block text-[11px] font-bold text-zinc-700 mb-1">
-                            Google Drive Folder / Download URL *
-                          </label>
-                          <div className="flex items-center rounded-md bg-white border border-zinc-200 focus-within:border-red-200 px-3 py-2">
-                            <FolderOpen className="w-4 h-4 text-amber-700 mr-2 shrink-0" />
+                      <label
+                        className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-extrabold transition-all shrink-0 ${
+                          skillUploading
+                            ? 'bg-zinc-300 text-zinc-600 cursor-wait'
+                            : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm cursor-pointer'
+                        }`}
+                      >
+                        <Upload className="w-4 h-4" />
+                        <span>
+                          {skillUploading
+                            ? `Uploading ${skillUploadProgress}%...`
+                            : 'Choose Skill File to Upload'}
+                        </span>
+                        <input
+                          type="file"
+                          disabled={skillUploading}
+                          onChange={(e) => handleUploadSkillFileForEdit(e)}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
+                    {skillUploading && (
+                      <div className="w-full h-2 rounded-full bg-zinc-200 overflow-hidden">
+                        <div
+                          className="h-full bg-emerald-600 transition-all duration-200"
+                          style={{ width: `${skillUploadProgress}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Multiple Files List */}
+                  <div className="space-y-3.5">
+                    {editForm.drive_files.map((file, idx) => {
+                      const uploadedSkillId = extractSkillFileIdFromUrl(file.file_url);
+                      return (
+                        <div
+                          key={file.id || idx}
+                          className={`p-4 rounded-lg border space-y-3 transition-colors shadow-sm ${
+                            uploadedSkillId
+                              ? 'bg-emerald-50/40 border-emerald-300'
+                              : 'bg-zinc-50 border-zinc-200 hover:border-zinc-300'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border ${
+                                  uploadedSkillId
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : 'bg-red-50 text-red-600 border-red-200'
+                                }`}
+                              >
+                                {uploadedSkillId
+                                  ? `Direct Skill File #${idx + 1}`
+                                  : `Drive File #${idx + 1}`}
+                              </span>
+                              {idx === 0 && (
+                                <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  Primary Download
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              {uploadedSkillId ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={skillTestingId === uploadedSkillId}
+                                    onClick={() =>
+                                      handleTestAdminSkillDownload(uploadedSkillId, file.name)
+                                    }
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 transition-colors disabled:opacity-60"
+                                  >
+                                    <Download className="w-3 h-3" />
+                                    <span>
+                                      {skillTestingId === uploadedSkillId
+                                        ? 'Downloading...'
+                                        : 'Test Download'}
+                                    </span>
+                                  </button>
+                                  <label className="px-2.5 py-1 rounded-lg bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                                    <Upload className="w-3 h-3" />
+                                    <span>Replace</span>
+                                    <input
+                                      type="file"
+                                      disabled={skillUploading}
+                                      onChange={(e) => handleUploadSkillFileForEdit(e, idx)}
+                                      className="hidden"
+                                    />
+                                  </label>
+                                </>
+                              ) : file.file_url ? (
+                                <a
+                                  href={file.file_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold flex items-center gap-1 transition-colors"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  <span>Test Link</span>
+                                </a>
+                              ) : null}
+                              {editForm.drive_files.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (uploadedSkillId) {
+                                      deleteAdminSkillFile(uploadedSkillId).catch(() => {});
+                                    }
+                                    handleRemoveEditDriveFile(idx);
+                                  }}
+                                  className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors"
+                                  title="Remove this file"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {uploadedSkillId ? (
+                            <div className="px-3.5 py-2.5 rounded-md bg-white border border-emerald-200 flex items-center justify-between gap-2 flex-wrap text-xs">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                                <span className="font-bold text-zinc-900 truncate">
+                                  Hosted Privately on Vaultzet Server
+                                </span>
+                                <code className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded shrink-0">
+                                  {uploadedSkillId}
+                                </code>
+                              </div>
+                              <span className="text-[10px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded shrink-0">
+                                ⚠️ Do Not Extract Headline Active
+                              </span>
+                            </div>
+                          ) : (
+                            <div>
+                              <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                                {isEditSkill
+                                  ? 'Optional External URL (Leave blank & use Upload button above)'
+                                  : 'Google Drive Folder / Download URL *'}
+                              </label>
+                              <div className="flex items-center rounded-md bg-white border border-zinc-200 focus-within:border-red-200 px-3 py-2">
+                                <FolderOpen className="w-4 h-4 text-amber-700 mr-2 shrink-0" />
+                                <input
+                                  type="text"
+                                  value={file.file_url}
+                                  onChange={(e) =>
+                                    handleUpdateEditDriveFile(idx, 'file_url', e.target.value)
+                                  }
+                                  placeholder="https://drive.google.com/drive/folders/... or upload directly above"
+                                  className="w-full bg-transparent text-xs text-zinc-950 placeholder-zinc-400 focus:outline-none font-mono"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                              {uploadedSkillId
+                                ? 'Download Button File Label'
+                                : 'File Display Name / Part Label'}
+                            </label>
                             <input
-                              type="url"
-                              value={file.file_url}
-                              onChange={(e) => handleUpdateEditDriveFile(idx, 'file_url', e.target.value)}
-                              placeholder="https://drive.google.com/drive/folders/... or https://mega.nz/..."
-                              className="w-full bg-transparent text-xs text-zinc-950 placeholder-zinc-400 focus:outline-none font-mono"
+                              type="text"
+                              value={file.name}
+                              onChange={(e) =>
+                                handleUpdateEditDriveFile(idx, 'name', e.target.value)
+                              }
+                              placeholder={
+                                isEditSkill
+                                  ? idx === 0
+                                    ? 'e.g. 3D Tech Explainer Skill v3.0 (Do Not Extract)'
+                                    : `e.g. Bonus File #${idx + 1}: 17 Ready Prompts`
+                                  : idx === 0
+                                    ? 'e.g. Part 1: 500+ AI Reels (Google Drive Access)'
+                                    : `e.g. Part ${idx + 1}: 500+ Luxury Reels & Bonus Assets`
+                              }
+                              className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-xs text-zinc-950 focus:outline-none"
                             />
                           </div>
                         </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold text-zinc-700 mb-1">
-                            File Display Name / Part Label
-                          </label>
-                          <input
-                            type="text"
-                            value={file.name}
-                            onChange={(e) => handleUpdateEditDriveFile(idx, 'name', e.target.value)}
-                            placeholder={
-                              isEditSkill
-                                ? idx === 0
-                                  ? 'e.g. 3D Tech Explainer Skill v3.0 + Installer + START HERE Guide'
-                                  : `e.g. Bonus File #${idx + 1}: 17 Ready Prompts & Updates`
-                                : idx === 0
-                                  ? 'e.g. Part 1: 500+ AI Reels (Google Drive Access)'
-                                  : `e.g. Part ${idx + 1}: 500+ Luxury Reels & Bonus Assets`
-                            }
-                            className="w-full px-3 py-2 rounded-md bg-white border border-zinc-200 focus:border-red-600 text-xs text-zinc-950 focus:outline-none"
-                          />
-                        </div>
-
-                        {file.file_url && (
-                          <div className="px-3 py-2 rounded-md bg-white border border-zinc-200 flex items-center justify-between text-[11px]">
-                            <div className="flex items-center gap-2 truncate pr-2">
-                              <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                              <span className="font-mono text-red-600 truncate">
-                                {file.file_url}
-                              </span>
-                            </div>
-                            <span className="text-[10px] font-bold text-emerald-700 shrink-0">
-                              Ready
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
-                  {/* Add Another Drive Link Button */}
+                  {/* Add Another Link / File Button */}
                   <button
                     type="button"
                     onClick={handleAddEditDriveFile}
                     className="w-full py-2.5 rounded-md border border-dashed border-red-300 hover:border-red-500 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <Plus className="w-4 h-4 text-red-600" />
-                    <span>+ Add Another Google Drive Link / File Part</span>
+                    <span>
+                      {isEditSkill
+                        ? '+ Add Another External Link (Optional)'
+                        : '+ Add Another Google Drive Link / File Part'}
+                    </span>
                   </button>
                 </div>
               )}

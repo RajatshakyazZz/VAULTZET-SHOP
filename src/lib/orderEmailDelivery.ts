@@ -7,13 +7,22 @@
 
 import nodemailer from 'nodemailer';
 import { generateOrderToken } from '@/lib/orderToken';
+import { is3dTechExplainerIdentifier } from '@/data/bundles';
+import {
+  buildSignedSkillDownloadUrl,
+  extractSkillFileId,
+  isDirectSkillDownloadUrl,
+} from '@/lib/skillFileUrl';
 
 export interface OrderEmailDeliveryItem {
   id?: string;
+  slug?: string;
   title: string;
   price?: number;
   license?: string;
+  format?: string;
   googleDriveLink?: string;
+  isDirectDownload?: boolean;
   files?: Array<{ name: string; file_url: string }>;
 }
 
@@ -47,7 +56,7 @@ export interface EmailDeliveryResult {
  * Google Drive download and the live Order Success receipt page.
  */
 export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string {
-  const { orderId, customerName, customerEmail, totalAmount, items } = params;
+  const { orderId, customerName, customerEmail, totalAmount } = params;
   const firstName = customerName?.trim().split(/\s+/)[0] || 'Creator';
   const formattedAmount = `₹${Number(totalAmount || 0).toFixed(2)}`;
 
@@ -58,33 +67,70 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
     params.orderSuccessUrl ||
     `${siteUrl}/order-success?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}`;
 
-  // Determine top primary drive link
+  const signDirectUrl = (url?: string): string => {
+    const clean = String(url || '').trim();
+    const fid = extractSkillFileId(clean);
+    if (!fid) return clean;
+    return buildSignedSkillDownloadUrl({ fileId: fid, orderId, token: orderToken, siteUrl });
+  };
+
+  const items = (params.items || []).map((it) => {
+    const signedFiles = Array.isArray(it.files)
+      ? it.files.map((f) => ({ ...f, file_url: signDirectUrl(f.file_url) }))
+      : [];
+    const signedPrimary = signDirectUrl(it.googleDriveLink) || signedFiles[0]?.file_url || '';
+    const directFlag =
+      Boolean(it.isDirectDownload) ||
+      isDirectSkillDownloadUrl(it.googleDriveLink) ||
+      signedFiles.some((f) => isDirectSkillDownloadUrl(f.file_url));
+    return {
+      ...it,
+      googleDriveLink: signedPrimary,
+      files: signedFiles,
+      isDirectDownload: directFlag,
+    };
+  });
+
+  const isSkillOrder = items.some(
+    (it) =>
+      it.isDirectDownload ||
+      is3dTechExplainerIdentifier(it.id) ||
+      is3dTechExplainerIdentifier(it.slug) ||
+      /3d tech explainer|skill file|explainer video skill/i.test(`${it.title || ''} ${it.format || ''}`)
+  );
+
+  // Determine top primary download/drive link
   const primaryDriveUrl =
     items[0]?.googleDriveLink ||
     items[0]?.files?.[0]?.file_url ||
-    'https://drive.google.com';
+    orderSuccessUrl;
 
   const itemsHtml = items
     .map((item, idx) => {
       const driveUrl = item.googleDriveLink || item.files?.[0]?.file_url || primaryDriveUrl;
       const filesList = Array.isArray(item.files) && item.files.length > 0 ? item.files : [];
+      const itemIsSkill =
+        Boolean(item.isDirectDownload) ||
+        is3dTechExplainerIdentifier(item.id) ||
+        is3dTechExplainerIdentifier(item.slug) ||
+        /3d tech explainer|skill file|explainer video skill/i.test(`${item.title || ''} ${item.format || ''}`);
 
       let bonusHtml = '';
       if (filesList.length > 1) {
         bonusHtml = `
           <div style="margin-top: 16px; padding: 14px 16px; background-color: #0b1120; border: 1px dashed #334155; border-radius: 8px;">
             <p style="margin: 0 0 10px 0; font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">
-              🎁 Included Bonuses & Sub-Folders (${filesList.length} Folders):
+              ${itemIsSkill ? `📦 Included Skill Files (${filesList.length} Files):` : `🎁 Included Bonuses & Sub-Folders (${filesList.length} Folders):`}
             </p>
             ${filesList
               .map(
                 (f, fIdx) => `
               <div style="margin-bottom: 8px; padding-bottom: 6px; ${fIdx < filesList.length - 1 ? 'border-bottom: 1px solid #1e293b;' : ''}">
                 <a href="${f.file_url}" target="_blank" style="color: #f1f5f9; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-block;">
-                  📁 ${f.name} &rarr;
+                  ${itemIsSkill ? '⬇️' : '📁'} ${f.name} &rarr;
                 </a>
                 <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
-                  <a href="${f.file_url}" target="_blank" style="color: #38bdf8; text-decoration: underline;">Open Drive Link</a>
+                  <a href="${f.file_url}" target="_blank" style="color: #38bdf8; text-decoration: underline;">${itemIsSkill ? 'Direct Download File' : 'Open Drive Link'}</a>
                 </div>
               </div>`
               )
@@ -98,28 +144,28 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
           <tr>
             <td style="padding: 22px 20px;">
               <div style="display: inline-block; background-color: #1e293b; color: #f43f5e; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 10px; border-radius: 6px; margin-bottom: 10px;">
-                BUNDLE #${idx + 1}
+                ${itemIsSkill ? `AI SKILL FILE #${idx + 1}` : `BUNDLE #${idx + 1}`}
               </div>
               <h3 style="margin: 0 0 8px 0; font-size: 17px; font-weight: 700; color: #ffffff; line-height: 1.4;">
                 ${item.title}
               </h3>
               <p style="margin: 0 0 16px 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
-                <span style="color: #10b981; font-weight: 600;">✓ Full HD 1080p</span> &bull; 
-                <span style="color: #38bdf8; font-weight: 600;">✓ No Watermark</span> &bull; 
-                <span style="color: #fbbf24; font-weight: 600;">✓ Lifetime Access</span> &bull; 
-                <span style="color: #cbd5e1;">Personal & Commercial Rights</span>
+                ${
+                  itemIsSkill
+                    ? '<span style="color: #10b981; font-weight: 600;">✓ Claude, ChatGPT &amp; Antigravity</span> &bull; <span style="color: #38bdf8; font-weight: 600;">✓ Full HD 60 FPS Output</span> &bull; <span style="color: #fbbf24; font-weight: 700;">⚠️ Do NOT Extract After Download</span>'
+                    : '<span style="color: #10b981; font-weight: 600;">✓ Full HD 1080p</span> &bull; <span style="color: #38bdf8; font-weight: 600;">✓ No Watermark</span> &bull; <span style="color: #fbbf24; font-weight: 600;">✓ Lifetime Access</span> &bull; <span style="color: #cbd5e1;">Personal & Commercial Rights</span>'
+                }
               </p>
 
-              <!-- Two Action Buttons for This Bundle -->
+              <!-- Two Action Buttons for This Product -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top: 14px;">
                 <tr>
                   <td align="center" style="padding-bottom: 10px;">
-                    <!-- Primary Button: Google Drive -->
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                       <tr>
                         <td align="center" style="border-radius: 8px; background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35);">
                           <a href="${driveUrl}" target="_blank" style="display: block; width: 100%; box-sizing: border-box; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none; padding: 13px 20px; border-radius: 8px; text-align: center;">
-                            ⚡ Open Google Drive Folder &rarr;
+                            ${itemIsSkill ? '⬇️ Download Skill File Now (Do Not Extract) &rarr;' : '⚡ Open Google Drive Folder &rarr;'}
                           </a>
                         </td>
                       </tr>
@@ -128,7 +174,6 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                 </tr>
                 <tr>
                   <td align="center">
-                    <!-- Secondary Button: Order Success Page -->
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                       <tr>
                         <td align="center" style="border-radius: 8px; background-color: #0f172a; border: 1px solid #38bdf8;">
@@ -144,7 +189,7 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
 
               <!-- Fallback Direct URL -->
               <p style="margin: 12px 0 0 0; font-size: 11px; color: #64748b; word-break: break-all; text-align: center;">
-                Direct Drive URL: <a href="${driveUrl}" target="_blank" style="color: #64748b; text-decoration: underline;">${driveUrl}</a>
+                ${itemIsSkill ? 'Direct Download Link:' : 'Direct Drive URL:'} <a href="${driveUrl}" target="_blank" style="color: #64748b; text-decoration: underline;">${driveUrl}</a>
               </p>
 
               ${bonusHtml}
@@ -154,6 +199,31 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
       `;
     })
     .join('');
+
+  const topHeadline = isSkillOrder
+    ? 'Download Ready! ⚠️ Do NOT Extract File After Download'
+    : params.templateOverrides?.deliveryHeadline || 'Payment Confirmed! 🎉';
+
+  const topSubline = isSkillOrder
+    ? 'IMPORTANT: Download ke baad skill file ko EXTRACT / UNZIP mat karein — seedha Claude, ChatGPT ya Antigravity mein use karein.'
+    : 'Your lifetime Google Drive download links and receipt are ready.';
+
+  const skillWarningBannerHtml = isSkillOrder
+    ? `
+              <!-- CRITICAL DO NOT EXTRACT WARNING BANNER -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #451a03; border: 2px solid #f59e0b; border-radius: 14px; margin-bottom: 22px; overflow: hidden;">
+                <tr>
+                  <td style="padding: 16px 18px; text-align: left;">
+                    <div style="font-size: 13px; font-weight: 900; color: #fde047; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px;">
+                      ⚠️ IMPORTANT: DOWNLOAD KE BAAD FILE KO EXTRACT NA KAREIN!
+                    </div>
+                    <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #fef3c7;">
+                      <strong>DO NOT extract or unzip</strong> the downloaded skill file. Keep the file exactly as downloaded and upload/import it directly into <strong>Claude, ChatGPT, or Antigravity</strong>.
+                    </p>
+                  </td>
+                </tr>
+              </table>`
+    : '';
 
   return `
 <!DOCTYPE html>
@@ -178,11 +248,11 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                   ⚡ VAULTZET STORE
                 </span>
               </div>
-              <h1 style="margin: 0; font-size: 26px; font-weight: 900; color: #ffffff; letter-spacing: -0.5px;">
-                ${params.templateOverrides?.deliveryHeadline || 'Payment Confirmed! 🎉'}
+              <h1 style="margin: 0; font-size: 25px; font-weight: 900; color: #ffffff; letter-spacing: -0.5px; line-height: 1.25;">
+                ${topHeadline}
               </h1>
-              <p style="margin: 8px 0 0 0; font-size: 14px; color: #94a3b8; font-weight: 500;">
-                Your lifetime Google Drive download links and receipt are ready.
+              <p style="margin: 8px 0 0 0; font-size: 14px; color: ${isSkillOrder ? '#fde68a' : '#94a3b8'}; font-weight: ${isSkillOrder ? '700' : '500'};">
+                ${topSubline}
               </p>
             </td>
           </tr>
@@ -190,13 +260,18 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
           <!-- Main Body Padding -->
           <tr>
             <td style="padding: 28px 22px;">
+              ${skillWarningBannerHtml}
 
               <!-- Greeting -->
               <p style="margin: 0 0 16px 0; font-size: 16px; font-weight: 600; color: #f8fafc;">
                 Hi ${firstName},
               </p>
               <p style="margin: 0 0 22px 0; font-size: 14px; line-height: 1.6; color: #cbd5e1;">
-                ${params.templateOverrides?.deliveryIntro || 'Thank you for your purchase from <strong>VaultZet</strong>! Your transaction was completed successfully via Cashfree. You now have unlimited lifetime access to all reels and bonus files in your order.'}
+                ${
+                  isSkillOrder
+                    ? 'Thank you for your purchase from <strong>VaultZet</strong>! Your payment is verified and your <strong>3D Tech Explainer Skill</strong> is ready for direct download below. <strong>Remember: DO NOT extract or unzip the downloaded file</strong> — upload it directly into Claude, ChatGPT, or Antigravity.'
+                    : params.templateOverrides?.deliveryIntro || 'Thank you for your purchase from <strong>VaultZet</strong>! Your transaction was completed successfully via Cashfree. You now have unlimited lifetime access to all reels and bonus files in your order.'
+                }
               </p>
 
               <!-- Order Summary & Live Status Box -->
@@ -237,12 +312,12 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                       ⚡ Quick 1-Click Access Buttons:
                     </p>
 
-                    <!-- Button 1: Google Drive Master Link -->
+                    <!-- Button 1: Primary Download / Google Drive Link -->
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 10px;">
                       <tr>
                         <td align="center" style="border-radius: 10px; background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); box-shadow: 0 6px 18px rgba(225, 29, 72, 0.45);">
                           <a href="${primaryDriveUrl}" target="_blank" style="display: block; width: 100%; box-sizing: border-box; font-size: 15px; font-weight: 800; color: #ffffff; text-decoration: none; padding: 14px 22px; border-radius: 10px; text-align: center; letter-spacing: 0.2px;">
-                            ⚡ ACCESS GOOGLE DRIVE DOWNLOADS &rarr;
+                            ${isSkillOrder ? '⬇️ DOWNLOAD SKILL FILE NOW (DO NOT EXTRACT) &rarr;' : '⚡ ACCESS GOOGLE DRIVE DOWNLOADS &rarr;'}
                           </a>
                         </td>
                       </tr>
@@ -266,20 +341,44 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                 </tr>
               </table>
 
-              <!-- Purchased Bundles Section -->
+              <!-- Purchased Items Section -->
               <h2 style="margin: 0 0 16px 0; font-size: 16px; font-weight: 800; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px;">
-                📦 Your Purchased Bundles (${items.length}):
+                ${isSkillOrder ? `📦 Your Purchased AI Skill (${items.length}):` : `📦 Your Purchased Bundles (${items.length}):`}
               </h2>
               ${itemsHtml}
 
-              <!-- 4-Step Quick Start Instructions -->
+              <!-- Quick Start Instructions -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #0b1120; border: 1px solid #1e3a8a; border-radius: 12px; margin-top: 10px; margin-bottom: 24px; overflow: hidden;">
                 <tr>
                   <td style="padding: 20px;">
                     <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 800; color: #60a5fa; text-transform: uppercase; letter-spacing: 0.5px;">
-                      💡 Quick Start Guide for Creators:
+                      ${isSkillOrder ? '💡 How to Use Your Skill File (Read Carefully):' : '💡 Quick Start Guide for Creators:'}
                     </h4>
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      ${
+                        isSkillOrder
+                          ? `
+                      <tr>
+                        <td style="padding-bottom: 8px; font-size: 13px; line-height: 1.5; color: #cbd5e1;">
+                          <strong style="color: #ffffff;">1. Download Your Skill File:</strong> Click the <em>"Download Skill File Now"</em> button above to save the file directly to your PC or mobile.
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding-bottom: 8px; font-size: 13px; line-height: 1.5; color: #fde68a;">
+                          <strong style="color: #fde047;">2. ⚠️ DO NOT Extract / Unzip:</strong> Download ke baad is file ko <strong>extract/unzip bilkul mat karein</strong>. Keep the downloaded file intact as-is.
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding-bottom: 8px; font-size: 13px; line-height: 1.5; color: #cbd5e1;">
+                          <strong style="color: #ffffff;">3. Upload to Claude, ChatGPT or Antigravity:</strong> Import the downloaded file directly into Claude, ChatGPT, or Antigravity.
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="font-size: 13px; line-height: 1.5; color: #cbd5e1;">
+                          <strong style="color: #ffffff;">4. Type a Topic &amp; Create:</strong> Type any topic and get your Full HD 60 FPS 3D explainer Short ready to post &amp; monetize!
+                        </td>
+                      </tr>`
+                          : `
                       <tr>
                         <td style="padding-bottom: 8px; font-size: 13px; line-height: 1.5; color: #cbd5e1;">
                           <strong style="color: #ffffff;">1. Open the Drive Folder:</strong> Click the <em>"Open Google Drive Folder"</em> button above.
@@ -299,7 +398,8 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
                         <td style="font-size: 13px; line-height: 1.5; color: #cbd5e1;">
                           <strong style="color: #ffffff;">4. Post & Grow:</strong> Upload directly to Instagram Reels, YouTube Shorts, and Facebook Reels for viral reach!
                         </td>
-                      </tr>
+                      </tr>`
+                      }
                     </table>
                   </td>
                 </tr>
@@ -1067,10 +1167,21 @@ export async function sendOrderDeliveryEmail(
     } catch {}
   }
 
+  const isSkillOrder = (params.items || []).some(
+    (it) =>
+      Boolean(it.isDirectDownload) ||
+      isDirectSkillDownloadUrl(it.googleDriveLink) ||
+      (Array.isArray(it.files) && it.files.some((f) => isDirectSkillDownloadUrl(f.file_url))) ||
+      is3dTechExplainerIdentifier(it.id) ||
+      is3dTechExplainerIdentifier(it.slug) ||
+      /3d tech explainer|skill file|explainer video skill/i.test(`${it.title || ''} ${it.format || ''}`)
+  );
+
   const htmlContent = generateOrderEmailHtml({ ...params, templateOverrides: overrides });
-  const rawSubject =
-    overrides?.deliverySubject ||
-    `🎉 Order #{{orderId}} Confirmed: Your Download Links & Receipt - VaultZet`;
+  const rawSubject = isSkillOrder
+    ? `🎉 Order #{{orderId}} Confirmed: Download Skill File (⚠️ DO NOT Extract After Download!)`
+    : overrides?.deliverySubject ||
+      `🎉 Order #{{orderId}} Confirmed: Your Download Links & Receipt - VaultZet`;
   const subject = rawSubject.replace(/\{\{orderId\}\}/g, params.orderId);
 
   return sendTransactionalEmail({

@@ -7,7 +7,10 @@ import { isEbookProductIdentifier } from '@/lib/ebookLanding';
 import { isKidsSheetIdentifier, fetchKidsSheetLandingConfig } from '@/lib/kidsSheet';
 import { sendGa4ServerPurchase } from '@/lib/ga4MeasurementProtocol';
 import { recordSaleEarning } from '@/lib/resellerService';
-import { expandAndResolveOrderItems } from '@/lib/driveResolver';
+import {
+  attachOrderDownloadTokensToItems,
+  expandAndResolveOrderItems,
+} from '@/lib/driveResolver';
 import { sendOrderDeliveryEmail } from '@/lib/orderEmailDelivery';
 import { sendOrderWhatsappDelivery } from '@/lib/whatsappDelivery';
 import { generateOrderToken } from '@/lib/orderToken';
@@ -221,11 +224,17 @@ export async function POST(request: Request) {
         }
       }
 
-      // 3. Resolve bundle & order-bump Drive links once for both email delivery & Telegram alert
-      const verifiedItems = await expandAndResolveOrderItems(
+      // 3. Resolve bundle & order-bump links (plus signed direct-download URLs for uploaded skill files)
+      const rawVerifiedItems = await expandAndResolveOrderItems(
         storedOrder?.items || [],
         storedOrder?.orderBump || null,
         storedOrder?.orderBumps || null
+      );
+      const orderTokenForFiles = String(storedOrder?.order_token || generateOrderToken(orderId));
+      const verifiedItems = attachOrderDownloadTokensToItems(
+        rawVerifiedItems,
+        orderId,
+        orderTokenForFiles
       );
 
       // Dispatch automated bundle delivery email to customer
