@@ -36,16 +36,6 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
       ? text.replace(/600,000\+/gi, '10 Lakh+').replace(/600K\+/gi, '10 Lakh+')
       : text;
 
-  const remapRetired3dMediaUrl = (url: string) =>
-    String(url || '')
-      .replace(/\/3d-explainer-media\/airplane(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/click-pen$1')
-      .replace(/\/3d-explainer-media\/satellite(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/bullet-train$1')
-      .replace(/\/3d-explainer-media\/keyboard(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/hydro-dam$1')
-      .replace(/\/3d-explainer-media\/elevator(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/wooden-bridge$1')
-      .replace(/\/3d-explainer-media\/taipei-101(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/galaxy-s25$1')
-      .replace(/\/3d-explainer-media\/camera(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/toaster$1')
-      .replace(/\/3d-explainer-media\/laptop(-m\.webp|-loop\.mp4|\.mp4)/gi, '/3d-explainer-media/ship-of-theseus$1');
-
   const name = replaceLegacy600kText(rawName || baseProd?.title || 'Reels Bundle');
   const slug = is10LakhBundle
     ? '10-lakh-premium-ai-reels-bundle'
@@ -162,13 +152,11 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
           (img) => !img.includes('gta6-bundle-cover') && !img.includes('gta6-mockup-1')
         )
   ).map((img) =>
-    remapRetired3dMediaUrl(
-      is10LakhBundle &&
-        (img.includes('pub-7dd56fa63f144135b2b12fcca47ce7d2.r2.dev/file_00000000') ||
-          img.trim() === '/10-lakh-ai-reels-banner.jpg')
-        ? '/10-lakh-ai-reels-banner-vaultzet.jpg'
-        : img
-    )
+    is10LakhBundle &&
+    (img.includes('pub-7dd56fa63f144135b2b12fcca47ce7d2.r2.dev/file_00000000') ||
+      img.trim() === '/10-lakh-ai-reels-banner.jpg')
+      ? '/10-lakh-ai-reels-banner-vaultzet.jpg'
+      : img
   );
 
   const defaultFeatures = [
@@ -269,12 +257,12 @@ export function mapFirestoreDocToBundleProduct(data: any): BundleProduct {
       ) {
         return '/10-lakh-ai-reels-banner-vaultzet.jpg';
       }
-      return remapRetired3dMediaUrl(rawThumb);
+      return rawThumb;
     })(),
     galleryImages,
-    previewVideoUrl: remapRetired3dMediaUrl(
-      String(data.preview_video_url || data.previewVideoUrl || baseProd?.previewVideoUrl || '').trim()
-    ),
+    previewVideoUrl: String(
+      data.preview_video_url || data.previewVideoUrl || baseProd?.previewVideoUrl || ''
+    ).trim(),
     previewVideoUrls: Array.isArray(data.preview_video_urls) && data.preview_video_urls.length > 0
       ? data.preview_video_urls.map(String).map((u: string) => u.trim()).filter(Boolean)
       : typeof data.preview_video_urls === 'string' && data.preview_video_urls.trim()
@@ -459,6 +447,8 @@ export const REMOVED_UNAVAILABLE_BUNDLE_IDENTIFIERS: ReadonlySet<string> = new S
   'rb-prod-1792845913891',
   'baby-toddler-recipe-collection-120-healthy-indian-recipes-complete-ebook-website-access-vaultzet',
   'rb-baby-toddler-recipe-collection-120-healthy-indian-recipes-complete-ebook-website-access-vaultzet',
+  '3d-tech-explainer',
+  'rb-3d-tech-explainer',
 ]);
 
 function matchesRemovedKey(rawKey: string | null | undefined): boolean {

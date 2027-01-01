@@ -236,11 +236,6 @@ export default function RootLayout({
             },
             {
               '@type': 'OfferCatalog',
-              name: '3D Tech Explainer Video Skill for Claude, ChatGPT & Antigravity',
-              url: `${SITE_URL}/product/3d-tech-explainer`,
-            },
-            {
-              '@type': 'OfferCatalog',
               name: 'AI Reels & Faceless Video Packs',
               url: `${SITE_URL}/category/ai-reels`,
             },

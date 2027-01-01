@@ -118,7 +118,6 @@ export async function GET() {
 
 ## Special Standalone Products & Services
 
-- [3D Tech Explainer Video Skill for Claude, ChatGPT & Antigravity (₹299)](${baseUrl}/product/3d-tech-explainer): Version 3.0 AI video skill that generates real 3D animated Full HD 60fps vertical YouTube Shorts & Instagram Reels from a single text topic — includes auto captions, sound effects, smooth camera moves, easy installer, START HERE guide, 17 ready prompts, free updates, and watermark-free commercial YouTube monetization rights (no Blender or AI video subscription required; do not extract downloaded skill file).
 - [Done-For-You Digital Store Build Service (₹1,999)](${baseUrl}/store-build): Launch a complete automated reels & digital product store in 2 days with 1-year free .shop/.store domain, hosting, all products pre-setup, own payment gateway integration, and full CRM admin panel (regular ₹4,999, 60% OFF).
 - [15,000+ Printable Kids Worksheets Bundle (Ages 2–7)](${baseUrl}/kids-sheet): Print-ready A4 PDF & activity sheets covering alphabets, numbers, tracing, coloring, phonics, and logic puzzles.
 - [100 Non-Negotiable Rules For Men](${baseUrl}/100-non-negotiable-rules-for-men): Dual Hindi + English PDF lifestyle and mindset handbook.

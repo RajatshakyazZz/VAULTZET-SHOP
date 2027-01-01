@@ -44,7 +44,6 @@ import {
   isSheruBhaiIdentifier,
   isGta6Identifier,
   is600kBundleIdentifier,
-  is3dTechExplainerIdentifier,
 } from '@/data/bundles';
 import { useCart } from '@/context/CartContext';
 import { BundleProduct } from '@/types';
@@ -60,7 +59,6 @@ import SheruGrowthProofSection from '@/components/sheru/SheruGrowthProofSection'
 import SheruPageOrderBump from '@/components/sheru/SheruPageOrderBump';
 import Gta6LandingClient from '@/components/gta6/Gta6LandingClient';
 import Bundle600kLandingClient from '@/components/bundle600k/Bundle600kLandingClient';
-import TechExplainer3DClient from '@/components/explainer3d/TechExplainer3DClient';
 import SmoothReveal from '@/components/gta6/SmoothReveal';
 import ProductVideoPreviewCard from '@/components/ProductVideoPreviewCard';
 import { extractProductVideoPreviews } from '@/lib/videoEmbed';
@@ -158,10 +156,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const is600kPage =
     is600kBundleIdentifier(currentProduct.slug) ||
     is600kBundleIdentifier(currentProduct.id);
-
-  const is3dExplainerPage =
-    is3dTechExplainerIdentifier(currentProduct.slug) ||
-    is3dTechExplainerIdentifier(currentProduct.id);
 
   const availableBumps = isSheruPage
     ? SHERU_ADDON_BUMPS
@@ -291,16 +285,6 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
       hasPageBumps,
       hasPageBumps ? selectedBumpItems : undefined
     );
-
-  if (is3dExplainerPage) {
-    return (
-      <TechExplainer3DClient
-        product={p}
-        onBuyNowOverride={triggerPrimaryBuy}
-        skipViewItemTrack
-      />
-    );
-  }
 
   if (is600kPage) {
     return (

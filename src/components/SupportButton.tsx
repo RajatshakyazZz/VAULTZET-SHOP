@@ -58,32 +58,24 @@ export default function SupportButton() {
   }
 
   const supportEmail = settings?.supportEmail || 'support@vaultzet.shop';
-  const is3dExplainerPage =
-    pathname.startsWith('/3d-tech-explainer') ||
-    pathname.includes('/product/3d-tech-explainer');
   const isKidsSheetPage = pathname.startsWith('/kids-sheet');
-  const isRegularProductPage = pathname.startsWith('/product/') && !is3dExplainerPage;
+  const isRegularProductPage = pathname.startsWith('/product/');
 
   const hasMobileBottomNav =
     !isKidsSheetPage &&
-    !is3dExplainerPage &&
     !pathname.startsWith('/earn') &&
     pathname !== '/earn';
 
   const positionClass = isRegularProductPage
     ? 'bottom-[144px] right-3 md:bottom-6 md:right-6'
-    : isKidsSheetPage || is3dExplainerPage
+    : isKidsSheetPage
       ? 'bottom-[82px] right-3 md:bottom-6 md:right-6'
       : hasMobileBottomNav
         ? 'bottom-20 right-4 sm:bottom-6 sm:right-6'
         : 'bottom-20 md:bottom-6 right-4 sm:right-6';
 
-  const emailSubject = is3dExplainerPage
-    ? 'Support Inquiry — 3D Tech Explainer Video Skill (Vaultzet)'
-    : 'Vaultzet Store Customer Support Inquiry';
-  const emailBody = is3dExplainerPage
-    ? 'Hi Vaultzet Support,\n\nI have a question regarding the 3D Tech Explainer Video Skill:\n\n'
-    : `Hi Vaultzet Support,\n\nI need help on ${pathname}:\n\n`;
+  const emailSubject = 'Vaultzet Store Customer Support Inquiry';
+  const emailBody = `Hi Vaultzet Support,\n\nI need help on ${pathname}:\n\n`;
   const mailtoHref = `mailto:${supportEmail}?subject=${encodeURIComponent(
     emailSubject
   )}&body=${encodeURIComponent(emailBody)}`;

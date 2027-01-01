@@ -46,7 +46,8 @@ function dedupeCatalogProducts(list: Product[]): Product[] {
   for (const p of list || []) {
     if (!p || p.is_deleted || p.status === 'trash') continue;
     const key = String(p.slug || p.id || '').trim().toLowerCase();
-    if (!key) continue;
+    if (!key || key === '3d-tech-explainer' || key === 'rb-3d-tech-explainer') continue;
+    if (String(p.id || '').trim().toLowerCase() === 'rb-3d-tech-explainer') continue;
     const prev = byKey.get(key);
     if (!prev) {
       byKey.set(key, p);
@@ -926,14 +927,8 @@ export default function Products() {
     return clean;
   };
 
-  const isSkillProduct = (slug?: string, id?: string | number, productType?: string) => {
-    const s = String(slug || '').trim().toLowerCase();
-    const i = String(id || '').trim().toLowerCase();
-    return (
-      productType === 'software' ||
-      s === '3d-tech-explainer' ||
-      i === 'rb-3d-tech-explainer'
-    );
+  const isSkillProduct = (_slug?: string, _id?: string | number, productType?: string) => {
+    return productType === 'software';
   };
 
   const isEditSkill = isSkillProduct(editForm.slug, editingProduct?.id, editForm.product_type);

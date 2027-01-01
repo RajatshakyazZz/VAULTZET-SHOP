@@ -7,7 +7,6 @@
 
 import nodemailer from 'nodemailer';
 import { generateOrderToken } from '@/lib/orderToken';
-import { is3dTechExplainerIdentifier } from '@/data/bundles';
 import {
   buildSignedSkillDownloadUrl,
   classifyOrderItemFiles,
@@ -109,9 +108,7 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
     (it) =>
       it.isDirectDownload ||
       it.classified.hasDirectSkillFile ||
-      is3dTechExplainerIdentifier(it.id) ||
-      is3dTechExplainerIdentifier(it.slug) ||
-      /3d tech explainer|skill file|explainer video skill/i.test(`${it.title || ''} ${it.format || ''}`)
+      /skill file/i.test(`${it.title || ''} ${it.format || ''}`)
   );
 
   // Determine top primary download/drive link (strictly skill file first, NEVER tutorial link)
@@ -137,9 +134,7 @@ export function generateOrderEmailHtml(params: OrderEmailDeliveryParams): string
       const itemIsSkill =
         Boolean(item.isDirectDownload) ||
         classified.hasDirectSkillFile ||
-        is3dTechExplainerIdentifier(item.id) ||
-        is3dTechExplainerIdentifier(item.slug) ||
-        /3d tech explainer|skill file|explainer video skill/i.test(`${item.title || ''} ${item.format || ''}`);
+        /skill file/i.test(`${item.title || ''} ${item.format || ''}`);
 
       const extraSkillFiles = classified.skillFiles.slice(1);
       const extraTutorialFiles = classified.tutorialFiles.slice(1);
@@ -1247,9 +1242,7 @@ export async function sendOrderDeliveryEmail(
       Boolean(it.isDirectDownload) ||
       isDirectSkillDownloadUrl(it.googleDriveLink) ||
       (Array.isArray(it.files) && it.files.some((f) => isDirectSkillDownloadUrl(f.file_url))) ||
-      is3dTechExplainerIdentifier(it.id) ||
-      is3dTechExplainerIdentifier(it.slug) ||
-      /3d tech explainer|skill file|explainer video skill/i.test(`${it.title || ''} ${it.format || ''}`)
+      /skill file/i.test(`${it.title || ''} ${it.format || ''}`)
   );
 
   const htmlContent = generateOrderEmailHtml({ ...params, templateOverrides: overrides });

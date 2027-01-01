@@ -34,7 +34,6 @@ import {
   isSheruBhaiIdentifier,
   isGta6Identifier,
   is600kBundleIdentifier,
-  is3dTechExplainerIdentifier,
 } from '@/data/bundles';
 import {
   isKidsSheetIdentifier,
@@ -381,16 +380,6 @@ function CheckoutContent() {
         isKidsSheetIdentifier(i?.product?.slug)
     );
 
-  const is3dExplainerContext =
-    is3dTechExplainerIdentifier(productParam) ||
-    is3dTechExplainerIdentifier(buyNowItem?.product?.id) ||
-    is3dTechExplainerIdentifier(buyNowItem?.product?.slug) ||
-    checkoutItems.some(
-      (i) =>
-        is3dTechExplainerIdentifier(i?.product?.id) ||
-        is3dTechExplainerIdentifier(i?.product?.slug)
-    );
-
   const [kidsSheetConfig, setKidsSheetConfig] = useState<KidsSheetLandingConfig | null>(null);
 
   useEffect(() => {
@@ -547,11 +536,9 @@ function CheckoutContent() {
         }
       : null;
 
-  // Strictly NEVER show Sheru Bhai or unrelated fallback bump on Kids Sheet or 3D Tech Explainer Skill
+  // Strictly NEVER show Sheru Bhai or unrelated fallback bump on Kids Sheet
   const checkoutOrderBump: OrderBumpItem | null = isKidsSheetContext
     ? kidsSheetBump
-    : is3dExplainerContext
-    ? dynamicFirstBump
     : dynamicFirstBump || fallbackOrderBump;
 
   const activeBumps: OrderBumpItem[] =
@@ -1302,8 +1289,6 @@ function CheckoutContent() {
                   <span>
                     {isKidsSheetContext
                       ? 'Print-Ready A4 Worksheets • Lifetime Access • Google Drive Link'
-                      : is3dExplainerContext
-                      ? 'AI Skill File + START HERE Guide + 17 Prompts • Instant Download'
                       : 'Ready-to-Post Reels • Lifetime Access • Google Drive Access'}
                   </span>
                 </span>
@@ -1394,9 +1379,7 @@ function CheckoutContent() {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="block text-xs font-bold text-slate-700">
-                        {is3dExplainerContext
-                          ? 'Email Address (For Instant Skill File Delivery)'
-                          : 'Email Address (For Instant Bundle Delivery)'}{' '}
+                        Email Address (For Instant Bundle Delivery){' '}
                         <span className="text-red-500">*</span>
                       </label>
                       <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
@@ -1431,9 +1414,7 @@ function CheckoutContent() {
                       </p>
                     ) : (
                       <span className="text-[11px] text-slate-400 mt-1 block">
-                        {is3dExplainerContext
-                          ? 'Your 3D Tech Explainer skill file, START HERE guide & license details will be sent immediately to this email.'
-                          : 'Google Drive bundle link & order details will be sent immediately to this email.'}
+                        Google Drive bundle link &amp; order details will be sent immediately to this email.
                       </span>
                     )}
                   </div>

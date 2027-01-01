@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useCart } from '@/context/CartContext';
-import { ALL_ACCESS_PLANS, is3dTechExplainerIdentifier } from '@/data/bundles';
+import { ALL_ACCESS_PLANS } from '@/data/bundles';
 import { BundleProduct } from '@/types';
 import { track, setKidsMetaPixelIdInBrowser } from '@/lib/analytics';
 import { STATIC_STORE_METRICS, getLiveStoreMetrics } from '@/lib/storeMetrics';
@@ -296,11 +296,7 @@ function OrderSuccessContent() {
         String(it?.googleDriveLink || '').includes('/api/orders/download') ||
         (Array.isArray(it?.files) &&
           it.files.some((f: any) => String(f?.file_url || '').includes('/api/orders/download'))) ||
-        is3dTechExplainerIdentifier(it?.id) ||
-        is3dTechExplainerIdentifier(it?.slug) ||
-        /3d tech explainer|skill file|explainer video skill/i.test(
-          `${it?.title || ''} ${it?.format || ''}`
-        )
+        /skill file/i.test(`${it?.title || ''} ${it?.format || ''}`)
     );
 
   const isDirectSkillItem = (it: any) =>
@@ -308,11 +304,7 @@ function OrderSuccessContent() {
     String(it?.googleDriveLink || '').includes('/api/orders/download') ||
     (Array.isArray(it?.files) &&
       it.files.some((f: any) => String(f?.file_url || '').includes('/api/orders/download'))) ||
-    is3dTechExplainerIdentifier(it?.id) ||
-    is3dTechExplainerIdentifier(it?.slug) ||
-    /3d tech explainer|skill file|explainer video skill/i.test(
-      `${it?.title || ''} ${it?.format || ''}`
-    );
+    /skill file/i.test(`${it?.title || ''} ${it?.format || ''}`);
 
   const supportEmail = settings?.supportEmail || 'support@vaultzet.shop';
 
@@ -1071,10 +1063,8 @@ function OrderSuccessContent() {
                           </h3>
 
                           <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                            {is3dTechExplainerIdentifier(item?.id) ||
-                            is3dTechExplainerIdentifier(item?.slug) ||
-                            /3d tech explainer|skill file/i.test(`${item?.title || ''} ${item?.format || ''}`)
-                              ? 'Includes the 3D Tech Explainer Skill v3.0 installer, START HERE setup guide, and 17 ready prompts for Claude, ChatGPT & Antigravity. Full HD 60fps commercial YouTube use included.'
+                            {isDirectSkillItem(item)
+                              ? 'Direct skill file download ready. Remember: DO NOT extract/unzip after download.'
                               : 'Organized in high-speed Google Drive folders. Ready to post directly to Instagram Reels, YouTube Shorts & TikTok with trending audio.'}
                           </p>
 

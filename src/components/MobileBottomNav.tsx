@@ -16,8 +16,6 @@ export default function MobileBottomNav() {
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.startsWith('/kids-sheet') ||
     pathname?.startsWith('/store-build') ||
-    pathname?.startsWith('/3d-tech-explainer') ||
-    pathname?.includes('/product/3d-tech-explainer') ||
     pathname?.includes('/product/10-lakh-premium-ai-reels-bundle') ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||

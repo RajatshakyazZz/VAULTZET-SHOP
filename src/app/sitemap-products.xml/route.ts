@@ -43,7 +43,7 @@ export async function GET() {
       ? `\n    <image:image>\n      <image:loc>${escapeXml(imageLoc)}</image:loc>\n      <image:title>${escapeXml(p.title || slug)}</image:title>\n    </image:image>`
       : '';
 
-    const isPriorityFlagship = slug.includes('gta') || slug === '3d-tech-explainer';
+    const isPriorityFlagship = slug.includes('gta');
     urls.push(`  <url>
     <loc>${baseUrl}/product/${encodeURIComponent(slug)}</loc>
     <lastmod>${getProductLastmod(slug, p.updatedAt, p.createdAt)}</lastmod>

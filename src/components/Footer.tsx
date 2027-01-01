@@ -50,8 +50,6 @@ export default function Footer() {
     pathname?.startsWith('/100-non-negotiable-rules-for-men') ||
     pathname?.startsWith('/kids-sheet') ||
     pathname?.startsWith('/store-build') ||
-    pathname?.startsWith('/3d-tech-explainer') ||
-    pathname?.includes('/product/3d-tech-explainer') ||
     pathname?.startsWith('/r/') ||
     pathname === '/r' ||
     isResellerRoute

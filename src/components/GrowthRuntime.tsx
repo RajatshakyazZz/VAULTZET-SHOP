@@ -18,9 +18,6 @@ export default function GrowthRuntime() {
   const pathname = usePathname() || '/';
   const router = useRouter();
   const isSuppressed = pathname.startsWith('/admin') || pathname.startsWith('/store-build');
-  const isStandaloneCleanPage =
-    pathname.startsWith('/3d-tech-explainer') ||
-    pathname.includes('/product/3d-tech-explainer');
 
   const [offers, setOffers] = useState<PublicGrowthOffersConfig | null>(null);
   const [countdownText, setCountdownText] = useState('');
@@ -159,7 +156,7 @@ export default function GrowthRuntime() {
     };
   }, [isSuppressed, offers?.socialProof]);
 
-  if (isSuppressed || isStandaloneCleanPage || !offers) return null;
+  if (isSuppressed || !offers) return null;
 
   const activeBuyer =
     toastBuyerIdx !== null ? offers.socialProof?.recentBuyers?.[toastBuyerIdx] : null;

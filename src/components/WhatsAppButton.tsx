@@ -83,21 +83,13 @@ export default function WhatsAppButton({
   }
 
   const isKidsSheetPage = Boolean(pathname?.startsWith('/kids-sheet'));
-  const is3dExplainerPage =
-    Boolean(pathname?.startsWith('/3d-tech-explainer')) ||
-    Boolean(pathname?.includes('/product/3d-tech-explainer'));
   const activeProductTitle =
     productTitle ||
-    (isKidsSheetPage
-      ? '15,000+ Printable Kids Worksheets Bundle'
-      : is3dExplainerPage
-        ? '3D Tech Explainer – 3D Explainer Video Skill'
-        : undefined);
+    (isKidsSheetPage ? '15,000+ Printable Kids Worksheets Bundle' : undefined);
 
   // Determine intelligent positioning based on current route
   const hasMobileBottomNav =
     !isKidsSheetPage &&
-    !is3dExplainerPage &&
     !pathname?.startsWith('/r/') &&
     pathname !== '/r' &&
     !pathname?.startsWith('/earn') &&
@@ -106,10 +98,10 @@ export default function WhatsAppButton({
     !pathname?.includes('/order-success');
 
   // On product & standalone pages, float cleanly above the mobile sticky Buy Now bar; desktop stays bottom-6 right-6
-  const isProductPage = pathname?.startsWith('/product/') && !is3dExplainerPage;
+  const isProductPage = pathname?.startsWith('/product/');
   const defaultPosition = isProductPage
     ? 'bottom-[144px] right-3 md:bottom-6 md:right-6'
-    : isKidsSheetPage || is3dExplainerPage
+    : isKidsSheetPage
       ? 'bottom-[82px] right-3 md:bottom-6 md:right-6'
       : hasMobileBottomNav
         ? 'bottom-20 right-4 sm:bottom-6 sm:right-6'

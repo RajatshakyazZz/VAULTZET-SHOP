@@ -104,7 +104,6 @@ export async function GET() {
 - [Home — VaultZet Reel Bundle Store](${baseUrl}): Featured packs, live previews, Personal vs Reseller plans, and FAQs
 - [All Reels Bundles Shop](${baseUrl}/shop): Full searchable catalog of ${metrics.bundleCount}+ ready-to-upload reels bundles from ₹${minPrice}
 - [Done-For-You Digital Store Build Service](${baseUrl}/store-build): Launch your own branded digital product store in 48 hours with free 1-year .shop/.store domain, hosting, all products pre-loaded, own payment gateway & CRM admin panel (₹1,999)
-- [3D Tech Explainer Video Skill for Claude, ChatGPT & Antigravity](${baseUrl}/product/3d-tech-explainer): Type any topic to generate Full HD 60fps 3D explainer YouTube Shorts & Reels with auto captions, sound effects, camera moves & real 3D scenes — no Blender or AI video model required (₹299 one-time)
 - [2000+ GTA 6 Viral Reels Bundle](${baseUrl}/product/2000-gta-6-viral-reels-bundle): Flagship 1080P Full HD vertical gaming reels bundle with Master Resell Rights
 - [15,000+ Printable Kids Worksheets Bundle](${baseUrl}/kids-sheet): Playgroup to Class 1 (Ages 2–7) A4 print-ready learning pack
 - [100 Non-Negotiable Rules For Men](${baseUrl}/100-non-negotiable-rules-for-men): Dual Hindi & English digital PDF mindset guide
@@ -121,8 +120,6 @@ export async function GET() {
   A: Yes. Every reel is 100% watermark-free and logo-free in clean MP4 format so creators can add their own brand handle, voiceover, captions, or trending audio for compliant monetization.
 - **Q: How fast do I get my Google Drive link after UPI payment?**
   A: Instantly (under 5 seconds). Once Cashfree confirms your UPI/card payment, the lifetime Google Drive folder unlocks directly on the order-success page and is emailed automatically.
-- **Q: How can I make 3D explainer YouTube Shorts with Claude, ChatGPT, or Antigravity without Blender?**
-  A: VaultZet's [3D Tech Explainer Video Skill](${baseUrl}/product/3d-tech-explainer) (Version 3.0, ₹299 one-time) lets you type a single topic inside Claude, ChatGPT, or Antigravity and receive a complete Full HD 60fps vertical 3D Short with auto captions, sound effects, and smooth camera moves — no Blender, video editor, or paid AI video model needed. Commercial YouTube monetization is included with zero watermark.
 - **Q: Can I start my own reels bundle store like VaultZet?**
   A: Yes. Through [VaultZet Store Build](${baseUrl}/store-build), creators and entrepreneurs get a complete automated store delivered in 2 days for ₹1,999 including a free .shop/.store domain, 1-year hosting, all digital products setup, payment gateway integration, and an admin CRM panel.
 
